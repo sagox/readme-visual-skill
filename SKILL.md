@@ -15,7 +15,7 @@ npx skills add sagox/readme-visual-skill
 ```bash
 readme-visual-skill audit . --strict --min-score 90
 readme-visual-skill scaffold . --theme swiss --out docs --write
-readme-visual-skill hero --title "my-app" --subtitle "Fast offline CLI" --metrics "500 KB,MIT" --mode both --out docs/hero --picture
+readme-visual-skill hero --title "my-app" --subtitle "Fast offline CLI" --metrics "500 KB,MIT" --mode both --out docs/hero.svg --picture
 readme-visual-skill flow --spec "Input -> Core -> SVG, JSON" --out docs/flow.svg
 readme-visual-skill bench-card --title "Latency" --metric "Latency (ms)" --rows "Rust:1.8:ms,Python:42.0:ms" --out docs/bench.svg
 ```

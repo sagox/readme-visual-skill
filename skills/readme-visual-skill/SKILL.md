@@ -39,9 +39,9 @@ curl -fsSL https://raw.githubusercontent.com/sagox/readme-visual-skill/main/inst
    # 1200x400 adaptive dark/light hero banner + <picture> Markdown
    readme-visual-skill hero \
      --title "your-project" \
-     --subtitle "Zero-dependency local tool — <2 ms offline" \
+     --subtitle "Zero-dependency local tool — <3 ms offline" \
      --metrics "580 KB binary,MIT License,MCP Ready" \
-     --theme obsidian --mode both --out docs/hero --picture
+     --theme obsidian --mode both --out docs/hero.svg --picture
 
    # Architecture pipeline flow SVG (replaces misaligned ASCII boxes)
    readme-visual-skill flow \
