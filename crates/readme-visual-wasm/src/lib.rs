@@ -1,0 +1,309 @@
+use std::cell::RefCell;
+
+use readme_visual_core::json::parse_json;
+use readme_visual_core::{
+    audit_readme, parse_bench_rows, render_bench_card_svg as core_render_bench,
+    render_flow_svg as core_render_flow, render_hero_svg as core_render_hero, BenchOptions,
+    ColorMode, FlowOptions, HeroOptions, Theme,
+};
+
+thread_local! {
+    static RESULT_BUF: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+}
+
+fn set_result(bytes: Vec<u8>) {
+    RESULT_BUF.with(|buf| {
+        *buf.borrow_mut() = bytes;
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn alloc(len: usize) -> *mut u8 {
+    let mut buf = Vec::<u8>::with_capacity(len);
+    let ptr = buf.as_mut_ptr();
+    std::mem::forget(buf);
+    ptr
+}
+
+/// # Safety
+/// `ptr` must have been allocated by `alloc(len)`.
+#[no_mangle]
+pub unsafe extern "C" fn dealloc(ptr: *mut u8, len: usize) {
+    if !ptr.is_null() && len > 0 {
+        drop(Vec::from_raw_parts(ptr, 0, len));
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn result_ptr() -> *const u8 {
+    RESULT_BUF.with(|buf| buf.borrow().as_ptr())
+}
+
+#[no_mangle]
+pub extern "C" fn result_len() -> usize {
+    RESULT_BUF.with(|buf| buf.borrow().len())
+}
+
+/// Accepts either raw README markdown OR a JSON object `{"readme":"...","repo_files":[...]}`.
+/// Returns 0 on success (AuditReport JSON in result buffer), 1 on error.
+/// # Safety
+/// `ptr` must point to `len` valid UTF-8 bytes.
+#[no_mangle]
+pub unsafe extern "C" fn audit_readme_json(ptr: *const u8, len: usize) -> u32 {
+    let slice = std::slice::from_raw_parts(ptr, len);
+    let Ok(input) = std::str::from_utf8(slice) else {
+        set_result(b"invalid UTF-8 input".to_vec());
+        return 1;
+    };
+
+    let (readme_text, repo_files) = if input.trim_start().starts_with('{') {
+        if let Ok(json) = parse_json(input) {
+            if let Some(r) = json.get_str("readme") {
+                let files: Vec<String> = json
+                    .get("repo_files")
+                    .and_then(|v| v.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                (r.to_string(), files)
+            } else {
+                (input.to_string(), Vec::new())
+            }
+        } else {
+            (input.to_string(), Vec::new())
+        }
+    } else {
+        (input.to_string(), Vec::new())
+    };
+
+    let rep = audit_readme(&readme_text, &repo_files);
+    set_result(rep.to_json().into_bytes());
+    0
+}
+
+/// Expects JSON `{"title":"...","subtitle":"...","metrics":[...],"theme":"swiss","mode":"dark","eyebrow":null}`.
+/// # Safety
+/// `ptr` must point to `len` valid UTF-8 bytes.
+#[no_mangle]
+pub unsafe extern "C" fn render_hero_svg(ptr: *const u8, len: usize) -> u32 {
+    let slice = std::slice::from_raw_parts(ptr, len);
+    let Ok(input) = std::str::from_utf8(slice) else {
+        set_result(b"invalid UTF-8 input".to_vec());
+        return 1;
+    };
+    let json = match parse_json(input) {
+        Ok(v) => v,
+        Err(e) => {
+            set_result(e.to_string().into_bytes());
+            return 1;
+        }
+    };
+    let title = json.get_str("title").unwrap_or("Project").to_string();
+    let subtitle = json
+        .get_str("subtitle")
+        .unwrap_or("Zero-dependency local utility")
+        .to_string();
+    let metrics = match json.get("metrics") {
+        Some(v) if v.as_array().is_some() => v
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|x| x.as_str().map(|s| s.to_string()))
+            .collect(),
+        Some(v) if v.as_str().is_some() => v
+            .as_str()
+            .unwrap()
+            .split(',')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect(),
+        _ => vec!["<1 MB binary".to_string(), "MIT License".to_string()],
+    };
+    let theme = match Theme::parse(json.get_str("theme").unwrap_or("swiss")) {
+        Ok(t) => t,
+        Err(e) => {
+            set_result(e.into_bytes());
+            return 1;
+        }
+    };
+    let mode = match ColorMode::parse(json.get_str("mode").unwrap_or("dark")) {
+        Ok(m) => m,
+        Err(e) => {
+            set_result(e.into_bytes());
+            return 1;
+        }
+    };
+    let eyebrow = json.get_str("eyebrow").map(|s| s.to_string());
+
+    let svg = core_render_hero(&HeroOptions {
+        title,
+        subtitle,
+        metrics,
+        theme,
+        mode,
+        eyebrow,
+    });
+    set_result(svg.into_bytes());
+    0
+}
+
+/// Expects JSON `{"spec":"A -> B -> C","title":"Architecture","theme":"swiss","mode":"dark"}`.
+/// # Safety
+/// `ptr` must point to `len` valid UTF-8 bytes.
+#[no_mangle]
+pub unsafe extern "C" fn render_flow_svg(ptr: *const u8, len: usize) -> u32 {
+    let slice = std::slice::from_raw_parts(ptr, len);
+    let Ok(input) = std::str::from_utf8(slice) else {
+        set_result(b"invalid UTF-8 input".to_vec());
+        return 1;
+    };
+    let json = match parse_json(input) {
+        Ok(v) => v,
+        Err(e) => {
+            set_result(e.to_string().into_bytes());
+            return 1;
+        }
+    };
+    let spec = json.get_str("spec").unwrap_or("");
+    let title = json
+        .get_str("title")
+        .unwrap_or("System Architecture")
+        .to_string();
+    let theme = match Theme::parse(json.get_str("theme").unwrap_or("swiss")) {
+        Ok(t) => t,
+        Err(e) => {
+            set_result(e.into_bytes());
+            return 1;
+        }
+    };
+    let mode = match ColorMode::parse(json.get_str("mode").unwrap_or("dark")) {
+        Ok(m) => m,
+        Err(e) => {
+            set_result(e.into_bytes());
+            return 1;
+        }
+    };
+
+    match core_render_flow(spec, &FlowOptions { title, theme, mode }) {
+        Ok(svg) => {
+            set_result(svg.into_bytes());
+            0
+        }
+        Err(e) => {
+            set_result(e.into_bytes());
+            1
+        }
+    }
+}
+
+/// Expects JSON `{"title":"...","metric":"Latency (ms)","rows":"A:1.2:ms,B:40:ms","theme":"swiss","mode":"dark","footer":"..."}`.
+/// # Safety
+/// `ptr` must point to `len` valid UTF-8 bytes.
+#[no_mangle]
+pub unsafe extern "C" fn render_bench_card_svg(ptr: *const u8, len: usize) -> u32 {
+    let slice = std::slice::from_raw_parts(ptr, len);
+    let Ok(input) = std::str::from_utf8(slice) else {
+        set_result(b"invalid UTF-8 input".to_vec());
+        return 1;
+    };
+    let json = match parse_json(input) {
+        Ok(v) => v,
+        Err(e) => {
+            set_result(e.to_string().into_bytes());
+            return 1;
+        }
+    };
+    let title = json
+        .get_str("title")
+        .unwrap_or("Benchmark Comparison")
+        .to_string();
+    let metric_label = json.get_str("metric").unwrap_or("Latency (ms)").to_string();
+    let rows_raw = json.get_str("rows").unwrap_or("");
+    let rows = match parse_bench_rows(rows_raw) {
+        Ok(r) => r,
+        Err(e) => {
+            set_result(e.into_bytes());
+            return 1;
+        }
+    };
+    let theme = match Theme::parse(json.get_str("theme").unwrap_or("swiss")) {
+        Ok(t) => t,
+        Err(e) => {
+            set_result(e.into_bytes());
+            return 1;
+        }
+    };
+    let mode = match ColorMode::parse(json.get_str("mode").unwrap_or("dark")) {
+        Ok(m) => m,
+        Err(e) => {
+            set_result(e.into_bytes());
+            return 1;
+        }
+    };
+    let footer = json.get_str("footer").map(|s| s.to_string());
+
+    match core_render_bench(&BenchOptions {
+        title,
+        metric_label,
+        rows,
+        theme,
+        mode,
+        footer,
+    }) {
+        Ok(svg) => {
+            set_result(svg.into_bytes());
+            0
+        }
+        Err(e) => {
+            set_result(e.into_bytes());
+            1
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn call_fn(f: unsafe extern "C" fn(*const u8, usize) -> u32, input: &str) -> (u32, String) {
+        let ptr = alloc(input.len());
+        unsafe {
+            std::ptr::copy_nonoverlapping(input.as_ptr(), ptr, input.len());
+            let rc = f(ptr, input.len());
+            dealloc(ptr, input.len());
+            let out_slice = std::slice::from_raw_parts(result_ptr(), result_len());
+            (rc, std::str::from_utf8(out_slice).unwrap().to_string())
+        }
+    }
+
+    #[test]
+    fn wasm_abi_roundtrip_all_functions() {
+        let (rc_audit, audit_json) = call_fn(audit_readme_json, "# Demo\n\nSimple text.\n");
+        assert_eq!(rc_audit, 0);
+        assert!(audit_json.contains("\"score\":"));
+
+        let (rc_hero, hero_svg) = call_fn(
+            render_hero_svg,
+            r#"{"title":"Demo","subtitle":"Fast CLI","metrics":["500 KB"],"theme":"obsidian","mode":"dark"}"#,
+        );
+        assert_eq!(rc_hero, 0);
+        assert!(hero_svg.starts_with("<svg "));
+
+        let (rc_flow, flow_svg) = call_fn(
+            render_flow_svg,
+            r#"{"spec":"Input -> Core -> Output","title":"Flow","theme":"swiss","mode":"light"}"#,
+        );
+        assert_eq!(rc_flow, 0);
+        assert!(flow_svg.contains("Input"));
+
+        let (rc_bench, bench_svg) = call_fn(
+            render_bench_card_svg,
+            r#"{"title":"Speed","metric":"Latency (ms)","rows":"Rust:1.0:ms,Python:20.0:ms","theme":"terminal","mode":"dark"}"#,
+        );
+        assert_eq!(rc_bench, 0);
+        assert!(bench_svg.contains("20.0x faster"));
+    }
+}

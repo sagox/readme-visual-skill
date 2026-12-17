@@ -1,0 +1,411 @@
+use std::io::{self, BufRead, Write};
+
+use readme_visual_core::json::{escape_json_str, parse_json, JsonValue};
+use readme_visual_core::{
+    audit_readme, inspect_project_files, parse_bench_rows, render_bench_card_svg, render_flow_svg,
+    render_hero_svg, render_picture_snippet, scaffold_project, BenchOptions, ColorMode,
+    FlowOptions, HeroOptions, Theme,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Framing {
+    Newline,
+    ContentLength,
+}
+
+pub fn run_mcp_stdio() -> Result<(), String> {
+    let stdin = io::stdin();
+    let stdout = io::stdout();
+    let mut reader = io::BufReader::new(stdin.lock());
+    let mut writer = io::BufWriter::new(stdout.lock());
+
+    while let Some((msg, framing)) = read_message(&mut reader)? {
+        if msg.trim().is_empty() {
+            continue;
+        }
+        if let Some(resp) = handle_rpc_message(&msg) {
+            write_message(&mut writer, &resp, framing)?;
+        }
+    }
+    Ok(())
+}
+
+fn read_message<R: BufRead>(reader: &mut R) -> Result<Option<(String, Framing)>, String> {
+    let mut line = String::new();
+    loop {
+        line.clear();
+        let n = reader.read_line(&mut line).map_err(|e| e.to_string())?;
+        if n == 0 {
+            return Ok(None);
+        }
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if let Some(rest) = strip_header_prefix(trimmed, "Content-Length:") {
+            let len: usize = rest
+                .trim()
+                .parse()
+                .map_err(|_| "invalid Content-Length header".to_string())?;
+            loop {
+                let mut h = String::new();
+                let hn = reader.read_line(&mut h).map_err(|e| e.to_string())?;
+                if hn == 0 || h.trim().is_empty() {
+                    break;
+                }
+            }
+            let mut buf = vec![0u8; len];
+            reader.read_exact(&mut buf).map_err(|e| e.to_string())?;
+            let body = String::from_utf8(buf).map_err(|e| e.to_string())?;
+            return Ok(Some((body, Framing::ContentLength)));
+        }
+        return Ok(Some((trimmed.to_string(), Framing::Newline)));
+    }
+}
+
+fn strip_header_prefix<'a>(line: &'a str, prefix: &str) -> Option<&'a str> {
+    if line.len() >= prefix.len() && line[..prefix.len()].eq_ignore_ascii_case(prefix) {
+        Some(&line[prefix.len()..])
+    } else {
+        None
+    }
+}
+
+fn write_message<W: Write>(writer: &mut W, body: &str, framing: Framing) -> Result<(), String> {
+    match framing {
+        Framing::ContentLength => {
+            write!(writer, "Content-Length: {}\r\n\r\n{}", body.len(), body)
+                .map_err(|e| e.to_string())?;
+        }
+        Framing::Newline => {
+            writeln!(writer, "{body}").map_err(|e| e.to_string())?;
+        }
+    }
+    writer.flush().map_err(|e| e.to_string())
+}
+
+pub fn handle_rpc_message(raw: &str) -> Option<String> {
+    let val = match parse_json(raw) {
+        Ok(v) => v,
+        Err(e) => {
+            return Some(rpc_error("null", -32700, &format!("Parse error: {e}")));
+        }
+    };
+
+    let id_str = match val.get("id") {
+        Some(JsonValue::Number(n)) => format!("{}", *n as i64),
+        Some(JsonValue::String(s)) => escape_json_str(s),
+        _ => "null".to_string(),
+    };
+    let is_notification = val.get("id").is_none() || matches!(val.get("id"), Some(JsonValue::Null));
+
+    let method = val.get_str("method").unwrap_or("");
+    if is_notification && method.starts_with("notifications/") {
+        return None;
+    }
+
+    match method {
+        "initialize" => Some(format!(
+            concat!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{{",
+                "\"protocolVersion\":\"2024-11-05\",",
+                "\"capabilities\":{{\"tools\":{{}}}},",
+                "\"serverInfo\":{{\"name\":\"readme-visual-skill\",\"version\":\"{}\"}}",
+                "}}}}"
+            ),
+            id_str,
+            env!("CARGO_PKG_VERSION")
+        )),
+        "ping" => Some(format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{{}}}}",
+            id_str
+        )),
+        "tools/list" => Some(format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{{\"tools\":[{}]}}}}",
+            id_str,
+            tools_schema()
+        )),
+        "tools/call" => {
+            let params = val.get("params");
+            let tool_name = params.and_then(|p| p.get_str("name")).unwrap_or("");
+            let args = params.and_then(|p| p.get("arguments"));
+            Some(call_tool(&id_str, tool_name, args))
+        }
+        _ => {
+            if is_notification {
+                None
+            } else {
+                Some(rpc_error(&id_str, -32601, "Method not found"))
+            }
+        }
+    }
+}
+
+fn tools_schema() -> &'static str {
+    concat!(
+        r#"{"name":"audit_readme","description":"Score a README.md (0-100) across 10 visual & anti-slop checks: above-the-fold visual proof, adaptive <picture> dark/light SVG, 1-command install, metric-led framing, emoji discipline, ASCII box-drawing art detection, broken local link verification, Limitations & Non-Goals, language switcher, and LICENSE/Skill discoverability.","inputSchema":{"type":"object","properties":{"readme":{"type":"string","description":"Raw README.md markdown content"},"repo_files":{"type":"array","items":{"type":"string"},"description":"Optional list of relative repository file paths for local link checking"}},"required":["readme"]}},"#,
+        r#"{"name":"generate_hero_svg","description":"Generate crisp 1200x400 dark/light hero banner SVGs and adaptive <picture> Markdown.","inputSchema":{"type":"object","properties":{"title":{"type":"string","description":"Project or feature title"},"subtitle":{"type":"string","description":"1-line metric-led subtitle"},"metrics":{"type":"array","items":{"type":"string"},"description":"Up to 4 metric pill labels"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"mode":{"type":"string","description":"dark | light | both"}},"required":["title"]}},"#,
+        r#"{"name":"generate_flow_svg","description":"Parse compact pipeline specs (e.g. 'Input -> Core -> SVG, JSON') into balanced dark/light architecture flow SVGs.","inputSchema":{"type":"object","properties":{"spec":{"type":"string","description":"Pipeline spec (A -> B -> C, fan-out A -> B, C, labeled edges A -[parse]-> B)"},"title":{"type":"string","description":"Diagram title"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"mode":{"type":"string","description":"dark | light"}},"required":["spec"]}},"#,
+        r#"{"name":"generate_bench_card","description":"Generate horizontal bar comparison SVG card with auto-scaling, speedup pills, and methodology footer.","inputSchema":{"type":"object","properties":{"title":{"type":"string","description":"Benchmark card title"},"metric":{"type":"string","description":"Metric label (e.g. Latency (ms))"},"rows":{"type":"string","description":"Comma-separated rows formatted as name:value:unit"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"mode":{"type":"string","description":"dark | light"}},"required":["title","metric","rows"]}},"#,
+        r#"{"name":"scaffold_visual_kit","description":"Auto-inspect project metadata files (Cargo.toml, package.json, go.mod, pyproject.toml, SKILL.md, LICENSE) and generate a complete visual kit (hero-dark.svg, hero-light.svg, architecture.svg, bench-card.svg, and copy-paste Markdown).","inputSchema":{"type":"object","properties":{"project_name":{"type":"string","description":"Fallback project name"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]},"description":"List of {path, content} project manifest files"},"readme":{"type":"string","description":"Optional existing README.md to audit"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"out_dir":{"type":"string","description":"Output directory prefix (default docs)"}},"required":["project_name"]}}"#
+    )
+}
+
+fn parse_theme_arg(args: Option<&JsonValue>) -> Result<Theme, String> {
+    match args.and_then(|a| a.get_str("theme")) {
+        Some(s) if !s.trim().is_empty() => Theme::parse(s),
+        _ => Ok(Theme::Swiss),
+    }
+}
+
+fn parse_mode_arg(args: Option<&JsonValue>) -> Result<ColorMode, String> {
+    match args.and_then(|a| a.get_str("mode")) {
+        Some(s) if !s.trim().is_empty() => ColorMode::parse(s),
+        _ => Ok(ColorMode::Dark),
+    }
+}
+
+fn call_tool(id_str: &str, name: &str, args: Option<&JsonValue>) -> String {
+    match name {
+        "audit_readme" => {
+            let readme = args.and_then(|a| a.get_str("readme")).unwrap_or("");
+            let files: Vec<String> = args
+                .and_then(|a| a.get("repo_files"))
+                .and_then(|v| v.as_array())
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let rep = audit_readme(readme, &files);
+            tool_ok(id_str, &rep.to_json())
+        }
+        "generate_hero_svg" => {
+            let title = args.and_then(|a| a.get_str("title")).unwrap_or("Project");
+            let subtitle = args
+                .and_then(|a| a.get_str("subtitle"))
+                .unwrap_or("Zero-dependency local-first utility");
+            let metrics: Vec<String> = args
+                .and_then(|a| a.get("metrics"))
+                .and_then(|v| v.as_array())
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                        .collect()
+                })
+                .unwrap_or_else(|| vec!["<1 MB binary".to_string(), "MIT License".to_string()]);
+            let theme = match parse_theme_arg(args) {
+                Ok(t) => t,
+                Err(e) => return tool_err(id_str, &e),
+            };
+            let mode_str = args
+                .and_then(|a| a.get_str("mode"))
+                .unwrap_or("dark")
+                .to_ascii_lowercase();
+            if mode_str == "both" {
+                let dark = render_hero_svg(&HeroOptions {
+                    title: title.to_string(),
+                    subtitle: subtitle.to_string(),
+                    metrics: metrics.clone(),
+                    theme,
+                    mode: ColorMode::Dark,
+                    eyebrow: None,
+                });
+                let light = render_hero_svg(&HeroOptions {
+                    title: title.to_string(),
+                    subtitle: subtitle.to_string(),
+                    metrics,
+                    theme,
+                    mode: ColorMode::Light,
+                    eyebrow: None,
+                });
+                let picture =
+                    render_picture_snippet("docs/hero-dark.svg", "docs/hero-light.svg", title);
+                let out = format!(
+                    "{{\"dark_svg\":{},\"light_svg\":{},\"picture_markdown\":{}}}",
+                    escape_json_str(&dark),
+                    escape_json_str(&light),
+                    escape_json_str(&picture)
+                );
+                tool_ok(id_str, &out)
+            } else {
+                let mode = match ColorMode::parse(&mode_str) {
+                    Ok(m) => m,
+                    Err(e) => return tool_err(id_str, &e),
+                };
+                let svg = render_hero_svg(&HeroOptions {
+                    title: title.to_string(),
+                    subtitle: subtitle.to_string(),
+                    metrics,
+                    theme,
+                    mode,
+                    eyebrow: None,
+                });
+                tool_ok(id_str, &svg)
+            }
+        }
+        "generate_flow_svg" => {
+            let spec = args.and_then(|a| a.get_str("spec")).unwrap_or("");
+            let title = args
+                .and_then(|a| a.get_str("title"))
+                .unwrap_or("System Architecture");
+            let theme = match parse_theme_arg(args) {
+                Ok(t) => t,
+                Err(e) => return tool_err(id_str, &e),
+            };
+            let mode = match parse_mode_arg(args) {
+                Ok(m) => m,
+                Err(e) => return tool_err(id_str, &e),
+            };
+            match render_flow_svg(
+                spec,
+                &FlowOptions {
+                    title: title.to_string(),
+                    theme,
+                    mode,
+                },
+            ) {
+                Ok(svg) => tool_ok(id_str, &svg),
+                Err(e) => tool_err(id_str, &e),
+            }
+        }
+        "generate_bench_card" => {
+            let title = args
+                .and_then(|a| a.get_str("title"))
+                .unwrap_or("Benchmark Comparison");
+            let metric = args
+                .and_then(|a| a.get_str("metric"))
+                .unwrap_or("Latency (ms)");
+            let rows_raw = args.and_then(|a| a.get_str("rows")).unwrap_or("");
+            let theme = match parse_theme_arg(args) {
+                Ok(t) => t,
+                Err(e) => return tool_err(id_str, &e),
+            };
+            let mode = match parse_mode_arg(args) {
+                Ok(m) => m,
+                Err(e) => return tool_err(id_str, &e),
+            };
+            let rows = match parse_bench_rows(rows_raw) {
+                Ok(r) => r,
+                Err(e) => return tool_err(id_str, &e),
+            };
+            match render_bench_card_svg(&BenchOptions {
+                title: title.to_string(),
+                metric_label: metric.to_string(),
+                rows,
+                theme,
+                mode,
+                footer: None,
+            }) {
+                Ok(svg) => tool_ok(id_str, &svg),
+                Err(e) => tool_err(id_str, &e),
+            }
+        }
+        "scaffold_visual_kit" => {
+            let project_name = args
+                .and_then(|a| a.get_str("project_name"))
+                .unwrap_or("my-project");
+            let theme = match parse_theme_arg(args) {
+                Ok(t) => t,
+                Err(e) => return tool_err(id_str, &e),
+            };
+            let out_dir = args.and_then(|a| a.get_str("out_dir")).unwrap_or("docs");
+            let readme = args.and_then(|a| a.get_str("readme"));
+            let files: Vec<(String, String)> = args
+                .and_then(|a| a.get("files"))
+                .and_then(|v| v.as_array())
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|item| {
+                            let p = item.get_str("path")?.to_string();
+                            let c = item.get_str("content")?.to_string();
+                            Some((p, c))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            let meta = inspect_project_files(&files, project_name);
+            let bundle = scaffold_project(&meta, readme, theme, out_dir);
+            tool_ok(id_str, &bundle.to_json())
+        }
+        _ => rpc_error(id_str, -32602, &format!("Unknown tool: {name}")),
+    }
+}
+
+fn tool_ok(id_str: &str, text: &str) -> String {
+    format!(
+        "{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{{\"content\":[{{\"type\":\"text\",\"text\":{}}}],\"isError\":false}}}}",
+        id_str,
+        escape_json_str(text)
+    )
+}
+
+fn tool_err(id_str: &str, err: &str) -> String {
+    format!(
+        "{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{{\"content\":[{{\"type\":\"text\",\"text\":{}}}],\"isError\":true}}}}",
+        id_str,
+        escape_json_str(err)
+    )
+}
+
+fn rpc_error(id_str: &str, code: i32, msg: &str) -> String {
+    format!(
+        "{{\"jsonrpc\":\"2.0\",\"id\":{},\"error\":{{\"code\":{},\"message\":{}}}}}",
+        id_str,
+        code,
+        escape_json_str(msg)
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mcp_initialize_list_and_all_5_tools_work() {
+        let init = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#;
+        let resp = handle_rpc_message(init).unwrap();
+        assert!(resp.contains("\"readme-visual-skill\""));
+
+        let list = r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#;
+        let list_resp = handle_rpc_message(list).unwrap();
+        for tool in [
+            "audit_readme",
+            "generate_hero_svg",
+            "generate_flow_svg",
+            "generate_bench_card",
+            "scaffold_visual_kit",
+        ] {
+            assert!(list_resp.contains(tool), "missing tool {tool}");
+        }
+
+        let call_audit = r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"audit_readme","arguments":{"readme":"\# Demo\n"}}}"#;
+        let clean_call = call_audit.replace("\\#", "#");
+        let audit_resp = handle_rpc_message(&clean_call).unwrap();
+        assert!(audit_resp.contains("\"isError\":false"));
+        assert!(audit_resp.contains("score"));
+
+        let call_hero = r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"generate_hero_svg","arguments":{"title":"Demo","theme":"obsidian","mode":"dark"}}}"#;
+        let hero_resp = handle_rpc_message(call_hero).unwrap();
+        assert!(hero_resp.contains("<svg "));
+    }
+
+    #[test]
+    fn mcp_dual_framing_supports_newline_and_content_length() {
+        let body = r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#;
+        let framed = format!("Content-Length: {}\r\n\r\n{}\n{}", body.len(), body, body);
+        let mut cursor = io::Cursor::new(framed.as_bytes());
+        let (msg1, f1) = read_message(&mut cursor).unwrap().unwrap();
+        assert_eq!(f1, Framing::ContentLength);
+        assert_eq!(msg1, body);
+        let (msg2, f2) = read_message(&mut cursor).unwrap().unwrap();
+        assert_eq!(f2, Framing::Newline);
+        assert_eq!(msg2, body);
+
+        let mut out = Vec::new();
+        write_message(&mut out, body, Framing::ContentLength).unwrap();
+        let written = String::from_utf8(out).unwrap();
+        assert!(written.starts_with("Content-Length:"));
+    }
+}

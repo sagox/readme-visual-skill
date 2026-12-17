@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; connect-src 'none';" />
+  <title>readme-visual-skill — Zero-Upload README Audit &amp; SVG Studio</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">readme-visual-skill</span>
+      <span class="pill" id="wasm-status">Loading Rust-WASM…</span>
+    </div>
+    <div class="actions">
+      <div class="mode-switch" role="tablist" aria-label="Studio Tabs">
+        <button id="tab-hero" class="tab active" type="button" data-tab="hero">Hero Banner</button>
+        <button id="tab-flow" class="tab" type="button" data-tab="flow">System Flow</button>
+        <button id="tab-bench" class="tab" type="button" data-tab="bench">Benchmark Card</button>
+        <button id="tab-audit" class="tab" type="button" data-tab="audit">README Audit</button>
+      </div>
+      <select id="select-theme" class="select" aria-label="SVG Theme">
+        <option value="swiss">Theme: Swiss</option>
+        <option value="obsidian">Theme: Obsidian</option>
+        <option value="editorial">Theme: Editorial</option>
+        <option value="terminal">Theme: Terminal</option>
+      </select>
+      <button id="btn-mode" class="btn secondary" type="button">Preview: Dark</button>
+      <button id="btn-share" class="btn secondary" type="button" title="Copy #preset= URL fragment (zero server calls)">Copy #preset= URL</button>
+      <a class="btn ghost" href="https://github.com/sagox/readme-visual-skill" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="presets">
+      <span class="label">Presets:</span>
+      <button class="chip" type="button" data-preset="hero-studio">Hero: CLI Flagship</button>
+      <button class="chip" type="button" data-preset="flow-agent">Flow: Agent Pipeline</button>
+      <button class="chip" type="button" data-preset="bench-rust">Bench: Rust vs Python</button>
+      <button class="chip" type="button" data-preset="audit-slop">Audit: AI-Slop README</button>
+      <button class="chip" type="button" data-preset="audit-gold">Audit: 100/100 Gold</button>
+    </section>
+
+    <section class="panel" id="panel-hero">
+      <div class="panel-head">
+        <h2>Hero Banner Options (1200×400 Adaptive Dark/Light SVG)</h2>
+        <span class="hint">100% local in browser RAM · connect-src 'none'</span>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span>Title</span>
+          <input id="hero-title" type="text" value="readme-visual-skill" />
+        </label>
+        <label class="field">
+          <span>Eyebrow</span>
+          <input id="hero-eyebrow" type="text" value="ZERO-DEPENDENCY VISUAL KIT" />
+        </label>
+        <label class="field full">
+          <span>Subtitle</span>
+          <input id="hero-subtitle" type="text" value="Audit READMEs (0-100) and generate adaptive dark/light SVGs in <1 ms offline." />
+        </label>
+        <label class="field full">
+          <span>Metrics (comma-separated pills)</span>
+          <input id="hero-metrics" type="text" value="<1 MB Rust binary, 4 themes x dark/light, 10-check auditor, MCP + WASM" />
+        </label>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="panel-flow">
+      <div class="panel-head">
+        <h2>System Flow Spec</h2>
+        <span class="hint">Supports A -&gt; B -&gt; C, fan-out A -&gt; B, C, and labeled edges A -[parse]-&gt; B</span>
+      </div>
+      <div class="form-grid">
+        <label class="field full">
+          <span>Diagram Title</span>
+          <input id="flow-title" type="text" value="readme-visual-skill — Architecture" />
+        </label>
+        <label class="field full">
+          <span>Pipeline Spec</span>
+          <textarea id="flow-spec" spellcheck="false">README.md -[audit]-> Rust Core
+Manifests -[inspect]-> Rust Core
+Rust Core -[render]-> Hero SVG, Flow SVG, Bench Card
+Rust Core -[serve]-> CLI Binary, MCP Stdio, WASM Studio</textarea>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="panel-bench">
+      <div class="panel-head">
+        <h2>Benchmark Card Options</h2>
+        <span class="hint">Format rows as name:value:unit (comma or newline separated)</span>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span>Card Title</span>
+          <input id="bench-title" type="text" value="Audit &amp; SVG Render Latency" />
+        </label>
+        <label class="field">
+          <span>Metric Label</span>
+          <input id="bench-metric" type="text" value="Latency (ms)" />
+        </label>
+        <label class="field full">
+          <span>Rows (name:value:unit)</span>
+          <textarea id="bench-rows" spellcheck="false">readme-visual-skill (Rust):2.1:ms
+Node.js SVG Template:28.4:ms
+Python + Playwright Baseline:310.0:ms</textarea>
+        </label>
+        <label class="field full">
+          <span>Methodology Footer</span>
+          <input id="bench-footer" type="text" value="Measured locally via bench/run_bench.sh (median of 5 runs)" />
+        </label>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="panel-audit">
+      <div class="panel-head">
+        <h2>README.md Auditor (10 Checks · 0–100 Score)</h2>
+        <span class="hint">Detects ASCII box-drawing art, emoji bloat, missing &lt;picture&gt;, missing Limitations</span>
+      </div>
+      <textarea id="audit-input" class="tall" spellcheck="false"></textarea>
+    </section>
+
+    <section class="panel" id="preview-panel">
+      <div class="panel-head">
+        <h2 id="preview-title">Live SVG Preview</h2>
+        <div class="head-actions">
+          <button id="btn-copy-picture" class="btn secondary small" type="button">Copy &lt;picture&gt; Markdown</button>
+          <button id="btn-download-svg" class="btn primary small" type="button">Download .svg</button>
+        </div>
+      </div>
+      <div id="svg-preview" class="svg-preview"></div>
+      <div id="audit-results" class="hidden">
+        <div id="audit-summary" class="summary-bar"></div>
+        <div id="audit-findings" class="list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>readme-visual-skill runs pure Rust std compiled to WebAssembly. Zero uploads, zero telemetry, zero external requests.</span>
+    <span><a href="https://github.com/sagox/readme-visual-skill#limitations--non-goals" target="_blank" rel="noopener noreferrer">Limitations &amp; Non-Goals</a></span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

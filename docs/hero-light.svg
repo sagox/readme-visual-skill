@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-label="readme-visual-skill">
+  <defs>
+    <linearGradient id="hero-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f4f6f9"/>
+    </linearGradient>
+    <linearGradient id="hero-accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <pattern id="hero-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e2e8f0" stroke-width="1" opacity="0.55"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="400" rx="16" fill="url(#hero-bg)"/>
+  <rect x="1" y="1" width="1198" height="398" rx="15" fill="url(#hero-grid)"/>
+  <rect x="1" y="1" width="1198" height="398" rx="15" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="24" y="44" width="6" height="312" rx="3" fill="url(#hero-accent)"/>
+  <line x1="64" y1="286" x2="760" y2="286" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4"/>
+  <rect x="64" y="48" width="206.6" height="28" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <circle cx="79.0" cy="62" r="4" fill="#dc2626"/>
+  <text x="90.0" y="66" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="600" letter-spacing="0.06em">PLAYBOOK V3.0 VISUAL KIT</text>
+  <text x="64" y="128.0" fill="#0f172a" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="48" font-weight="700" letter-spacing="-0.02em">readme-visual-skill</text>
+  <text x="64" y="166.0" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="400">603 KB zero-dep README auditor &amp; adaptive dark/light SVG kit — 12.6x</text>
+  <text x="64" y="194.0" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="400">faster than Python offline.</text>
+  <rect x="816" y="48" width="320" height="232" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="834" y="74" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="0.08em">SWISS · LIGHT</text>
+  <line x1="832" y1="86" x2="1120" y2="86" stroke="#cbd5e1" stroke-width="1"/>
+  <rect x="834" y="108" width="78" height="32" rx="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="873" y="128" text-anchor="middle" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">INPUT</text>
+  <line x1="912" y1="124" x2="932" y2="124" stroke="#0284c7" stroke-width="1.5"/>
+  <rect x="932" y="108" width="78" height="32" rx="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="971" y="128" text-anchor="middle" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">CORE</text>
+  <line x1="1010" y1="124" x2="1030" y2="124" stroke="#0284c7" stroke-width="1.5"/>
+  <rect x="1030" y="108" width="78" height="32" rx="6" fill="#f1f5f9" stroke="#dc2626" stroke-width="1"/>
+  <text x="1069" y="128" text-anchor="middle" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">SVG</text>
+  <rect x="834" y="172" width="284" height="12" rx="6" fill="#f1f5f9"/>
+  <rect x="834" y="172" width="261.3" height="12" rx="6" fill="#16a34a"/>
+  <rect x="834" y="200" width="284" height="12" rx="6" fill="#f1f5f9"/>
+  <rect x="834" y="200" width="181.8" height="12" rx="6" fill="#0284c7"/>
+  <rect x="834" y="228" width="284" height="12" rx="6" fill="#f1f5f9"/>
+  <rect x="834" y="228" width="102.2" height="12" rx="6" fill="#dc2626"/>
+  <text x="834" y="262" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">prefers-color-scheme: light</text>
+  <rect x="64.0" y="316.0" width="138.8" height="34.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <circle cx="79.0" cy="333.0" r="4" fill="#16a34a"/>
+  <text x="90.0" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">603 KB binary</text>
+  <rect x="214.8" y="316.0" width="146.8" height="34.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <circle cx="229.8" cy="333.0" r="4" fill="#0284c7"/>
+  <text x="240.8" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">10-check audit</text>
+  <rect x="373.6" y="316.0" width="203.3" height="34.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <circle cx="388.6" cy="333.0" r="4" fill="#dc2626"/>
+  <text x="399.6" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">4 themes x dark/light</text>
+  <rect x="588.9" y="316.0" width="114.6" height="34.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <circle cx="603.9" cy="333.0" r="4" fill="#16a34a"/>
+  <text x="614.9" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">MCP + WASM</text>
+</svg>

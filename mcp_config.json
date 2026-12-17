@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "readme-visual-skill": {
+      "command": "readme-visual-skill",
+      "args": ["mcp"]
+    }
+  }
+}

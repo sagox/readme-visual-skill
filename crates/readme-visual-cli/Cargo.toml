@@ -1,0 +1,13 @@
+[package]
+name = "readme-visual-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CLI and dual-framed MCP server for README visual auditing and SVG generation"
+
+[[bin]]
+name = "readme-visual-skill"
+path = "src/main.rs"
+
+[dependencies]
+readme-visual-core = { path = "../readme-visual-core" }

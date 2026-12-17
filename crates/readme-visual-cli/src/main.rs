@@ -1,0 +1,836 @@
+mod mcp;
+
+use std::fs;
+use std::io::{self, IsTerminal, Read};
+use std::path::{Path, PathBuf};
+use std::process;
+
+use readme_visual_core::{
+    audit_readme, inspect_project_files, parse_bench_rows, render_bench_card_svg, render_flow_svg,
+    render_hero_svg, render_picture_snippet, scaffold_project, AuditReport, BenchOptions,
+    ColorMode, FlowOptions, HeroOptions, Theme,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OutputFormat {
+    Text,
+    Json,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ModeArg {
+    Dark,
+    Light,
+    Both,
+}
+
+impl ModeArg {
+    fn parse(s: &str) -> Result<Self, String> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "dark" => Ok(ModeArg::Dark),
+            "light" => Ok(ModeArg::Light),
+            "both" => Ok(ModeArg::Both),
+            other => Err(format!("unknown mode '{other}' (expected dark|light|both)")),
+        }
+    }
+}
+
+fn print_help() {
+    println!(
+        "readme-visual-skill {} — Zero-dependency README visual auditor & dark/light SVG kit\n\n\
+         USAGE:\n  \
+           readme-visual-skill audit [PATH|-] [--format text|json] [--min-score N] [--strict]\n  \
+           readme-visual-skill hero --title STR [--subtitle STR] [--metrics A,B,C] [--theme swiss|obsidian|editorial|terminal] [--mode dark|light|both] [--out PATH] [--picture]\n  \
+           readme-visual-skill flow [--spec STR | --file PATH | -] [--title STR] [--theme ...] [--mode dark|light|both] [--out PATH]\n  \
+           readme-visual-skill bench-card --title STR --metric STR --rows \"name:val:unit,...\" [--theme ...] [--mode dark|light|both] [--out PATH] [--footer STR]\n  \
+           readme-visual-skill scaffold [PATH] [--theme ...] [--out docs] [--write] [--format text|json]\n  \
+           readme-visual-skill mcp\n  \
+           readme-visual-skill completion <bash|zsh|fish>\n\n\
+         EXIT CODES:\n  \
+           0  Success / audit threshold met\n  \
+           1  Invalid arguments or I/O error\n  \
+           2  Audit score below --min-score / --strict gate",
+        env!("CARGO_PKG_VERSION")
+    );
+}
+
+fn parse_format(s: &str) -> Result<OutputFormat, String> {
+    match s.trim().to_ascii_lowercase().as_str() {
+        "text" | "txt" => Ok(OutputFormat::Text),
+        "json" => Ok(OutputFormat::Json),
+        other => Err(format!("unsupported format '{other}' (expected text|json)")),
+    }
+}
+
+fn collect_repo_files(root: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    collect_recursive(root, root, &mut out, 0);
+    out.sort();
+    out
+}
+
+fn collect_recursive(base: &Path, dir: &Path, out: &mut Vec<String>, depth: usize) {
+    if depth > 6 {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name();
+        let name_str = name.to_string_lossy();
+        if name_str == ".git"
+            || name_str == "target"
+            || name_str == "node_modules"
+            || name_str == "_site"
+        {
+            continue;
+        }
+        if path.is_dir() {
+            collect_recursive(base, &path, out, depth + 1);
+        } else if path.is_file() {
+            if let Ok(rel) = path.strip_prefix(base) {
+                let s = rel.to_string_lossy().replace('\\', "/");
+                out.push(s);
+            }
+        }
+    }
+}
+
+fn render_audit_text(rep: &AuditReport) -> String {
+    let mut out = String::new();
+    out.push_str(&format!("{}\n", rep.summary));
+    out.push_str(&format!(
+        "Lines: {} | Emojis: {} | ASCII-art lines: {} | Broken local links: {}\n\n",
+        rep.line_count,
+        rep.emoji_count,
+        rep.ascii_art_lines.len(),
+        rep.broken_links.len()
+    ));
+    for f in &rep.findings {
+        let status = if f.passed { "PASS" } else { "FAIL" };
+        let line_info = f.line.map(|l| format!(" (line {l})")).unwrap_or_default();
+        out.push_str(&format!(
+            "  [{status}] {}/{} {} [{}]{line_info}: {}\n",
+            f.points, f.max_points, f.title, f.check_id, f.detail
+        ));
+        if !f.passed {
+            if let Some(fix) = &f.fix_snippet {
+                let first_line = fix.lines().next().unwrap_or("");
+                out.push_str(&format!("         fix: {first_line}\n"));
+            }
+        }
+    }
+    out
+}
+
+fn run_audit(args: &[String]) -> Result<i32, String> {
+    let mut path: Option<String> = None;
+    let mut format = OutputFormat::Text;
+    let mut min_score: Option<u32> = None;
+    let mut strict = false;
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--format" | "-f" => {
+                i += 1;
+                let v = args.get(i).ok_or("--format requires a value")?;
+                format = parse_format(v)?;
+            }
+            "--min-score" => {
+                i += 1;
+                let v = args.get(i).ok_or("--min-score requires a number")?;
+                min_score = Some(
+                    v.parse()
+                        .map_err(|_| format!("invalid --min-score '{v}'"))?,
+                );
+            }
+            "--strict" => strict = true,
+            "--help" | "-h" => {
+                print_help();
+                return Ok(0);
+            }
+            arg if arg.starts_with('-') && arg != "-" => {
+                return Err(format!("unknown flag '{arg}'"))
+            }
+            arg => {
+                if path.is_some() {
+                    return Err(format!("unexpected positional argument '{arg}'"));
+                }
+                path = Some(arg.to_string());
+            }
+        }
+        i += 1;
+    }
+
+    let (readme_text, repo_files) = match path.as_deref() {
+        Some("-") => {
+            let mut buf = String::new();
+            io::stdin()
+                .read_to_string(&mut buf)
+                .map_err(|e| format!("failed to read stdin: {e}"))?;
+            (buf, Vec::new())
+        }
+        Some(p) => {
+            let pb = Path::new(p);
+            if pb.is_dir() {
+                let readme_path = pb.join("README.md");
+                let text = fs::read_to_string(&readme_path)
+                    .map_err(|e| format!("failed to read '{}': {e}", readme_path.display()))?;
+                (text, collect_repo_files(pb))
+            } else {
+                let text =
+                    fs::read_to_string(pb).map_err(|e| format!("failed to read '{p}': {e}"))?;
+                let parent = pb
+                    .parent()
+                    .filter(|d| !d.as_os_str().is_empty())
+                    .unwrap_or_else(|| Path::new("."));
+                (text, collect_repo_files(parent))
+            }
+        }
+        None => {
+            if !io::stdin().is_terminal() && !Path::new("README.md").exists() {
+                let mut buf = String::new();
+                io::stdin()
+                    .read_to_string(&mut buf)
+                    .map_err(|e| format!("failed to read stdin: {e}"))?;
+                (buf, Vec::new())
+            } else {
+                let pb = Path::new("README.md");
+                let text = fs::read_to_string(pb)
+                    .map_err(|e| format!("failed to read 'README.md': {e}"))?;
+                (text, collect_repo_files(Path::new(".")))
+            }
+        }
+    };
+
+    let rep = audit_readme(&readme_text, &repo_files);
+    match format {
+        OutputFormat::Text => print!("{}", render_audit_text(&rep)),
+        OutputFormat::Json => println!("{}", rep.to_json()),
+    }
+
+    let threshold = if strict {
+        min_score.unwrap_or(80)
+    } else {
+        min_score.unwrap_or(0)
+    };
+    if (strict || min_score.is_some()) && rep.score < threshold {
+        Ok(2)
+    } else {
+        Ok(0)
+    }
+}
+
+fn write_svg_output(
+    out_arg: Option<&str>,
+    default_stem: &str,
+    mode: ModeArg,
+    dark_svg: Option<&str>,
+    light_svg: Option<&str>,
+    alt: &str,
+    print_picture: bool,
+) -> Result<(), String> {
+    match out_arg {
+        Some(raw_out) => {
+            let out_path = Path::new(raw_out);
+            match mode {
+                ModeArg::Dark => {
+                    let target =
+                        resolve_single_svg_path(out_path, &format!("{default_stem}-dark.svg"));
+                    ensure_parent(&target)?;
+                    fs::write(&target, dark_svg.unwrap_or(""))
+                        .map_err(|e| format!("failed to write '{}': {e}", target.display()))?;
+                    if print_picture {
+                        println!(
+                            "{}",
+                            render_picture_snippet(
+                                &target.to_string_lossy(),
+                                &target.to_string_lossy(),
+                                alt
+                            )
+                        );
+                    } else {
+                        println!("wrote {}", target.display());
+                    }
+                }
+                ModeArg::Light => {
+                    let target =
+                        resolve_single_svg_path(out_path, &format!("{default_stem}-light.svg"));
+                    ensure_parent(&target)?;
+                    fs::write(&target, light_svg.unwrap_or(""))
+                        .map_err(|e| format!("failed to write '{}': {e}", target.display()))?;
+                    if print_picture {
+                        println!(
+                            "{}",
+                            render_picture_snippet(
+                                &target.to_string_lossy(),
+                                &target.to_string_lossy(),
+                                alt
+                            )
+                        );
+                    } else {
+                        println!("wrote {}", target.display());
+                    }
+                }
+                ModeArg::Both => {
+                    let (dark_path, light_path) = resolve_pair_svg_paths(out_path, default_stem);
+                    ensure_parent(&dark_path)?;
+                    fs::write(&dark_path, dark_svg.unwrap_or(""))
+                        .map_err(|e| format!("failed to write '{}': {e}", dark_path.display()))?;
+                    fs::write(&light_path, light_svg.unwrap_or(""))
+                        .map_err(|e| format!("failed to write '{}': {e}", light_path.display()))?;
+                    if print_picture {
+                        println!(
+                            "{}",
+                            render_picture_snippet(
+                                &dark_path.to_string_lossy(),
+                                &light_path.to_string_lossy(),
+                                alt
+                            )
+                        );
+                    } else {
+                        println!("wrote {} and {}", dark_path.display(), light_path.display());
+                    }
+                }
+            }
+        }
+        None => {
+            if print_picture && mode == ModeArg::Both {
+                println!(
+                    "{}",
+                    render_picture_snippet(
+                        &format!("docs/{default_stem}-dark.svg"),
+                        &format!("docs/{default_stem}-light.svg"),
+                        alt
+                    )
+                );
+            } else {
+                if let Some(d) = dark_svg {
+                    print!("{d}");
+                }
+                if let Some(l) = light_svg {
+                    if dark_svg.is_some() {
+                        println!();
+                    }
+                    print!("{l}");
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn ensure_parent(path: &Path) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent)
+                .map_err(|e| format!("failed to create '{}': {e}", parent.display()))?;
+        }
+    }
+    Ok(())
+}
+
+fn resolve_single_svg_path(out: &Path, default_file: &str) -> PathBuf {
+    if out.extension().and_then(|s| s.to_str()) == Some("svg") {
+        out.to_path_buf()
+    } else {
+        out.join(default_file)
+    }
+}
+
+fn resolve_pair_svg_paths(out: &Path, default_stem: &str) -> (PathBuf, PathBuf) {
+    if out.extension().and_then(|s| s.to_str()) == Some("svg") {
+        let parent = out.parent().unwrap_or_else(|| Path::new("."));
+        let stem = out
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or(default_stem);
+        (
+            parent.join(format!("{stem}-dark.svg")),
+            parent.join(format!("{stem}-light.svg")),
+        )
+    } else {
+        (
+            out.join(format!("{default_stem}-dark.svg")),
+            out.join(format!("{default_stem}-light.svg")),
+        )
+    }
+}
+
+fn run_hero(args: &[String]) -> Result<i32, String> {
+    let mut title = "My Project".to_string();
+    let mut subtitle = "Zero-dependency local-first developer utility".to_string();
+    let mut metrics: Vec<String> = vec!["<1 MB binary".to_string(), "MIT License".to_string()];
+    let mut theme = Theme::Swiss;
+    let mut mode = ModeArg::Dark;
+    let mut out: Option<String> = None;
+    let mut picture = false;
+    let mut eyebrow: Option<String> = None;
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--title" => {
+                i += 1;
+                title = args.get(i).ok_or("--title requires a value")?.clone();
+            }
+            "--subtitle" => {
+                i += 1;
+                subtitle = args.get(i).ok_or("--subtitle requires a value")?.clone();
+            }
+            "--metrics" => {
+                i += 1;
+                let v = args
+                    .get(i)
+                    .ok_or("--metrics requires comma-separated values")?;
+                metrics = v
+                    .split(',')
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect();
+            }
+            "--theme" => {
+                i += 1;
+                let v = args.get(i).ok_or("--theme requires a value")?;
+                theme = Theme::parse(v)?;
+            }
+            "--mode" => {
+                i += 1;
+                let v = args.get(i).ok_or("--mode requires a value")?;
+                mode = ModeArg::parse(v)?;
+            }
+            "--out" | "-o" => {
+                i += 1;
+                out = Some(args.get(i).ok_or("--out requires a path")?.clone());
+            }
+            "--eyebrow" => {
+                i += 1;
+                eyebrow = Some(args.get(i).ok_or("--eyebrow requires a value")?.clone());
+            }
+            "--picture" => picture = true,
+            "--help" | "-h" => {
+                print_help();
+                return Ok(0);
+            }
+            arg => return Err(format!("unknown flag '{arg}'")),
+        }
+        i += 1;
+    }
+
+    let dark_svg = if matches!(mode, ModeArg::Dark | ModeArg::Both) {
+        Some(render_hero_svg(&HeroOptions {
+            title: title.clone(),
+            subtitle: subtitle.clone(),
+            metrics: metrics.clone(),
+            theme,
+            mode: ColorMode::Dark,
+            eyebrow: eyebrow.clone(),
+        }))
+    } else {
+        None
+    };
+
+    let light_svg = if matches!(mode, ModeArg::Light | ModeArg::Both) {
+        Some(render_hero_svg(&HeroOptions {
+            title: title.clone(),
+            subtitle,
+            metrics,
+            theme,
+            mode: ColorMode::Light,
+            eyebrow,
+        }))
+    } else {
+        None
+    };
+
+    write_svg_output(
+        out.as_deref(),
+        "hero",
+        mode,
+        dark_svg.as_deref(),
+        light_svg.as_deref(),
+        &title,
+        picture,
+    )?;
+    Ok(0)
+}
+
+fn run_flow(args: &[String]) -> Result<i32, String> {
+    let mut spec: Option<String> = None;
+    let mut file: Option<String> = None;
+    let mut title = "System Architecture".to_string();
+    let mut theme = Theme::Swiss;
+    let mut mode = ModeArg::Dark;
+    let mut out: Option<String> = None;
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--spec" => {
+                i += 1;
+                spec = Some(args.get(i).ok_or("--spec requires a value")?.clone());
+            }
+            "--file" => {
+                i += 1;
+                file = Some(args.get(i).ok_or("--file requires a path")?.clone());
+            }
+            "--title" => {
+                i += 1;
+                title = args.get(i).ok_or("--title requires a value")?.clone();
+            }
+            "--theme" => {
+                i += 1;
+                let v = args.get(i).ok_or("--theme requires a value")?;
+                theme = Theme::parse(v)?;
+            }
+            "--mode" => {
+                i += 1;
+                let v = args.get(i).ok_or("--mode requires a value")?;
+                mode = ModeArg::parse(v)?;
+            }
+            "--out" | "-o" => {
+                i += 1;
+                out = Some(args.get(i).ok_or("--out requires a path")?.clone());
+            }
+            "--help" | "-h" => {
+                print_help();
+                return Ok(0);
+            }
+            "-" => file = Some("-".to_string()),
+            arg if arg.starts_with('-') => return Err(format!("unknown flag '{arg}'")),
+            arg => {
+                if spec.is_none() {
+                    spec = Some(arg.to_string());
+                } else {
+                    return Err(format!("unexpected argument '{arg}'"));
+                }
+            }
+        }
+        i += 1;
+    }
+
+    let final_spec = match (spec, file) {
+        (Some(s), _) => s,
+        (None, Some(f)) if f != "-" => {
+            fs::read_to_string(&f).map_err(|e| format!("failed to read '{f}': {e}"))?
+        }
+        _ => {
+            if io::stdin().is_terminal() {
+                return Err(
+                    "provide --spec \"A -> B -> C\", --file PATH, or pipe spec via stdin"
+                        .to_string(),
+                );
+            }
+            let mut buf = String::new();
+            io::stdin()
+                .read_to_string(&mut buf)
+                .map_err(|e| format!("failed to read stdin: {e}"))?;
+            buf
+        }
+    };
+
+    let dark_svg = if matches!(mode, ModeArg::Dark | ModeArg::Both) {
+        Some(render_flow_svg(
+            &final_spec,
+            &FlowOptions {
+                title: title.clone(),
+                theme,
+                mode: ColorMode::Dark,
+            },
+        )?)
+    } else {
+        None
+    };
+    let light_svg = if matches!(mode, ModeArg::Light | ModeArg::Both) {
+        Some(render_flow_svg(
+            &final_spec,
+            &FlowOptions {
+                title: title.clone(),
+                theme,
+                mode: ColorMode::Light,
+            },
+        )?)
+    } else {
+        None
+    };
+
+    write_svg_output(
+        out.as_deref(),
+        "flow",
+        mode,
+        dark_svg.as_deref(),
+        light_svg.as_deref(),
+        &title,
+        false,
+    )?;
+    Ok(0)
+}
+
+fn run_bench_card(args: &[String]) -> Result<i32, String> {
+    let mut title = "Benchmark Comparison".to_string();
+    let mut metric = "Latency (ms)".to_string();
+    let mut rows_raw: Option<String> = None;
+    let mut theme = Theme::Swiss;
+    let mut mode = ModeArg::Dark;
+    let mut out: Option<String> = None;
+    let mut footer: Option<String> = None;
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--title" => {
+                i += 1;
+                title = args.get(i).ok_or("--title requires a value")?.clone();
+            }
+            "--metric" => {
+                i += 1;
+                metric = args.get(i).ok_or("--metric requires a value")?.clone();
+            }
+            "--rows" => {
+                i += 1;
+                rows_raw = Some(args.get(i).ok_or("--rows requires a value")?.clone());
+            }
+            "--theme" => {
+                i += 1;
+                let v = args.get(i).ok_or("--theme requires a value")?;
+                theme = Theme::parse(v)?;
+            }
+            "--mode" => {
+                i += 1;
+                let v = args.get(i).ok_or("--mode requires a value")?;
+                mode = ModeArg::parse(v)?;
+            }
+            "--out" | "-o" => {
+                i += 1;
+                out = Some(args.get(i).ok_or("--out requires a path")?.clone());
+            }
+            "--footer" => {
+                i += 1;
+                footer = Some(args.get(i).ok_or("--footer requires a value")?.clone());
+            }
+            "--help" | "-h" => {
+                print_help();
+                return Ok(0);
+            }
+            arg => return Err(format!("unknown flag '{arg}'")),
+        }
+        i += 1;
+    }
+
+    let raw = rows_raw.ok_or("--rows \"name:val:unit,...\" is required")?;
+    let rows = parse_bench_rows(&raw)?;
+
+    let dark_svg = if matches!(mode, ModeArg::Dark | ModeArg::Both) {
+        Some(render_bench_card_svg(&BenchOptions {
+            title: title.clone(),
+            metric_label: metric.clone(),
+            rows: rows.clone(),
+            theme,
+            mode: ColorMode::Dark,
+            footer: footer.clone(),
+        })?)
+    } else {
+        None
+    };
+
+    let light_svg = if matches!(mode, ModeArg::Light | ModeArg::Both) {
+        Some(render_bench_card_svg(&BenchOptions {
+            title: title.clone(),
+            metric_label: metric,
+            rows,
+            theme,
+            mode: ColorMode::Light,
+            footer,
+        })?)
+    } else {
+        None
+    };
+
+    write_svg_output(
+        out.as_deref(),
+        "bench-card",
+        mode,
+        dark_svg.as_deref(),
+        light_svg.as_deref(),
+        &title,
+        false,
+    )?;
+    Ok(0)
+}
+
+fn run_scaffold(args: &[String]) -> Result<i32, String> {
+    let mut path = ".".to_string();
+    let mut theme = Theme::Swiss;
+    let mut out_dir = "docs".to_string();
+    let mut write = false;
+    let mut format = OutputFormat::Text;
+    let mut saw_path = false;
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--theme" => {
+                i += 1;
+                let v = args.get(i).ok_or("--theme requires a value")?;
+                theme = Theme::parse(v)?;
+            }
+            "--out" | "-o" => {
+                i += 1;
+                out_dir = args.get(i).ok_or("--out requires a directory")?.clone();
+            }
+            "--write" => write = true,
+            "--format" | "-f" => {
+                i += 1;
+                let v = args.get(i).ok_or("--format requires a value")?;
+                format = parse_format(v)?;
+            }
+            "--help" | "-h" => {
+                print_help();
+                return Ok(0);
+            }
+            arg if arg.starts_with('-') => return Err(format!("unknown flag '{arg}'")),
+            arg => {
+                if saw_path {
+                    return Err(format!("unexpected positional argument '{arg}'"));
+                }
+                path = arg.to_string();
+                saw_path = true;
+            }
+        }
+        i += 1;
+    }
+
+    let root = Path::new(&path);
+    if !root.exists() {
+        return Err(format!("path '{}' does not exist", root.display()));
+    }
+    let rel_files = collect_repo_files(root);
+    let mut files_with_content = Vec::new();
+    for rel in &rel_files {
+        let lower = rel.to_ascii_lowercase();
+        let is_manifest = matches!(
+            lower.as_str(),
+            "cargo.toml"
+                | "package.json"
+                | "go.mod"
+                | "pyproject.toml"
+                | "skill.md"
+                | "license"
+                | "license.md"
+                | ".mcp.json"
+                | "mcp_config.json"
+        ) || lower.ends_with("/skill.md");
+        if is_manifest {
+            let content = fs::read_to_string(root.join(rel)).unwrap_or_default();
+            files_with_content.push((rel.clone(), content));
+        } else {
+            files_with_content.push((rel.clone(), String::new()));
+        }
+    }
+
+    let fallback_name = root
+        .canonicalize()
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
+        .unwrap_or_else(|| "project".to_string());
+
+    let meta = inspect_project_files(&files_with_content, &fallback_name);
+    let readme_opt = fs::read_to_string(root.join("README.md")).ok();
+    let bundle = scaffold_project(&meta, readme_opt.as_deref(), theme, &out_dir);
+
+    if write {
+        let dest = root.join(&out_dir);
+        fs::create_dir_all(&dest)
+            .map_err(|e| format!("failed to create '{}': {e}", dest.display()))?;
+        fs::write(dest.join("hero-dark.svg"), &bundle.hero_dark_svg)
+            .map_err(|e| format!("failed to write hero-dark.svg: {e}"))?;
+        fs::write(dest.join("hero-light.svg"), &bundle.hero_light_svg)
+            .map_err(|e| format!("failed to write hero-light.svg: {e}"))?;
+        fs::write(dest.join("architecture.svg"), &bundle.architecture_svg)
+            .map_err(|e| format!("failed to write architecture.svg: {e}"))?;
+        fs::write(dest.join("bench-card.svg"), &bundle.bench_card_svg)
+            .map_err(|e| format!("failed to write bench-card.svg: {e}"))?;
+    }
+
+    match format {
+        OutputFormat::Json => println!("{}", bundle.to_json()),
+        OutputFormat::Text => {
+            println!(
+                "Project: {} ({} v{})",
+                bundle.metadata.name, bundle.metadata.language, bundle.metadata.version
+            );
+            if let Some(audit) = &bundle.audit_before {
+                println!("Current README audit: {}", audit.summary);
+            }
+            if write {
+                println!(
+                    "Wrote 4 SVGs to {}/{{hero-dark,hero-light,architecture,bench-card}}.svg",
+                    out_dir.trim_end_matches('/')
+                );
+            } else {
+                println!(
+                    "Dry-run (pass --write to write SVGs to {}/)",
+                    out_dir.trim_end_matches('/')
+                );
+            }
+            println!(
+                "\nCopy-paste README Markdown:\n\n{}",
+                bundle.gallery_markdown
+            );
+        }
+    }
+
+    Ok(0)
+}
+
+fn run_completion(args: &[String]) -> Result<i32, String> {
+    let shell = args.first().map(|s| s.as_str()).unwrap_or("");
+    match shell {
+        "bash" => println!(
+            "complete -W \"audit hero flow bench-card scaffold mcp completion\" readme-visual-skill"
+        ),
+        "zsh" => println!(
+            "#compdef readme-visual-skill\n_arguments '1:command:(audit hero flow bench-card scaffold mcp completion)'"
+        ),
+        "fish" => println!(
+            "complete -c readme-visual-skill -f -a \"audit hero flow bench-card scaffold mcp completion\""
+        ),
+        _ => return Err("usage: readme-visual-skill completion <bash|zsh|fish>".to_string()),
+    }
+    Ok(0)
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let res = match args.first().map(|s| s.as_str()) {
+        None | Some("--help") | Some("-h") | Some("help") => {
+            print_help();
+            Ok(0)
+        }
+        Some("--version") | Some("-V") => {
+            println!("readme-visual-skill {}", env!("CARGO_PKG_VERSION"));
+            Ok(0)
+        }
+        Some("audit") => run_audit(&args[1..]),
+        Some("hero") => run_hero(&args[1..]),
+        Some("flow") => run_flow(&args[1..]),
+        Some("bench-card") => run_bench_card(&args[1..]),
+        Some("scaffold") => run_scaffold(&args[1..]),
+        Some("mcp") => mcp::run_mcp_stdio().map(|()| 0),
+        Some("completion") => run_completion(&args[1..]),
+        Some(other) => Err(format!(
+            "unknown subcommand '{other}' (run --help for usage)"
+        )),
+    };
+
+    match res {
+        Ok(code) => process::exit(code),
+        Err(e) => {
+            eprintln!("error: {e}");
+            process::exit(1);
+        }
+    }
+}

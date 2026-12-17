@@ -1,0 +1,14 @@
+{
+  "name": "readme-visual-skill",
+  "version": "0.1.0",
+  "description": "Zero-dependency README visual auditor (0-100) and deterministic dark/light SVG generator for hero banners, architecture flows, benchmark cards, and adaptive <picture> kits.",
+  "author": {
+    "name": "sagox",
+    "url": "https://github.com/sagox"
+  },
+  "repository": "https://github.com/sagox/readme-visual-skill",
+  "license": "MIT",
+  "keywords": ["readme", "svg", "visual", "agent-skills", "mcp", "audit", "cli", "rust", "wasm"],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

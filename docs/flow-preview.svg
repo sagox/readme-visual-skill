@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 610" width="900" height="610" role="img" aria-label="readme-visual-skill — Zero-Dep Pipeline">
+  <defs>
+    <linearGradient id="flow-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090a10"/>
+      <stop offset="100%" stop-color="#131625"/>
+    </linearGradient>
+    <marker id="rv-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+  <rect width="900" height="610" rx="14" fill="url(#flow-bg)" stroke="#2f3756" stroke-width="1.5"/>
+  <text x="52" y="42" fill="#eef2ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="700">readme-visual-skill — Zero-Dep Pipeline</text>
+  <text x="848" y="42" text-anchor="end" fill="#9ca3af" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">9 nodes · 8 edges</text>
+  <line x1="52" y1="58" x2="848" y2="58" stroke="#2f3756" stroke-width="1"/>
+  <path d="M 276.0 282.0 C 321.1 282.0, 324.9 324.0, 370.0 324.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="297.9" y="293.0" width="50.1" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="323.0" y="307.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">audit</text>
+  <path d="M 276.0 366.0 C 321.1 366.0, 324.9 324.0, 370.0 324.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="291.1" y="335.0" width="63.7" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="323.0" y="349.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">inspect</text>
+  <path d="M 528.0 324.0 C 573.1 324.0, 576.9 114.0, 622.0 114.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="546.5" y="209.0" width="56.9" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="575.0" y="223.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">render</text>
+  <path d="M 528.0 324.0 C 573.1 324.0, 576.9 198.0, 622.0 198.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="546.5" y="251.0" width="56.9" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="575.0" y="265.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">render</text>
+  <path d="M 528.0 324.0 C 573.1 324.0, 576.9 282.0, 622.0 282.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="546.5" y="293.0" width="56.9" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="575.0" y="307.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">render</text>
+  <path d="M 528.0 324.0 C 573.1 324.0, 576.9 366.0, 622.0 366.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="550.0" y="335.0" width="50.1" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="575.0" y="349.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">serve</text>
+  <path d="M 528.0 324.0 C 573.1 324.0, 576.9 450.0, 622.0 450.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="550.0" y="377.0" width="50.1" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="575.0" y="391.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">serve</text>
+  <path d="M 528.0 324.0 C 573.1 324.0, 576.9 534.0, 622.0 534.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="550.0" y="419.0" width="50.1" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="575.0" y="433.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">serve</text>
+  <rect x="120.0" y="254.0" width="156.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="120.0" y="254.0" width="156.0" height="4" rx="2" fill="#60a5fa"/>
+  <text x="198.0" y="289.0" text-anchor="middle" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">README.md</text>
+  <rect x="372.0" y="296.0" width="156.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="372.0" y="296.0" width="156.0" height="4" rx="2" fill="#a78bfa"/>
+  <text x="450.0" y="331.0" text-anchor="middle" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Rust Core</text>
+  <rect x="120.0" y="338.0" width="156.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="120.0" y="338.0" width="156.0" height="4" rx="2" fill="#60a5fa"/>
+  <text x="198.0" y="373.0" text-anchor="middle" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Manifests</text>
+  <rect x="624.0" y="86.0" width="156.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="624.0" y="86.0" width="156.0" height="4" rx="2" fill="#34d399"/>
+  <text x="702.0" y="121.0" text-anchor="middle" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Hero SVG</text>
+  <rect x="624.0" y="170.0" width="156.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="624.0" y="170.0" width="156.0" height="4" rx="2" fill="#34d399"/>
+  <text x="702.0" y="205.0" text-anchor="middle" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Flow SVG</text>
+  <rect x="624.0" y="254.0" width="156.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="624.0" y="254.0" width="156.0" height="4" rx="2" fill="#34d399"/>
+  <text x="702.0" y="289.0" text-anchor="middle" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Bench Card</text>
+  <rect x="624.0" y="338.0" width="156.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="624.0" y="338.0" width="156.0" height="4" rx="2" fill="#34d399"/>
+  <text x="702.0" y="373.0" text-anchor="middle" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">CLI Binary</text>
+  <rect x="624.0" y="422.0" width="156.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="624.0" y="422.0" width="156.0" height="4" rx="2" fill="#34d399"/>
+  <text x="702.0" y="457.0" text-anchor="middle" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">MCP Stdio</text>
+  <rect x="624.0" y="506.0" width="156.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="624.0" y="506.0" width="156.0" height="4" rx="2" fill="#34d399"/>
+  <text x="702.0" y="541.0" text-anchor="middle" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">WASM Studio</text>
+</svg>
