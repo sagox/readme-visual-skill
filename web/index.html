@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; connect-src 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; connect-src 'self';" />
   <title>readme-visual-skill — Zero-Upload README Audit &amp; SVG Studio</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -45,7 +45,7 @@
     <section class="panel" id="panel-hero">
       <div class="panel-head">
         <h2>Hero Banner Options (1200×400 Adaptive Dark/Light SVG)</h2>
-        <span class="hint">100% local in browser RAM · connect-src 'none'</span>
+        <span class="hint">100% local in browser RAM · connect-src 'self'</span>
       </div>
       <div class="form-grid">
         <label class="field">

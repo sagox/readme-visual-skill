@@ -105,7 +105,7 @@ readme-visual-skill completion bash
 ## Four Surfaces, One Pure-Rust `std` Core
 
 1. **Native CLI (`readme-visual-skill`)**: 603 KB stripped binary compiled offline with zero third-party crates.
-2. **Strict-CSP WASM Studio ([GitHub Pages](https://sagox.github.io/readme-visual-skill/))**: Runs in browser RAM (`connect-src 'none'`, zero uploads) with live theme switching, 1-click `.svg` download, `<picture>` copy, and `#preset=` URL sharing.
+2. **Strict-CSP WASM Studio ([GitHub Pages](https://sagox.github.io/readme-visual-skill/))**: Runs in browser RAM (`connect-src 'self'`, zero uploads) with live theme switching, 1-click `.svg` download, `<picture>` copy, and `#preset=` URL sharing.
 3. **Dual-Framed MCP Server (`readme-visual-skill mcp`)**: Supports both `Content-Length` and newline-delimited JSON-RPC 2.0 over stdio, packaged for Claude Code (`.claude-plugin/plugin.json`), Codex (`.codex-plugin/plugin.json`), Cursor (`.cursor-plugin/plugin.json`), and Antigravity (`mcp_config.json`, `.agents/skills/`).
    ```json
    {
