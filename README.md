@@ -4,13 +4,9 @@ EN | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) · [![skills.sh
 
 # readme-visual-skill
 
-**603 KB single-binary, zero-dependency README visual auditor (0-100 across 10 checks) and dark/light SVG kit — 12.6x faster than Python offline.**
+**Stop shipping ugly, broken READMEs. Audit 10 conversion checks (0–100) and generate adaptive dark/light SVG hero banners, architecture flows, and benchmark cards in ~3 ms offline.**
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/hero-light.svg" />
-  <img alt="readme-visual-skill hero banner" src="docs/hero-dark.svg" width="100%" />
-</picture>
+![README transformation before and after using readme-visual-skill](docs/screenshots/before-after.png)
 
 ```bash
 # Agent Skill (Claude Code, Codex, Cursor, OpenCode, Antigravity)
@@ -18,6 +14,10 @@ npx skills add sagox/readme-visual-skill
 ```
 
 [Live Rust-WASM Studio](https://sagox.github.io/readme-visual-skill/) · [Agent Skill](skills/readme-visual-skill/SKILL.md) · [Benchmark Script](bench/run_bench.sh)
+
+### Live Browser WASM Studio (Zero Uploads)
+
+![Live Rust-WASM Studio running offline in browser](docs/screenshots/studio-live.png)
 
 ### Visual Output Gallery (Generated Offline by `readme-visual-skill`)
 
