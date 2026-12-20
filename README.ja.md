@@ -4,13 +4,9 @@
 
 # readme-visual-skill
 
-**603 KB シングルバイナリ・外部依存ゼロの README ビジュアル監査（10項目 0–100点）＆ ダーク/ライト自動切替 SVG 生成キット — Python 比 12.6 倍高速。**
+**エージェントが作る崩れた README やリンク切れを撲滅：10項目の品質監査（0–100点）＆ダーク/ライト自動切替 SVG 生成をローカル ~3 ms で実行。**
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/hero-light.svg" />
-  <img alt="readme-visual-skill hero banner" src="docs/hero-dark.svg" width="100%" />
-</picture>
+![readme-visual-skill 適用前後の比較](docs/screenshots/before-after.png)
 
 ```bash
 # Agent Skill（Claude Code / Codex / Cursor / OpenCode / Antigravity 対応）
@@ -18,6 +14,16 @@ npx skills add sagox/readme-visual-skill
 ```
 
 [Rust-WASM スタジオ](https://sagox.github.io/readme-visual-skill/) · [Agent Skill](skills/readme-visual-skill/SKILL.md) · [ベンチマーク](bench/run_bench.sh)
+
+### ブラウザ完結 Rust-WASM スタジオ（アップロード不要）
+
+![ブラウザでローカル実行中の Rust-WASM スタジオ](docs/screenshots/studio-live.png)
+
+### 生成ビジュアル例（`readme-visual-skill` でオフライン生成）
+
+| アーキテクチャ図（`readme-visual-skill flow`） | ベンチマークカード（`readme-visual-skill bench-card`） |
+|---|---|
+| ![アーキテクチャ図プレビュー](docs/flow-preview.svg) | ![ベンチマークカードプレビュー](docs/bench-preview.svg) |
 
 ### 実測ベンチマーク（`./bench/run_bench.sh`）
 
