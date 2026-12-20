@@ -5,8 +5,8 @@ const PRESETS = {
     mode: "dark",
     title: "readme-visual-skill",
     eyebrow: "ZERO-DEPENDENCY VISUAL KIT",
-    subtitle: "Audit READMEs (0-100) and generate adaptive dark/light SVGs in <1 ms offline.",
-    metrics: "<1 MB Rust binary, 4 themes x dark/light, 10-check auditor, MCP + WASM"
+    subtitle: "Audit READMEs (0-100) and generate adaptive dark/light SVGs in ~3 ms offline.",
+    metrics: "603 KB Rust binary, 4 themes x dark/light, 10-check auditor, MCP + WASM"
   },
   "flow-agent": {
     tab: "flow",
@@ -19,10 +19,10 @@ const PRESETS = {
     tab: "bench",
     theme: "terminal",
     mode: "dark",
-    benchTitle: "README Audit & SVG Render Latency",
+    benchTitle: "Cold-Start CLI Latency",
     benchMetric: "Latency (ms)",
-    benchRows: "readme-visual-skill (Rust):2.1:ms\nNode.js SVG Template:28.4:ms\nPython + Chromium Baseline:310.0:ms",
-    benchFooter: "Measured locally via bench/run_bench.sh (median of 5 runs)"
+    benchRows: "readme-visual-skill hero:2.65:ms\nreadme-visual-skill audit:3.12:ms\nPython3 SVG baseline:36.22:ms\nPython3 audit baseline:39.24:ms",
+    benchFooter: "Measured locally via bench/run_bench.sh (median of 15 runs, Linux x86_64)"
   },
   "audit-slop": {
     tab: "audit",
@@ -49,7 +49,7 @@ const PRESETS = {
       "",
       "# readme-visual-skill",
       "",
-      "**580 KB single-binary, zero-dependency README visual auditor & dark/light SVG generator — <2 ms offline.**",
+      "**603 KB single-binary, zero-dependency README visual auditor & dark/light SVG generator — ~3 ms offline.**",
       "",
       "<picture>",
       "  <source media=\"(prefers-color-scheme: dark)\" srcset=\"docs/hero-dark.svg\" />",

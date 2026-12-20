@@ -4,13 +4,9 @@
 
 # readme-visual-skill
 
-**603 KB 单二进制、零外部依赖的 README 视觉审计器（10 项防 AI 敷衍检查 0–100 分）与深浅色自适应 SVG 生成套件 — 离线运行比 Python 快 12.6 倍。**
+**告别 Agent 生成的丑陋 README 与断链：10 项工程化审计（0–100 分）与深浅色自适应 SVG 生成，本地运行仅 ~3 ms。**
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/hero-light.svg" />
-  <img alt="readme-visual-skill hero banner" src="docs/hero-dark.svg" width="100%" />
-</picture>
+![使用 readme-visual-skill 前后对比](docs/screenshots/before-after.png)
 
 ```bash
 # Agent Skill（支持 Claude Code、Codex、Cursor、OpenCode、Antigravity）
@@ -18,6 +14,16 @@ npx skills add sagox/readme-visual-skill
 ```
 
 [在线 Rust-WASM 工作室](https://sagox.github.io/readme-visual-skill/) · [Agent Skill](skills/readme-visual-skill/SKILL.md) · [基准测试脚本](bench/run_bench.sh)
+
+### 在线浏览器 WASM 工作室（零上传）
+
+![浏览器离线运行的 Rust-WASM 工作室](docs/screenshots/studio-live.png)
+
+### 视觉输出示例（由 `readme-visual-skill` 离线生成）
+
+| 架构流程图（`readme-visual-skill flow`） | 基准对比卡（`readme-visual-skill bench-card`） |
+|---|---|
+| ![架构流程预览](docs/flow-preview.svg) | ![基准对比卡预览](docs/bench-preview.svg) |
 
 ### 实测性能（`./bench/run_bench.sh`）
 

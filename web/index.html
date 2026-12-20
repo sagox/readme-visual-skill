@@ -58,11 +58,11 @@
         </label>
         <label class="field full">
           <span>Subtitle</span>
-          <input id="hero-subtitle" type="text" value="Audit READMEs (0-100) and generate adaptive dark/light SVGs in <1 ms offline." />
+          <input id="hero-subtitle" type="text" value="Audit READMEs (0-100) and generate adaptive dark/light SVGs in ~3 ms offline." />
         </label>
         <label class="field full">
           <span>Metrics (comma-separated pills)</span>
-          <input id="hero-metrics" type="text" value="<1 MB Rust binary, 4 themes x dark/light, 10-check auditor, MCP + WASM" />
+          <input id="hero-metrics" type="text" value="603 KB Rust binary, 4 themes x dark/light, 10-check auditor, MCP + WASM" />
         </label>
       </div>
     </section>
@@ -95,7 +95,7 @@ Rust Core -[serve]-> CLI Binary, MCP Stdio, WASM Studio</textarea>
       <div class="form-grid">
         <label class="field">
           <span>Card Title</span>
-          <input id="bench-title" type="text" value="Audit &amp; SVG Render Latency" />
+          <input id="bench-title" type="text" value="Cold-Start CLI Latency" />
         </label>
         <label class="field">
           <span>Metric Label</span>
@@ -103,13 +103,14 @@ Rust Core -[serve]-> CLI Binary, MCP Stdio, WASM Studio</textarea>
         </label>
         <label class="field full">
           <span>Rows (name:value:unit)</span>
-          <textarea id="bench-rows" spellcheck="false">readme-visual-skill (Rust):2.1:ms
-Node.js SVG Template:28.4:ms
-Python + Playwright Baseline:310.0:ms</textarea>
+          <textarea id="bench-rows" spellcheck="false">readme-visual-skill hero:2.65:ms
+readme-visual-skill audit:3.12:ms
+Python3 SVG baseline:36.22:ms
+Python3 audit baseline:39.24:ms</textarea>
         </label>
         <label class="field full">
           <span>Methodology Footer</span>
-          <input id="bench-footer" type="text" value="Measured locally via bench/run_bench.sh (median of 5 runs)" />
+          <input id="bench-footer" type="text" value="Measured locally via bench/run_bench.sh (median of 15 runs, Linux x86_64)" />
         </label>
       </div>
     </section>
