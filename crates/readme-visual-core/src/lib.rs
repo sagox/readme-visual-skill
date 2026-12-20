@@ -301,4 +301,32 @@ See [Agent Skill](SKILL.md) and [LICENSE](LICENSE).
         assert!(bundle.picture_markdown.contains("docs/hero-dark.svg"));
         assert!(bundle.audit_before.is_some());
     }
+
+    #[test]
+    fn hero_eyebrow_pill_has_no_overflow() {
+        let eyebrow = "ZERO-DEPENDENCY VISUAL KIT";
+        let svg = render_hero_svg(&HeroOptions {
+            eyebrow: Some(eyebrow.to_string()),
+            title: "readme-visual-skill".to_string(),
+            subtitle: "Audit READMEs (0-100) and generate adaptive dark/light SVGs offline."
+                .to_string(),
+            metrics: vec![
+                "<1 MB Rust binary".to_string(),
+                "10-check auditor".to_string(),
+            ],
+            theme: Theme::Swiss,
+            mode: ColorMode::Dark,
+        });
+        let marker = r#"<rect x="64" y="48" width=""#;
+        let start = svg.find(marker).expect("eyebrow rect missing") + marker.len();
+        let end = start + svg[start..].find('"').unwrap();
+        let width: f64 = svg[start..end].parse().unwrap();
+
+        let tracking = (eyebrow.chars().count() - 1) as f64 * (12.0 * 0.06);
+        let min_required = 26.0 + svg::approx_text_width(eyebrow, 12.0, true) + tracking + 16.0;
+        assert!(
+            width >= min_required,
+            "eyebrow pill width {width:.1} < required {min_required:.1}"
+        );
+    }
 }

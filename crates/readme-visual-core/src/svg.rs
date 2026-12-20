@@ -194,8 +194,10 @@ pub fn render_hero_svg(opts: &HeroOptions) -> String {
     // Theme-specific accent decoration
     render_theme_decor(&mut svg, opts.theme, &p);
 
-    // Eyebrow pill
-    let ey_w = (approx_text_width(eyebrow, 12.0, true) + 28.0).clamp(110.0, 420.0);
+    // Eyebrow pill (text starts at left_x + 26px with letter-spacing: 0.06em)
+    let ey_tracking = eyebrow.chars().count().saturating_sub(1) as f64 * (12.0 * 0.06);
+    let ey_text_w = approx_text_width(eyebrow, 12.0, true) * 1.05 + ey_tracking;
+    let ey_w = (26.0 + ey_text_w + 18.0).clamp(110.0, 720.0);
     svg.push_str(&format!(
         "  <rect x=\"{left_x}\" y=\"48\" width=\"{ey_w:.1}\" height=\"28\" rx=\"14\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>\n",
         p.badge_bg, p.border
@@ -252,7 +254,7 @@ pub fn render_hero_svg(opts: &HeroOptions) -> String {
         if label.is_empty() {
             continue;
         }
-        let pw = (approx_text_width(label, 13.0, true) + 34.0).min(480.0);
+        let pw = (26.0 + approx_text_width(label, 13.0, true) + 18.0).min(480.0);
         if pill_x + pw > max_pill_x {
             if pill_y < 340.0 {
                 pill_x = left_x;
