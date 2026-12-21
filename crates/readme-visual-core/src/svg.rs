@@ -889,18 +889,24 @@ pub fn render_bench_card_svg(opts: &BenchOptions) -> Result<String, String> {
     ));
 
     // Header
-    svg.push_str(&format!(
-        "  <text x=\"{pad_x:.0}\" y=\"40\" fill=\"{}\" font-family=\"{}\" font-size=\"20\" font-weight=\"700\">{}</text>\n",
-        p.text,
-        p.font_display,
-        escape_xml(&opts.title)
-    ));
     let metric_pill = if lower_better {
         format!("{} (lower is better)", opts.metric_label)
     } else {
         opts.metric_label.clone()
     };
     let mp_w = (approx_text_width(&metric_pill, 12.0, true) + 24.0).min(340.0);
+    let max_title_w = ((width - pad_x * 2.0 - mp_w - 24.0) / 1.12).max(180.0);
+    let mono_title = opts.theme == Theme::Terminal;
+    let title_line = wrap_lines(&opts.title, max_title_w, 20.0, mono_title, 1)
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| opts.title.clone());
+    svg.push_str(&format!(
+        "  <text x=\"{pad_x:.0}\" y=\"40\" fill=\"{}\" font-family=\"{}\" font-size=\"20\" font-weight=\"700\">{}</text>\n",
+        p.text,
+        p.font_display,
+        escape_xml(&title_line)
+    ));
     svg.push_str(&format!(
         "  <rect x=\"{:.1}\" y=\"20\" width=\"{mp_w:.1}\" height=\"26\" rx=\"13\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>\n",
         width - pad_x - mp_w,
