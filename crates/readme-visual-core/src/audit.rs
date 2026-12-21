@@ -171,13 +171,35 @@ pub fn audit_readme(readme_text: &str, repo_files: &[String]) -> AuditReport {
         },
     };
 
-    // 2. Adaptive <picture> dark/light SVG
+    // 2. Adaptive <picture> dark/light SVG (ignore fenced code blocks and inline code spans)
+    let strip_inline_code = |line: &str| -> String {
+        let mut out = String::with_capacity(line.len());
+        let mut in_tick = false;
+        for ch in line.chars() {
+            if ch == '`' {
+                in_tick = !in_tick;
+            } else if !in_tick {
+                out.push(ch);
+            }
+        }
+        out
+    };
     let mut picture_line: Option<usize> = None;
     let mut has_dark_source = false;
     let mut has_light_source = false;
     let mut has_gh_hash = false;
+    let mut in_pic_fence = false;
     for (idx, line) in lines.iter().enumerate() {
-        let lower = line.to_ascii_lowercase();
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") {
+            in_pic_fence = !in_pic_fence;
+            continue;
+        }
+        if in_pic_fence {
+            continue;
+        }
+        let stripped = strip_inline_code(line);
+        let lower = stripped.to_ascii_lowercase();
         if lower.contains("<picture") && picture_line.is_none() {
             picture_line = Some(idx + 1);
         }

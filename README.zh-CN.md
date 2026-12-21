@@ -21,6 +21,12 @@ npx skills add sagox/readme-visual-skill
 
 ### 视觉输出示例（由 `readme-visual-skill` 离线生成）
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/hero-light.svg" />
+  <img alt="readme-visual-skill 深浅自适应 Hero 横幅" src="docs/hero-dark.svg" width="100%" />
+</picture>
+
 | 架构流程图（`readme-visual-skill flow`） | 基准对比卡（`readme-visual-skill bench-card`） |
 |---|---|
 | ![架构流程预览](docs/flow-preview.svg) | ![基准对比卡预览](docs/bench-preview.svg) |

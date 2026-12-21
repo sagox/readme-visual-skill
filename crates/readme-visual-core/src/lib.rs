@@ -329,4 +329,51 @@ See [Agent Skill](SKILL.md) and [LICENSE](LICENSE).
             "eyebrow pill width {width:.1} < required {min_required:.1}"
         );
     }
+
+    #[test]
+    fn audit_ignores_inline_code_and_fences_for_adaptive_picture() {
+        let prose_only = r#"# demo
+
+- Uses `<picture>` with `(prefers-color-scheme: dark)` and `(prefers-color-scheme: light)`.
+
+```html
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/hero-light.svg" />
+</picture>
+```
+"#;
+        let rep = audit_readme(prose_only, &[]);
+        let finding = rep
+            .findings
+            .iter()
+            .find(|f| f.check_id == "adaptive_picture")
+            .unwrap();
+        assert!(
+            !finding.passed,
+            "code fences / inline backticks should not satisfy adaptive_picture"
+        );
+        assert_eq!(finding.points, 0);
+    }
+
+    #[test]
+    fn bench_card_wraps_long_title_before_metric_pill() {
+        let rows = parse_bench_rows("fast:1.2:ms,slow:24.0:ms").unwrap();
+        let long_title =
+            "Extremely Long Benchmark Card Title That Would Otherwise Collide With Metric Pill";
+        let svg = render_bench_card_svg(&BenchOptions {
+            title: long_title.to_string(),
+            metric_label: "Latency (ms)".to_string(),
+            rows,
+            theme: Theme::Terminal,
+            mode: ColorMode::Dark,
+            footer: None,
+        })
+        .unwrap();
+        assert!(
+            !svg.contains(&format!(">{long_title}</text>")),
+            "long title should be clipped before colliding with metric pill"
+        );
+        assert!(svg.contains("...</text>"));
+    }
 }

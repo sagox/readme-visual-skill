@@ -21,6 +21,12 @@ npx skills add sagox/readme-visual-skill
 
 ### Visual Output Gallery (Generated Offline by `readme-visual-skill`)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/hero-light.svg" />
+  <img alt="readme-visual-skill adaptive dark/light hero SVG" src="docs/hero-dark.svg" width="100%" />
+</picture>
+
 | Architecture Flow (`readme-visual-skill flow`) | Benchmark Card (`readme-visual-skill bench-card`) |
 |---|---|
 | ![Architecture Flow Preview](docs/flow-preview.svg) | ![Benchmark Card Preview](docs/bench-preview.svg) |

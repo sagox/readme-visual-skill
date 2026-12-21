@@ -21,6 +21,12 @@ npx skills add sagox/readme-visual-skill
 
 ### 生成ビジュアル例（`readme-visual-skill` でオフライン生成）
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/hero-light.svg" />
+  <img alt="readme-visual-skill ダーク/ライト自動切替 Hero SVG" src="docs/hero-dark.svg" width="100%" />
+</picture>
+
 | アーキテクチャ図（`readme-visual-skill flow`） | ベンチマークカード（`readme-visual-skill bench-card`） |
 |---|---|
 | ![アーキテクチャ図プレビュー](docs/flow-preview.svg) | ![ベンチマークカードプレビュー](docs/bench-preview.svg) |
