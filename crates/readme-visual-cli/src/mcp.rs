@@ -2,9 +2,9 @@ use std::io::{self, BufRead, Write};
 
 use readme_visual_core::json::{escape_json_str, parse_json, JsonValue};
 use readme_visual_core::{
-    audit_readme, inspect_project_files, parse_bench_rows, render_bench_card_svg, render_flow_svg,
-    render_hero_svg, render_picture_snippet, scaffold_project, BenchOptions, ColorMode,
-    FlowOptions, HeroOptions, Theme,
+    audit_readme_with_files, inspect_project_files, parse_bench_rows, render_bench_card_svg,
+    render_flow_svg, render_hero_svg, render_picture_snippet, scaffold_project, transform_project,
+    Archetype, BenchOptions, ColorMode, FlowOptions, HeroOptions, Theme,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -143,11 +143,12 @@ pub fn handle_rpc_message(raw: &str) -> Option<String> {
 
 fn tools_schema() -> &'static str {
     concat!(
-        r#"{"name":"audit_readme","description":"Score a README.md (0-100) across 10 visual & anti-slop checks: above-the-fold visual proof, adaptive <picture> dark/light SVG, 1-command install, metric-led framing, emoji discipline, ASCII box-drawing art detection, broken local link verification, Limitations & Non-Goals, language switcher, and LICENSE/Skill discoverability.","inputSchema":{"type":"object","properties":{"readme":{"type":"string","description":"Raw README.md markdown content"},"repo_files":{"type":"array","items":{"type":"string"},"description":"Optional list of relative repository file paths for local link checking"}},"required":["readme"]}},"#,
+        r#"{"name":"audit_readme","description":"Score a README.md (0-100) across 10 visual & anti-slop checks plus Agent & License Readiness diagnostics (AGENTS.md, CLAUDE.md, .claude-plugin, .mcp.json, SKILL.md, MIT/Apache-2.0/MITNC-1.0).","inputSchema":{"type":"object","properties":{"readme":{"type":"string","description":"Raw README.md markdown content"},"repo_files":{"type":"array","items":{"type":"string"},"description":"Optional list of relative repository file paths for local link checking"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]},"description":"Optional list of {path, content} repository files (e.g. LICENSE, AGENTS.md, CLAUDE.md)"}},"required":["readme"]}},"#,
         r#"{"name":"generate_hero_svg","description":"Generate crisp 1200x400 dark/light hero banner SVGs and adaptive <picture> Markdown.","inputSchema":{"type":"object","properties":{"title":{"type":"string","description":"Project or feature title"},"subtitle":{"type":"string","description":"1-line metric-led subtitle"},"metrics":{"type":"array","items":{"type":"string"},"description":"Up to 4 metric pill labels"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"mode":{"type":"string","description":"dark | light | both"}},"required":["title"]}},"#,
-        r#"{"name":"generate_flow_svg","description":"Parse compact pipeline specs (e.g. 'Input -> Core -> SVG, JSON') into balanced dark/light architecture flow SVGs.","inputSchema":{"type":"object","properties":{"spec":{"type":"string","description":"Pipeline spec (A -> B -> C, fan-out A -> B, C, labeled edges A -[parse]-> B)"},"title":{"type":"string","description":"Diagram title"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"mode":{"type":"string","description":"dark | light"}},"required":["spec"]}},"#,
+        r#"{"name":"generate_flow_svg","description":"Parse compact pipeline specs (e.g. 'Gateway [go] -[RPC]-> Engine [rust] -> Cache [redis], DB [postgres]') into balanced dark/light architecture flow SVGs with tech-stack icon pills.","inputSchema":{"type":"object","properties":{"spec":{"type":"string","description":"Pipeline spec (A -> B -> C, fan-out A -> B, C, labeled edges A -[parse]-> B, stack tags Node [rust])"},"title":{"type":"string","description":"Diagram title"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"mode":{"type":"string","description":"dark | light"}},"required":["spec"]}},"#,
         r#"{"name":"generate_bench_card","description":"Generate horizontal bar comparison SVG card with auto-scaling, speedup pills, and methodology footer.","inputSchema":{"type":"object","properties":{"title":{"type":"string","description":"Benchmark card title"},"metric":{"type":"string","description":"Metric label (e.g. Latency (ms))"},"rows":{"type":"string","description":"Comma-separated rows formatted as name:value:unit"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"mode":{"type":"string","description":"dark | light"}},"required":["title","metric","rows"]}},"#,
-        r#"{"name":"scaffold_visual_kit","description":"Auto-inspect project metadata files (Cargo.toml, package.json, go.mod, pyproject.toml, SKILL.md, LICENSE) and generate a complete visual kit (hero-dark.svg, hero-light.svg, architecture.svg, bench-card.svg, and copy-paste Markdown).","inputSchema":{"type":"object","properties":{"project_name":{"type":"string","description":"Fallback project name"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]},"description":"List of {path, content} project manifest files"},"readme":{"type":"string","description":"Optional existing README.md to audit"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"out_dir":{"type":"string","description":"Output directory prefix (default docs)"}},"required":["project_name"]}}"#
+        r#"{"name":"scaffold_visual_kit","description":"Auto-inspect project metadata files (Cargo.toml, package.json, go.mod, pyproject.toml, SKILL.md, LICENSE) and generate a complete visual kit (hero-dark.svg, hero-light.svg, architecture.svg, bench-card.svg, and copy-paste Markdown).","inputSchema":{"type":"object","properties":{"project_name":{"type":"string","description":"Fallback project name"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]},"description":"List of {path, content} project manifest files"},"readme":{"type":"string","description":"Optional existing README.md to audit"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"out_dir":{"type":"string","description":"Output directory prefix (default docs)"}},"required":["project_name"]}},"#,
+        r#"{"name":"transform_readme","description":"Inspect repo manifests (Cargo.toml, go.mod, package.json, pyproject.toml, SKILL.md, .mcp.json, AGENTS.md, CLAUDE.md, LICENSE), classify into 6 archetypes (cli, agent-skill, mcp-server, library-sdk, web-app, research), and return an outcome-first README blueprint + stack-tagged SVGs + before/after audit scores.","inputSchema":{"type":"object","properties":{"project_name":{"type":"string","description":"Fallback project name"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]},"description":"List of {path, content} project files"},"readme":{"type":"string","description":"Optional existing README.md to audit before/after"},"archetype":{"type":"string","description":"Optional override: auto | cli | agent-skill | mcp-server | library-sdk | web-app | research"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"out_dir":{"type":"string","description":"Output directory prefix (default docs)"}}}}"#
     )
 }
 
@@ -165,20 +166,38 @@ fn parse_mode_arg(args: Option<&JsonValue>) -> Result<ColorMode, String> {
     }
 }
 
+fn parse_files_arg(args: Option<&JsonValue>) -> Vec<(String, String)> {
+    args.and_then(|a| a.get("files"))
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let p = item.get_str("path")?.to_string();
+                    let c = item.get_str("content").unwrap_or("").to_string();
+                    Some((p, c))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 fn call_tool(id_str: &str, name: &str, args: Option<&JsonValue>) -> String {
     match name {
         "audit_readme" => {
             let readme = args.and_then(|a| a.get_str("readme")).unwrap_or("");
-            let files: Vec<String> = args
-                .and_then(|a| a.get("repo_files"))
-                .and_then(|v| v.as_array())
-                .map(|arr| {
-                    arr.iter()
-                        .filter_map(|x| x.as_str().map(|s| s.to_string()))
-                        .collect()
-                })
-                .unwrap_or_default();
-            let rep = audit_readme(readme, &files);
+            let mut files_with_content = parse_files_arg(args);
+            if files_with_content.is_empty() {
+                files_with_content = args
+                    .and_then(|a| a.get("repo_files"))
+                    .and_then(|v| v.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(|x| x.as_str().map(|s| (s.to_string(), String::new())))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+            }
+            let rep = audit_readme_with_files(readme, &files_with_content);
             tool_ok(id_str, &rep.to_json())
         }
         "generate_hero_svg" => {
@@ -312,22 +331,33 @@ fn call_tool(id_str: &str, name: &str, args: Option<&JsonValue>) -> String {
             };
             let out_dir = args.and_then(|a| a.get_str("out_dir")).unwrap_or("docs");
             let readme = args.and_then(|a| a.get_str("readme"));
-            let files: Vec<(String, String)> = args
-                .and_then(|a| a.get("files"))
-                .and_then(|v| v.as_array())
-                .map(|arr| {
-                    arr.iter()
-                        .filter_map(|item| {
-                            let p = item.get_str("path")?.to_string();
-                            let c = item.get_str("content")?.to_string();
-                            Some((p, c))
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
+            let files = parse_files_arg(args);
             let meta = inspect_project_files(&files, project_name);
             let bundle = scaffold_project(&meta, readme, theme, out_dir);
             tool_ok(id_str, &bundle.to_json())
+        }
+        "transform_readme" => {
+            let project_name = args
+                .and_then(|a| a.get_str("project_name"))
+                .unwrap_or("my-project");
+            let theme = match parse_theme_arg(args) {
+                Ok(t) => t,
+                Err(e) => return tool_err(id_str, &e),
+            };
+            let archetype = match args.and_then(|a| a.get_str("archetype")) {
+                Some(s) if !s.trim().is_empty() && !s.eq_ignore_ascii_case("auto") => {
+                    match Archetype::parse(s) {
+                        Ok(a) => Some(a),
+                        Err(e) => return tool_err(id_str, &e),
+                    }
+                }
+                _ => None,
+            };
+            let out_dir = args.and_then(|a| a.get_str("out_dir")).unwrap_or("docs");
+            let readme = args.and_then(|a| a.get_str("readme"));
+            let files = parse_files_arg(args);
+            let res = transform_project(&files, project_name, readme, archetype, theme, out_dir);
+            tool_ok(id_str, &res.to_json())
         }
         _ => rpc_error(id_str, -32602, &format!("Unknown tool: {name}")),
     }
@@ -363,7 +393,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn mcp_initialize_list_and_all_5_tools_work() {
+    fn mcp_initialize_list_and_all_6_tools_work() {
         let init = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#;
         let resp = handle_rpc_message(init).unwrap();
         assert!(resp.contains("\"readme-visual-skill\""));
@@ -376,19 +406,25 @@ mod tests {
             "generate_flow_svg",
             "generate_bench_card",
             "scaffold_visual_kit",
+            "transform_readme",
         ] {
             assert!(list_resp.contains(tool), "missing tool {tool}");
         }
 
-        let call_audit = r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"audit_readme","arguments":{"readme":"\# Demo\n"}}}"#;
-        let clean_call = call_audit.replace("\\#", "#");
-        let audit_resp = handle_rpc_message(&clean_call).unwrap();
+        let call_audit = r##"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"audit_readme","arguments":{"readme":"# Demo\n","files":[{"path":"AGENTS.md","content":"# Agents"},{"path":"LICENSE","content":"MIT License"}]}}}"##;
+        let audit_resp = handle_rpc_message(call_audit).unwrap();
         assert!(audit_resp.contains("\"isError\":false"));
         assert!(audit_resp.contains("score"));
+        assert!(audit_resp.contains("agent_license_readiness"));
 
         let call_hero = r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"generate_hero_svg","arguments":{"title":"Demo","theme":"obsidian","mode":"dark"}}}"#;
         let hero_resp = handle_rpc_message(call_hero).unwrap();
         assert!(hero_resp.contains("<svg "));
+
+        let call_transform = r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"transform_readme","arguments":{"project_name":"demo-mcp","files":[{"path":"go.mod","content":"module github.com/sagox/demo-mcp\n"},{"path":".mcp.json","content":"{}"}]}}}"#;
+        let tf_resp = handle_rpc_message(call_transform).unwrap();
+        assert!(tf_resp.contains("\"isError\":false"));
+        assert!(tf_resp.contains("mcp-server"));
     }
 
     #[test]

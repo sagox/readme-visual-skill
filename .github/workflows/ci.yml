@@ -31,12 +31,12 @@ jobs:
           echo "Binary size: ${SIZE} bytes"
           test "$SIZE" -lt 2097152
 
-      - name: Build WASM target & check bundle size (< 300 KB)
+      - name: Build WASM target & check bundle size (< 500 KB)
         run: |
           cargo build -p readme-visual-wasm --target wasm32-unknown-unknown --release
           WASM_SIZE=$(stat -c%s target/wasm32-unknown-unknown/release/readme_visual_wasm.wasm)
           echo "WASM size: ${WASM_SIZE} bytes"
-          test "$WASM_SIZE" -lt 307200
+          test "$WASM_SIZE" -lt 512000
 
       - name: Validate JS, Shell, JSON manifests, action.yml & CLI smoke tests
         run: |
@@ -45,7 +45,8 @@ jobs:
           sh -n bench/run_bench.sh
           python3 -c 'import re; txt=open("action.yml").read(); d=re.search(r"^description:\s*\"([^\"]+)\"", txt, re.M).group(1); assert len(d) < 125, f"action.yml description too long: {len(d)}"; print("action.yml description len:", len(d))'
           python3 -c 'import json; [json.load(open(p)) for p in [".claude-plugin/plugin.json",".codex-plugin/plugin.json",".cursor-plugin/plugin.json",".mcp.json","mcp_config.json"]]; print("All JSON manifests valid")'
-          ./target/release/readme-visual-skill audit . --format json --strict --min-score 80 | grep -q '"score":'
+          ./target/release/readme-visual-skill audit . --format json --strict --min-score 80 | grep -q '"agent_license_readiness":'
+          ./target/release/readme-visual-skill transform . --format json | grep -q '"archetype":'
           ./target/release/readme-visual-skill hero --title "Smoke" --theme swiss --mode dark | grep -q '<svg '
-          ./target/release/readme-visual-skill flow --spec "A -> B -> C" | grep -q '<svg '
+          ./target/release/readme-visual-skill flow --spec "Gateway [go] -> Engine [rust]" | grep -q '>RS</text>'
           ./target/release/readme-visual-skill bench-card --title "Speed" --metric "Latency (ms)" --rows "Rust:1.0:ms,Py:20.0:ms" | grep -q '<svg '

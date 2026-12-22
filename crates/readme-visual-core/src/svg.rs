@@ -431,6 +431,252 @@ fn render_hero_right_card(svg: &mut String, opts: &HeroOptions, p: &Palette) {
     ));
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum StackGlyph {
+    Hex,
+    Circle,
+    Diamond,
+    Square,
+    Database,
+    Spark,
+    Triangle,
+    Bars,
+    Link,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct StackBadge {
+    code: String,
+    bg: &'static str,
+    fg: &'static str,
+    glyph: StackGlyph,
+}
+
+fn lookup_builtin_badge(token: &str) -> Option<StackBadge> {
+    let (code, bg, fg, glyph) = match token {
+        "rust" | "rs" | "cargo" => ("RS", "#ea580c", "#ffffff", StackGlyph::Hex),
+        "go" | "golang" => ("GO", "#0891b2", "#ffffff", StackGlyph::Circle),
+        "python" | "py" | "pyproject" => ("PY", "#eab308", "#0f172a", StackGlyph::Diamond),
+        "ts" | "typescript" => ("TS", "#2563eb", "#ffffff", StackGlyph::Square),
+        "js" | "javascript" | "node" | "nodejs" | "node.js" => {
+            ("JS", "#facc15", "#0f172a", StackGlyph::Square)
+        }
+        "react" | "jsx" | "tsx" => ("RE", "#06b6d4", "#0f172a", StackGlyph::Circle),
+        "nextjs" | "next.js" => ("NX", "#18181b", "#ffffff", StackGlyph::Triangle),
+        "docker" | "container" | "dockerfile" => ("DK", "#0284c7", "#ffffff", StackGlyph::Bars),
+        "postgres" | "postgresql" | "psql" | "pg" => {
+            ("PG", "#336791", "#ffffff", StackGlyph::Database)
+        }
+        "sqlite" => ("SQ", "#0f766e", "#ffffff", StackGlyph::Database),
+        "duckdb" => ("DD", "#f59e0b", "#0f172a", StackGlyph::Database),
+        "redis" => ("RD", "#dc2626", "#ffffff", StackGlyph::Diamond),
+        "wasm" | "webassembly" => ("WA", "#7c3aed", "#ffffff", StackGlyph::Hex),
+        "claude" | "anthropic" | "claude-code" => ("CL", "#d97706", "#ffffff", StackGlyph::Spark),
+        "codex" | "openai" => ("CX", "#10b981", "#0f172a", StackGlyph::Spark),
+        "cursor" => ("CR", "#4f46e5", "#ffffff", StackGlyph::Triangle),
+        "mcp" | "model-context-protocol" => ("MC", "#8b5cf6", "#ffffff", StackGlyph::Link),
+        "github" | "gh" | "actions" => ("GH", "#334155", "#ffffff", StackGlyph::Circle),
+        "linux" | "ubuntu" | "debian" | "bash" | "shell" => {
+            ("LX", "#475569", "#ffffff", StackGlyph::Square)
+        }
+        _ => return None,
+    };
+    Some(StackBadge {
+        code: code.to_string(),
+        bg,
+        fg,
+        glyph,
+    })
+}
+
+fn resolve_stack_badge(label: &str, explicit_tag: Option<&str>) -> Option<StackBadge> {
+    if let Some(raw_tag) = explicit_tag {
+        let norm = raw_tag.trim().to_ascii_lowercase();
+        if norm.is_empty() {
+            return None;
+        }
+        if norm == "next" {
+            return lookup_builtin_badge("nextjs");
+        }
+        if let Some(badge) = lookup_builtin_badge(&norm) {
+            return Some(badge);
+        }
+        let code: String = norm
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric())
+            .take(4)
+            .collect::<String>()
+            .to_ascii_uppercase();
+        if code.is_empty() {
+            return None;
+        }
+        return Some(StackBadge {
+            code,
+            bg: "#475569",
+            fg: "#ffffff",
+            glyph: StackGlyph::Diamond,
+        });
+    }
+
+    let lower = label.to_ascii_lowercase();
+    if lower.contains("next.js") {
+        return lookup_builtin_badge("nextjs");
+    }
+    if lower.contains("node.js") {
+        return lookup_builtin_badge("nodejs");
+    }
+    if lower.contains("claude code") {
+        return lookup_builtin_badge("claude");
+    }
+    for tok in lower.split(|c: char| !c.is_ascii_alphanumeric()) {
+        if tok.is_empty() {
+            continue;
+        }
+        if let Some(badge) = lookup_builtin_badge(tok) {
+            return Some(badge);
+        }
+    }
+    None
+}
+
+fn parse_node_label_and_tag(raw: &str) -> (String, Option<String>) {
+    let trimmed = raw.trim();
+    if let Some(open) = trimmed.find('[') {
+        if let Some(close_rel) = trimmed[open + 1..].find(']') {
+            let close = open + 1 + close_rel;
+            let tag = trimmed[open + 1..close].trim().to_string();
+            let before = trimmed[..open].trim();
+            let after = trimmed[close + 1..].trim();
+            let label = match (before.is_empty(), after.is_empty()) {
+                (false, false) => format!("{before} {after}"),
+                (false, true) => before.to_string(),
+                (true, false) => after.to_string(),
+                (true, true) => tag.clone(),
+            };
+            let tag_opt = if tag.is_empty() { None } else { Some(tag) };
+            return (label, tag_opt);
+        }
+    }
+    (trimmed.to_string(), None)
+}
+
+fn render_badge_glyph(svg: &mut String, glyph: StackGlyph, cx: f64, cy: f64, fg: &str) {
+    match glyph {
+        StackGlyph::Circle => {
+            svg.push_str(&format!(
+                "  <circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"3.2\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.5\" opacity=\"0.92\"/>\n"
+            ));
+        }
+        StackGlyph::Square => {
+            svg.push_str(&format!(
+                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"6.4\" height=\"6.4\" rx=\"1.3\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.4\" opacity=\"0.92\"/>\n",
+                cx - 3.2,
+                cy - 3.2
+            ));
+        }
+        StackGlyph::Diamond => {
+            svg.push_str(&format!(
+                "  <polygon points=\"{cx:.1},{:.1} {:.1},{cy:.1} {cx:.1},{:.1} {:.1},{cy:.1}\" fill=\"{fg}\" opacity=\"0.92\"/>\n",
+                cy - 3.6,
+                cx + 3.6,
+                cy + 3.6,
+                cx - 3.6
+            ));
+        }
+        StackGlyph::Hex => {
+            svg.push_str(&format!(
+                "  <polygon points=\"{:.1},{:.1} {:.1},{:.1} {:.1},{cy:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{cy:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.4\" opacity=\"0.92\"/>\n",
+                cx - 1.9,
+                cy - 3.3,
+                cx + 1.9,
+                cy - 3.3,
+                cx + 3.8,
+                cx + 1.9,
+                cy + 3.3,
+                cx - 1.9,
+                cy + 3.3,
+                cx - 3.8
+            ));
+        }
+        StackGlyph::Database => {
+            svg.push_str(&format!(
+                "  <ellipse cx=\"{cx:.1}\" cy=\"{:.1}\" rx=\"3.4\" ry=\"1.6\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.3\" opacity=\"0.92\"/>\n",
+                cy - 2.2
+            ));
+            svg.push_str(&format!(
+                "  <path d=\"M {:.1} {:.1} L {:.1} {:.1} A 3.4 1.6 0 0 0 {:.1} {:.1} L {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.3\" opacity=\"0.92\"/>\n",
+                cx - 3.4,
+                cy - 2.2,
+                cx - 3.4,
+                cy + 2.2,
+                cx + 3.4,
+                cy + 2.2,
+                cx + 3.4,
+                cy - 2.2
+            ));
+        }
+        StackGlyph::Spark => {
+            svg.push_str(&format!(
+                "  <path d=\"M {cx:.1} {:.1} L {:.1} {:.1} L {:.1} {cy:.1} L {:.1} {:.1} L {cx:.1} {:.1} L {:.1} {:.1} L {:.1} {cy:.1} L {:.1} {:.1} Z\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cy - 4.0,
+                cx + 1.1,
+                cy - 1.1,
+                cx + 4.0,
+                cx + 1.1,
+                cy + 1.1,
+                cy + 4.0,
+                cx - 1.1,
+                cy + 1.1,
+                cx - 4.0,
+                cx - 1.1,
+                cy - 1.1
+            ));
+        }
+        StackGlyph::Triangle => {
+            svg.push_str(&format!(
+                "  <polygon points=\"{cx:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.4\" opacity=\"0.92\"/>\n",
+                cy - 3.4,
+                cx + 3.5,
+                cy + 3.0,
+                cx - 3.5,
+                cy + 3.0
+            ));
+        }
+        StackGlyph::Bars => {
+            svg.push_str(&format!(
+                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"2.6\" height=\"2.6\" fill=\"{fg}\" opacity=\"0.92\"/>\n",
+                cx - 3.2,
+                cy - 3.0
+            ));
+            svg.push_str(&format!(
+                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"2.6\" height=\"2.6\" fill=\"{fg}\" opacity=\"0.92\"/>\n",
+                cx + 0.4,
+                cy - 3.0
+            ));
+            svg.push_str(&format!(
+                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"6.2\" height=\"2.6\" fill=\"{fg}\" opacity=\"0.92\"/>\n",
+                cx - 3.2,
+                cy + 0.6
+            ));
+        }
+        StackGlyph::Link => {
+            svg.push_str(&format!(
+                "  <circle cx=\"{:.1}\" cy=\"{cy:.1}\" r=\"1.8\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cx - 2.2
+            ));
+            svg.push_str(&format!(
+                "  <circle cx=\"{:.1}\" cy=\"{cy:.1}\" r=\"1.8\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cx + 2.2
+            ));
+            svg.push_str(&format!(
+                "  <line x1=\"{:.1}\" y1=\"{cy:.1}\" x2=\"{:.1}\" y2=\"{cy:.1}\" stroke=\"{fg}\" stroke-width=\"1.3\" opacity=\"0.92\"/>\n",
+                cx - 1.2,
+                cx + 1.2
+            ));
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 struct FlowEdge {
     from: String,
@@ -438,17 +684,29 @@ struct FlowEdge {
     label: Option<String>,
 }
 
-fn parse_flow_spec(spec: &str) -> Result<(Vec<String>, Vec<FlowEdge>), String> {
+struct ParsedFlow {
+    nodes: Vec<String>,
+    edges: Vec<FlowEdge>,
+    badges: BTreeMap<String, StackBadge>,
+}
+
+fn parse_flow_spec(spec: &str) -> Result<ParsedFlow, String> {
     let mut nodes: Vec<String> = Vec::new();
     let mut node_set: BTreeSet<String> = BTreeSet::new();
+    let mut explicit_tags: BTreeMap<String, String> = BTreeMap::new();
     let mut edges: Vec<FlowEdge> = Vec::new();
 
-    let mut add_node = |name: &str| -> String {
-        let clean = name.trim().to_string();
-        if !clean.is_empty() && node_set.insert(clean.clone()) {
-            nodes.push(clean.clone());
+    let mut add_node = |raw_name: &str| -> String {
+        let (label, tag_opt) = parse_node_label_and_tag(raw_name);
+        if !label.is_empty() {
+            if node_set.insert(label.clone()) {
+                nodes.push(label.clone());
+            }
+            if let Some(tag) = tag_opt {
+                explicit_tags.entry(label.clone()).or_insert(tag);
+            }
         }
-        clean
+        label
     };
 
     for raw_stmt in spec.split(['\n', ';']) {
@@ -498,7 +756,20 @@ fn parse_flow_spec(spec: &str) -> Result<(Vec<String>, Vec<FlowEdge>), String> {
     if nodes.is_empty() {
         return Err("flow spec produced zero nodes".to_string());
     }
-    Ok((nodes, edges))
+
+    let mut badges = BTreeMap::new();
+    for n in &nodes {
+        let explicit = explicit_tags.get(n).map(|s| s.as_str());
+        if let Some(badge) = resolve_stack_badge(n, explicit) {
+            badges.insert(n.clone(), badge);
+        }
+    }
+
+    Ok(ParsedFlow {
+        nodes,
+        edges,
+        badges,
+    })
 }
 
 fn split_flow_chain(stmt: &str) -> Result<Vec<(String, Option<String>)>, String> {
@@ -560,8 +831,16 @@ fn find_next_arrow(s: &str) -> Option<(&str, Option<String>, &str)> {
     None
 }
 
+fn badge_pill_width(badge: &StackBadge) -> f64 {
+    (16.0 + approx_text_width(&badge.code, 10.5, true) + 9.0).max(38.0)
+}
+
 pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String> {
-    let (nodes, edges) = parse_flow_spec(spec)?;
+    let ParsedFlow {
+        nodes,
+        edges,
+        badges,
+    } = parse_flow_spec(spec)?;
     let p = palette_for(opts.theme, opts.mode);
 
     // Assign topological layer (longest path from roots, cycle-safe capped at nodes.len())
@@ -588,14 +867,21 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
         columns[col].push(n.clone());
     }
 
-    // Compute per-column widths and global lane height
+    // Compute per-column widths accounting for optional stack badge pills so labels never clip or overlap
     let col_widths: Vec<f64> = columns
         .iter()
         .map(|col| {
             col.iter()
-                .map(|n| approx_text_width(n, 14.0, true) + 44.0)
-                .fold(156.0_f64, f64::max)
-                .min(280.0)
+                .map(|n| {
+                    let text_w = approx_text_width(n, 13.5, true);
+                    if let Some(b) = badges.get(n) {
+                        12.0 + badge_pill_width(b) + 10.0 + text_w + 18.0
+                    } else {
+                        text_w + 44.0
+                    }
+                })
+                .fold(160.0_f64, f64::max)
+                .min(380.0)
         })
         .collect();
 
@@ -722,7 +1008,7 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
         }
     }
 
-    // Render nodes
+    // Render nodes (with optional crisp tech-stack badge pill)
     for (idx, name) in nodes.iter().enumerate() {
         if let Some(&(nx, ny, nw, nh)) = coords.get(name) {
             let col = *layer.get(name).unwrap_or(&0);
@@ -731,10 +1017,6 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
                 1 => p.accent2,
                 _ => p.good,
             };
-            let display_name = wrap_lines(name, nw - 24.0, 13.5, true, 1)
-                .into_iter()
-                .next()
-                .unwrap_or_else(|| name.clone());
             svg.push_str(&format!(
                 "  <rect x=\"{nx:.1}\" y=\"{ny:.1}\" width=\"{nw:.1}\" height=\"{nh:.1}\" rx=\"10\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1.4\"/>\n",
                 p.surface, p.border
@@ -742,14 +1024,54 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
             svg.push_str(&format!(
                 "  <rect x=\"{nx:.1}\" y=\"{ny:.1}\" width=\"{nw:.1}\" height=\"4\" rx=\"2\" fill=\"{stripe}\"/>\n"
             ));
-            svg.push_str(&format!(
-                "  <text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"13.5\" font-weight=\"600\">{}</text>\n",
-                nx + nw / 2.0,
-                ny + 35.0,
-                p.text,
-                p.font_mono,
-                escape_xml(&display_name)
-            ));
+
+            let cy = ny + 30.0;
+            if let Some(badge) = badges.get(name) {
+                let bw = badge_pill_width(badge);
+                let bh = 24.0;
+                let bx = nx + 12.0;
+                let by = cy - bh / 2.0;
+                svg.push_str(&format!(
+                    "  <rect x=\"{bx:.1}\" y=\"{by:.1}\" width=\"{bw:.1}\" height=\"{bh:.1}\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-opacity=\"0.25\" stroke-width=\"1\"/>\n",
+                    badge.bg, p.text
+                ));
+                render_badge_glyph(&mut svg, badge.glyph, bx + 9.5, cy, badge.fg);
+                svg.push_str(&format!(
+                    "  <text x=\"{:.1}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"10.5\" font-weight=\"700\">{}</text>\n",
+                    bx + 16.5,
+                    cy + 3.8,
+                    badge.fg,
+                    p.font_mono,
+                    escape_xml(&badge.code)
+                ));
+
+                let lx = bx + bw + 10.0;
+                let max_lbl_w = (nw - (12.0 + bw + 10.0 + 14.0)).max(40.0);
+                let display_name = wrap_lines(name, max_lbl_w, 13.5, true, 1)
+                    .into_iter()
+                    .next()
+                    .unwrap_or_else(|| name.clone());
+                svg.push_str(&format!(
+                    "  <text x=\"{lx:.1}\" y=\"{:.1}\" text-anchor=\"start\" fill=\"{}\" font-family=\"{}\" font-size=\"13.5\" font-weight=\"600\">{}</text>\n",
+                    cy + 4.8,
+                    p.text,
+                    p.font_mono,
+                    escape_xml(&display_name)
+                ));
+            } else {
+                let display_name = wrap_lines(name, nw - 24.0, 13.5, true, 1)
+                    .into_iter()
+                    .next()
+                    .unwrap_or_else(|| name.clone());
+                svg.push_str(&format!(
+                    "  <text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"13.5\" font-weight=\"600\">{}</text>\n",
+                    nx + nw / 2.0,
+                    cy + 4.8,
+                    p.text,
+                    p.font_mono,
+                    escape_xml(&display_name)
+                ));
+            }
             let _ = idx;
         }
     }

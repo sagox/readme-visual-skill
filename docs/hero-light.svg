@@ -17,12 +17,12 @@
   <rect x="1" y="1" width="1198" height="398" rx="15" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
   <rect x="24" y="44" width="6" height="312" rx="3" fill="url(#hero-accent)"/>
   <line x1="64" y1="286" x2="760" y2="286" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4"/>
-  <rect x="64" y="48" width="265.1" height="28" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <rect x="64" y="48" width="307.8" height="28" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
   <circle cx="79.0" cy="62" r="4" fill="#dc2626"/>
-  <text x="90.0" y="66" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="600" letter-spacing="0.06em">ZERO-DEPENDENCY VISUAL KIT</text>
+  <text x="90.0" y="66" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="600" letter-spacing="0.06em">ZERO-DEPENDENCY VISUAL KIT v0.2</text>
   <text x="64" y="128.0" fill="#0f172a" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="48" font-weight="700" letter-spacing="-0.02em">readme-visual-skill</text>
-  <text x="64" y="166.0" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="400">Audit 10 README checks (0-100) and generate adaptive dark/light SVGs</text>
-  <text x="64" y="194.0" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="400">in ~3 ms offline.</text>
+  <text x="64" y="166.0" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="400">Transform &amp; audit READMEs (0-100) and render stack-icon dark/light</text>
+  <text x="64" y="194.0" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="400">SVGs in ~2 ms.</text>
   <rect x="816" y="48" width="320" height="232" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
   <text x="834" y="74" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="0.08em">SWISS · LIGHT</text>
   <line x1="832" y1="86" x2="1120" y2="86" stroke="#cbd5e1" stroke-width="1"/>
@@ -43,14 +43,14 @@
   <text x="834" y="262" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">prefers-color-scheme: light</text>
   <rect x="64.0" y="316.0" width="189.1" height="34.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
   <circle cx="79.0" cy="333.0" r="4" fill="#16a34a"/>
-  <text x="90.0" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">603 KB Rust binary</text>
-  <rect x="265.1" y="316.0" width="213.3" height="34.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="90.0" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">692 KB Rust binary</text>
+  <rect x="265.1" y="316.0" width="197.1" height="34.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
   <circle cx="280.1" cy="333.0" r="4" fill="#0284c7"/>
-  <text x="291.1" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">4 themes x dark/light</text>
-  <rect x="490.3" y="316.0" width="173.0" height="34.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
-  <circle cx="505.3" cy="333.0" r="4" fill="#dc2626"/>
-  <text x="516.3" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">10-check auditor</text>
-  <rect x="675.3" y="316.0" width="124.6" height="34.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
-  <circle cx="690.3" cy="333.0" r="4" fill="#16a34a"/>
-  <text x="701.3" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">MCP + WASM</text>
+  <text x="291.1" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">6 README archetypes</text>
+  <rect x="474.2" y="316.0" width="173.0" height="34.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <circle cx="489.2" cy="333.0" r="4" fill="#dc2626"/>
+  <text x="500.2" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">Stack-icon flows</text>
+  <rect x="659.2" y="316.0" width="124.6" height="34.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <circle cx="674.2" cy="333.0" r="4" fill="#16a34a"/>
+  <text x="685.2" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">MCP + WASM</text>
 </svg>

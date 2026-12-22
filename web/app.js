@@ -1,19 +1,55 @@
+const DEFAULT_TF_FILES = JSON.stringify(
+  [
+    {
+      path: "Cargo.toml",
+      content:
+        "[package]\nname = \"edge-gateway\"\nversion = \"0.2.0\"\ndescription = \"Low-latency local MCP & HTTP gateway\"\n[[bin]]\nname = \"edge-gateway\"\n"
+    },
+    { path: ".mcp.json", content: "{}" },
+    { path: "AGENTS.md", content: "# Agents\n" },
+    { path: "LICENSE", content: "MIT License" }
+  ],
+  null,
+  2
+);
+
+const DEFAULT_TF_README = [
+  "# edge-gateway",
+  "",
+  "A fast gateway for local tools.",
+  "",
+  "```",
+  "+--------+     +--------+",
+  "| Client | --> | Server |",
+  "+--------+     +--------+",
+  "```"
+].join("\n");
+
 const PRESETS = {
   "hero-studio": {
     tab: "hero",
     theme: "swiss",
     mode: "dark",
     title: "readme-visual-skill",
-    eyebrow: "ZERO-DEPENDENCY VISUAL KIT",
-    subtitle: "Audit READMEs (0-100) and generate adaptive dark/light SVGs in ~3 ms offline.",
-    metrics: "603 KB Rust binary, 4 themes x dark/light, 10-check auditor, MCP + WASM"
+    eyebrow: "ZERO-DEPENDENCY VISUAL KIT v0.2",
+    subtitle: "Transform & audit READMEs (0-100) and render stack-icon dark/light SVGs in ~2 ms.",
+    metrics: "692 KB Rust binary, 6 README archetypes, Stack-icon flows, MCP + WASM"
+  },
+  "flow-stack": {
+    tab: "flow",
+    theme: "obsidian",
+    mode: "dark",
+    flowTitle: "Gateway & Agent Stack — Architecture",
+    flowSpec:
+      "Gateway [go] -[RPC]-> Engine [rust]\nEngine [rust] -[cache]-> Cache [redis], DB [postgres]\nEngine [rust] -[MCP]-> Claude [claude], Codex [codex]"
   },
   "flow-agent": {
     tab: "flow",
     theme: "obsidian",
     mode: "dark",
     flowTitle: "Agent Skill & Visual Pipeline",
-    flowSpec: "README.md -[audit]-> Rust Core\nCargo / package.json -[inspect]-> Rust Core\nRust Core -[render]-> Hero SVG, Flow SVG, Bench Card\nRust Core -[serve]-> CLI Binary, MCP Stdio, WASM Studio"
+    flowSpec:
+      "README.md [github] -[audit]-> Rust Core [rust]\nManifests [mcp] -[transform]-> Rust Core [rust]\nRust Core [rust] -[render]-> Hero + Stack Flow [wasm], Bench Card [linux]\nRust Core [rust] -[serve]-> Claude [claude], Codex [codex], Cursor [cursor]"
   },
   "bench-rust": {
     tab: "bench",
@@ -21,7 +57,8 @@ const PRESETS = {
     mode: "dark",
     benchTitle: "Cold-Start CLI Latency",
     benchMetric: "Latency (ms)",
-    benchRows: "readme-visual-skill hero:2.65:ms\nreadme-visual-skill audit:3.12:ms\nPython3 SVG baseline:36.22:ms\nPython3 audit baseline:39.24:ms",
+    benchRows:
+      "readme-visual-skill hero:1.75:ms\nreadme-visual-skill audit:2.12:ms\nPython3 SVG baseline:18.92:ms\nPython3 audit baseline:22.90:ms",
     benchFooter: "Measured locally via bench/run_bench.sh (median of 15 runs, Linux x86_64)"
   },
   "audit-slop": {
@@ -49,7 +86,7 @@ const PRESETS = {
       "",
       "# readme-visual-skill",
       "",
-      "**603 KB single-binary, zero-dependency README visual auditor & dark/light SVG generator — ~3 ms offline.**",
+      "**692 KB single-binary, zero-dependency README transformer, auditor & dark/light SVG generator — ~2 ms offline.**",
       "",
       "<picture>",
       "  <source media=\"(prefers-color-scheme: dark)\" srcset=\"docs/hero-dark.svg\" />",
@@ -67,6 +104,15 @@ const PRESETS = {
       "",
       "- Deterministic local SVG & Markdown tooling only."
     ].join("\n")
+  },
+  "transform-rust": {
+    tab: "transform",
+    theme: "swiss",
+    mode: "dark",
+    tfName: "edge-gateway",
+    tfArchetype: "auto",
+    tfFiles: DEFAULT_TF_FILES,
+    tfReadme: DEFAULT_TF_README
   }
 };
 
@@ -84,18 +130,27 @@ const elBtnMode = document.getElementById("btn-mode");
 const elBtnShare = document.getElementById("btn-share");
 const elBtnCopyPic = document.getElementById("btn-copy-picture");
 const elBtnDownloadSvg = document.getElementById("btn-download-svg");
+const elBtnCopyTransform = document.getElementById("btn-copy-transform");
 
 const elPreviewTitle = document.getElementById("preview-title");
 const elSvgPreview = document.getElementById("svg-preview");
 const elAuditResults = document.getElementById("audit-results");
 const elAuditSummary = document.getElementById("audit-summary");
+const elAuditReadiness = document.getElementById("audit-readiness");
 const elAuditFindings = document.getElementById("audit-findings");
+
+const elTransformResults = document.getElementById("transform-results");
+const elTfSummary = document.getElementById("tf-summary");
+const elTfTags = document.getElementById("tf-tags");
+const elTfCommands = document.getElementById("tf-commands");
+const elTfOutput = document.getElementById("tf-output");
 
 const panels = {
   hero: document.getElementById("panel-hero"),
   flow: document.getElementById("panel-flow"),
   bench: document.getElementById("panel-bench"),
-  audit: document.getElementById("panel-audit")
+  audit: document.getElementById("panel-audit"),
+  transform: document.getElementById("panel-transform")
 };
 
 const elHeroTitle = document.getElementById("hero-title");
@@ -112,6 +167,11 @@ const elBenchRows = document.getElementById("bench-rows");
 const elBenchFooter = document.getElementById("bench-footer");
 
 const elAuditInput = document.getElementById("audit-input");
+
+const elTfName = document.getElementById("tf-name");
+const elTfArchetype = document.getElementById("tf-archetype");
+const elTfFiles = document.getElementById("tf-files");
+const elTfReadme = document.getElementById("tf-readme");
 
 function encodeBase64Url(text) {
   const bytes = encoder.encode(text);
@@ -134,6 +194,9 @@ function decodeBase64Url(str) {
 }
 
 function callWasm(fnName, payloadStr) {
+  if (!wasmExports || typeof wasmExports[fnName] !== "function") {
+    return { ok: false, text: `WASM export '${fnName}' unavailable` };
+  }
   const bytes = encoder.encode(payloadStr);
   const ptr = wasmExports.alloc(bytes.length);
   new Uint8Array(wasmExports.memory.buffer, ptr, bytes.length).set(bytes);
@@ -178,6 +241,13 @@ function renderAuditView(rep) {
   elAuditSummary.appendChild(makeStat("Emojis", String(rep.emoji_count)));
   elAuditSummary.appendChild(makeStat("ASCII-Art Lines", String(rep.ascii_art_lines.length)));
 
+  if (rep.agent_license_readiness) {
+    elAuditReadiness.classList.remove("hidden");
+    elAuditReadiness.textContent = `Agent & License Readiness — ${rep.agent_license_readiness.readiness_summary}`;
+  } else {
+    elAuditReadiness.classList.add("hidden");
+  }
+
   for (const f of rep.findings) {
     const card = document.createElement("div");
     card.className = f.passed ? "card" : "card fail";
@@ -200,17 +270,46 @@ function renderAuditView(rep) {
   }
 }
 
+function renderTransformView(data) {
+  elTfSummary.innerHTML = "";
+  elTfTags.innerHTML = "";
+
+  elTfSummary.appendChild(makeStat("Archetype", `${data.archetype} (${data.archetype_label})`));
+  elTfSummary.appendChild(makeStat("Language", `${data.metadata.language} v${data.metadata.version}`));
+  const beforeScore = data.audit_before ? `${data.audit_before.score}/100` : "n/a";
+  elTfSummary.appendChild(makeStat("Before -> After", `${beforeScore} -> ${data.audit_after.score}/100`));
+  if (data.audit_after.agent_license_readiness) {
+    elTfSummary.appendChild(makeStat("License", data.audit_after.agent_license_readiness.license_type));
+  }
+
+  for (const tag of data.stack_tags || []) {
+    const pill = document.createElement("span");
+    pill.className = "tag-pill";
+    pill.textContent = `[${tag}]`;
+    elTfTags.appendChild(pill);
+  }
+
+  elTfCommands.textContent = [
+    data.recommended_hero_cmd,
+    data.recommended_flow_cmd,
+    data.recommended_bench_cmd
+  ].join("\n");
+  elTfOutput.value = data.transformed_readme || "";
+}
+
 function runCurrent() {
   if (!wasmExports) return;
   const theme = elTheme.value;
   const mode = currentMode;
 
   if (currentTab === "audit") {
-    elPreviewTitle.textContent = "Audit Report (10 Checks)";
+    elPreviewTitle.textContent = "Audit Report (10 Checks + Agent & License Readiness)";
     elSvgPreview.classList.add("hidden");
     elAuditResults.classList.remove("hidden");
+    elTransformResults.classList.add("hidden");
     elBtnCopyPic.classList.add("hidden");
     elBtnDownloadSvg.classList.add("hidden");
+    elBtnCopyTransform.classList.add("hidden");
 
     const res = callWasm("audit_readme_json", elAuditInput.value);
     if (res.ok) {
@@ -219,10 +318,50 @@ function runCurrent() {
     return;
   }
 
+  if (currentTab === "transform") {
+    elPreviewTitle.textContent = `README Transformation Blueprint (${theme})`;
+    elSvgPreview.classList.add("hidden");
+    elAuditResults.classList.add("hidden");
+    elTransformResults.classList.remove("hidden");
+    elBtnCopyPic.classList.add("hidden");
+    elBtnDownloadSvg.classList.add("hidden");
+    elBtnCopyTransform.classList.remove("hidden");
+
+    let parsedFiles = [];
+    try {
+      const raw = elTfFiles.value.trim();
+      if (raw) {
+        const candidate = JSON.parse(raw);
+        if (Array.isArray(candidate)) parsedFiles = candidate;
+      }
+    } catch (err) {
+      elTfCommands.textContent = `Manifest JSON parse error: ${err.message}`;
+      return;
+    }
+
+    const payload = JSON.stringify({
+      project_name: elTfName.value || "my-project",
+      archetype: elTfArchetype.value || "auto",
+      files: parsedFiles,
+      readme: elTfReadme.value,
+      theme,
+      out_dir: "docs"
+    });
+    const res = callWasm("transform_project_json", payload);
+    if (res.ok) {
+      renderTransformView(JSON.parse(res.text));
+    } else {
+      elTfCommands.textContent = `Transform error: ${res.text}`;
+    }
+    return;
+  }
+
   elSvgPreview.classList.remove("hidden");
   elAuditResults.classList.add("hidden");
+  elTransformResults.classList.add("hidden");
   elBtnCopyPic.classList.remove("hidden");
   elBtnDownloadSvg.classList.remove("hidden");
+  elBtnCopyTransform.classList.add("hidden");
 
   if (currentTab === "hero") {
     elPreviewTitle.textContent = `Live Hero SVG (${theme} · ${mode})`;
@@ -303,6 +442,10 @@ function applyState(state) {
   if (state.benchRows !== undefined) elBenchRows.value = state.benchRows;
   if (state.benchFooter !== undefined) elBenchFooter.value = state.benchFooter;
   if (state.auditText !== undefined) elAuditInput.value = state.auditText;
+  if (state.tfName !== undefined) elTfName.value = state.tfName;
+  if (state.tfArchetype !== undefined) elTfArchetype.value = state.tfArchetype;
+  if (state.tfFiles !== undefined) elTfFiles.value = state.tfFiles;
+  if (state.tfReadme !== undefined) elTfReadme.value = state.tfReadme;
   if (state.tab) setTab(state.tab);
 }
 
@@ -321,7 +464,11 @@ function collectState() {
     benchMetric: elBenchMetric.value,
     benchRows: elBenchRows.value,
     benchFooter: elBenchFooter.value,
-    auditText: elAuditInput.value
+    auditText: elAuditInput.value,
+    tfName: elTfName.value,
+    tfArchetype: elTfArchetype.value,
+    tfFiles: elTfFiles.value,
+    tfReadme: elTfReadme.value
   };
 }
 
@@ -339,6 +486,7 @@ for (const chip of document.querySelectorAll(".chip")) {
 }
 
 elTheme.addEventListener("change", runCurrent);
+elTfArchetype.addEventListener("change", runCurrent);
 elBtnMode.addEventListener("click", () => {
   setMode(currentMode === "dark" ? "light" : "dark");
 });
@@ -354,7 +502,10 @@ for (const el of [
   elBenchMetric,
   elBenchRows,
   elBenchFooter,
-  elAuditInput
+  elAuditInput,
+  elTfName,
+  elTfFiles,
+  elTfReadme
 ]) {
   el.addEventListener("input", runCurrent);
 }
@@ -372,7 +523,12 @@ elBtnDownloadSvg.addEventListener("click", () => {
 
 elBtnCopyPic.addEventListener("click", async () => {
   const stem = currentTab === "hero" ? "hero" : currentTab === "flow" ? "flow" : "bench-card";
-  const alt = currentTab === "hero" ? elHeroTitle.value : currentTab === "flow" ? elFlowTitle.value : elBenchTitle.value;
+  const alt =
+    currentTab === "hero"
+      ? elHeroTitle.value
+      : currentTab === "flow"
+        ? elFlowTitle.value
+        : elBenchTitle.value;
   const snippet = `<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="docs/${stem}-dark.svg" />\n  <source media="(prefers-color-scheme: light)" srcset="docs/${stem}-light.svg" />\n  <img alt="${alt}" src="docs/${stem}-dark.svg" width="100%" />\n</picture>`;
   try {
     await navigator.clipboard.writeText(snippet);
@@ -382,6 +538,19 @@ elBtnCopyPic.addEventListener("click", async () => {
     }, 1800);
   } catch {
     elBtnCopyPic.textContent = "Clipboard blocked";
+  }
+});
+
+elBtnCopyTransform.addEventListener("click", async () => {
+  if (!elTfOutput.value) return;
+  try {
+    await navigator.clipboard.writeText(elTfOutput.value);
+    elBtnCopyTransform.textContent = "Copied Blueprint";
+    setTimeout(() => {
+      elBtnCopyTransform.textContent = "Copy Blueprint Markdown";
+    }, 1800);
+  } catch {
+    elBtnCopyTransform.textContent = "Clipboard blocked";
   }
 });
 
@@ -402,8 +571,14 @@ elBtnShare.addEventListener("click", async () => {
 
 async function init() {
   elAuditInput.value = PRESETS["audit-slop"].auditText;
+  elTfFiles.value = DEFAULT_TF_FILES;
+  elTfReadme.value = DEFAULT_TF_README;
+
   try {
     const resp = await fetch("readme_visual_wasm.wasm");
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status} loading readme_visual_wasm.wasm`);
+    }
     const bytes = await resp.arrayBuffer();
     const inst = await WebAssembly.instantiate(bytes, {});
     wasmExports = inst.instance.exports;
@@ -417,7 +592,7 @@ async function init() {
       applyState(PRESETS["hero-studio"]);
     }
   } catch (err) {
-    elStatus.textContent = "WASM load failed";
+    elStatus.textContent = "WASM unavailable (build in CI)";
     elSvgPreview.textContent = String(err);
   }
 }

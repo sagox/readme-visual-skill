@@ -286,6 +286,93 @@ pub struct BenchOptions {
     pub footer: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Archetype {
+    Cli,
+    AgentSkill,
+    McpServer,
+    LibrarySdk,
+    WebApp,
+    Research,
+}
+
+impl Archetype {
+    pub fn parse(s: &str) -> Result<Self, String> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "cli" => Ok(Archetype::Cli),
+            "agent-skill" | "skill" | "agent" => Ok(Archetype::AgentSkill),
+            "mcp-server" | "mcp" => Ok(Archetype::McpServer),
+            "library-sdk" | "library" | "sdk" | "lib" => Ok(Archetype::LibrarySdk),
+            "web-app" | "web" | "webapp" | "app" => Ok(Archetype::WebApp),
+            "research" | "paper" | "ml" => Ok(Archetype::Research),
+            other => Err(format!(
+                "unknown archetype '{other}' (expected cli|agent-skill|mcp-server|library-sdk|web-app|research)"
+            )),
+        }
+    }
+
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Archetype::Cli => "cli",
+            Archetype::AgentSkill => "agent-skill",
+            Archetype::McpServer => "mcp-server",
+            Archetype::LibrarySdk => "library-sdk",
+            Archetype::WebApp => "web-app",
+            Archetype::Research => "research",
+        }
+    }
+
+    pub fn label(&self) -> &'static str {
+        match self {
+            Archetype::Cli => "CLI Tool",
+            Archetype::AgentSkill => "Agent Skill",
+            Archetype::McpServer => "MCP Server",
+            Archetype::LibrarySdk => "Library / SDK",
+            Archetype::WebApp => "Web App / WASM",
+            Archetype::Research => "Research / Benchmark",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentLicenseReadiness {
+    pub has_agents_md: bool,
+    pub has_claude_md: bool,
+    pub has_claude_plugin: bool,
+    pub has_codex_plugin: bool,
+    pub has_cursor_plugin: bool,
+    pub has_mcp_json: bool,
+    pub skill_files: Vec<String>,
+    pub license_type: String,
+    pub readiness_summary: String,
+}
+
+impl AgentLicenseReadiness {
+    pub fn to_json(&self) -> String {
+        let skills_json: Vec<String> = self
+            .skill_files
+            .iter()
+            .map(|s| escape_json_str(s))
+            .collect();
+        format!(
+            concat!(
+                "{{\"has_agents_md\":{},\"has_claude_md\":{},\"has_claude_plugin\":{},",
+                "\"has_codex_plugin\":{},\"has_cursor_plugin\":{},\"has_mcp_json\":{},",
+                "\"skill_files\":[{}],\"license_type\":{},\"readiness_summary\":{}}}"
+            ),
+            self.has_agents_md,
+            self.has_claude_md,
+            self.has_claude_plugin,
+            self.has_codex_plugin,
+            self.has_cursor_plugin,
+            self.has_mcp_json,
+            skills_json.join(","),
+            escape_json_str(&self.license_type),
+            escape_json_str(&self.readiness_summary),
+        )
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuditFinding {
     pub check_id: String,
@@ -308,6 +395,7 @@ pub struct AuditReport {
     pub ascii_art_lines: Vec<usize>,
     pub broken_links: Vec<String>,
     pub findings: Vec<AuditFinding>,
+    pub agent_license_readiness: AgentLicenseReadiness,
     pub summary: String,
 }
 
@@ -352,7 +440,7 @@ impl AuditReport {
             concat!(
                 "{{\"score\":{},\"max_score\":{},\"grade\":{},\"line_count\":{},",
                 "\"emoji_count\":{},\"ascii_art_lines\":[{}],\"broken_links\":[{}],",
-                "\"summary\":{},\"findings\":[{}]}}"
+                "\"summary\":{},\"agent_license_readiness\":{},\"findings\":[{}]}}"
             ),
             self.score,
             self.max_score,
@@ -362,6 +450,7 @@ impl AuditReport {
             ascii_json.join(","),
             broken_json.join(","),
             escape_json_str(&self.summary),
+            self.agent_license_readiness.to_json(),
             findings_json.join(",")
         )
     }
@@ -438,6 +527,55 @@ impl ScaffoldBundle {
             escape_json_str(&self.picture_markdown),
             escape_json_str(&self.gallery_markdown),
             audit_json
+        )
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct TransformResult {
+    pub metadata: ProjectMetadata,
+    pub archetype: Archetype,
+    pub stack_tags: Vec<String>,
+    pub recommended_hero_cmd: String,
+    pub recommended_flow_spec: String,
+    pub recommended_flow_cmd: String,
+    pub recommended_bench_cmd: String,
+    pub transformed_readme: String,
+    pub audit_before: Option<AuditReport>,
+    pub audit_after: AuditReport,
+    pub scaffold: ScaffoldBundle,
+    pub notes: Vec<String>,
+}
+
+impl TransformResult {
+    pub fn to_json(&self) -> String {
+        let tags_json: Vec<String> = self.stack_tags.iter().map(|t| escape_json_str(t)).collect();
+        let notes_json: Vec<String> = self.notes.iter().map(|n| escape_json_str(n)).collect();
+        let audit_before_json = match &self.audit_before {
+            Some(a) => a.to_json(),
+            None => "null".to_string(),
+        };
+        format!(
+            concat!(
+                "{{\"metadata\":{},\"archetype\":{},\"archetype_label\":{},\"stack_tags\":[{}],",
+                "\"recommended_hero_cmd\":{},\"recommended_flow_spec\":{},",
+                "\"recommended_flow_cmd\":{},\"recommended_bench_cmd\":{},",
+                "\"transformed_readme\":{},\"audit_before\":{},\"audit_after\":{},",
+                "\"scaffold\":{},\"notes\":[{}]}}"
+            ),
+            self.metadata.to_json(),
+            escape_json_str(self.archetype.as_str()),
+            escape_json_str(self.archetype.label()),
+            tags_json.join(","),
+            escape_json_str(&self.recommended_hero_cmd),
+            escape_json_str(&self.recommended_flow_spec),
+            escape_json_str(&self.recommended_flow_cmd),
+            escape_json_str(&self.recommended_bench_cmd),
+            escape_json_str(&self.transformed_readme),
+            audit_before_json,
+            self.audit_after.to_json(),
+            self.scaffold.to_json(),
+            notes_json.join(","),
         )
     }
 }

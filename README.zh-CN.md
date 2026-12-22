@@ -1,23 +1,22 @@
 [English](README.md) | 简体中文 | [日本語](README.ja.md) · [![skills.sh](https://img.shields.io/badge/skills.sh-readme--visual--skill-blue)](https://skills.sh/sagox/readme-visual-skill/readme-visual-skill) [![CI](https://github.com/sagox/readme-visual-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sagox/readme-visual-skill/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-sagox-readme-visual-skill-5dbdd87f/badge.svg)](https://www.tensorblock.co/mcp/servers/github-sagox-readme-visual-skill-5dbdd87f)
 
-
 # readme-visual-skill
 
-**告别 Agent 生成的丑陋 README 与断链：10 项工程化审计（0–100 分）与深浅色自适应 SVG 生成，本地运行仅 ~3 ms。**
+**告别丑陋与断链的 README：支持 6 类项目原型自动重构（`transform`）、10 项视觉审计 + `AGENTS.md`/`CLAUDE.md`/`MITNC-1.0` 就绪度检测，以及带技术栈图标胶囊的深浅色 SVG 生成，本地运行仅 ~2 ms。**
 
-![使用 readme-visual-skill 前后对比](docs/screenshots/before-after.png)
+![使用 readme-visual-skill 从 20/100 改造为 100/100 的动态演示](docs/screenshots/hero.gif)
 
 ```bash
 # Agent Skill（支持 Claude Code、Codex、Cursor、OpenCode、Antigravity）
 npx skills add sagox/readme-visual-skill
 ```
 
-[在线 Rust-WASM 工作室](https://sagox.github.io/readme-visual-skill/) · [Agent Skill](skills/readme-visual-skill/SKILL.md) · [基准测试脚本](bench/run_bench.sh)
+[在线 Rust-WASM 工作室](https://sagox.github.io/readme-visual-skill/) · [Agent Skill](skills/readme-visual-skill/SKILL.md) · [基准测试脚本](bench/run_bench.sh) · [更新日志](CHANGELOG.md)
 
 ### 在线浏览器 WASM 工作室（零上传）
 
-![浏览器离线运行的 Rust-WASM 工作室](docs/screenshots/studio-live.png)
+![浏览器离线运行的 Rust-WASM 工作室与技术栈图标流程图](docs/screenshots/studio-live.png)
 
 ### 视觉输出示例（由 `readme-visual-skill` 离线生成）
 
@@ -27,18 +26,18 @@ npx skills add sagox/readme-visual-skill
   <img alt="readme-visual-skill 深浅自适应 Hero 横幅" src="docs/hero-dark.svg" width="100%" />
 </picture>
 
-| 架构流程图（`readme-visual-skill flow`） | 基准对比卡（`readme-visual-skill bench-card`） |
+| 技术栈图标架构图（`readme-visual-skill flow`） | 基准对比卡（`readme-visual-skill bench-card`） |
 |---|---|
-| ![架构流程预览](docs/flow-preview.svg) | ![基准对比卡预览](docs/bench-preview.svg) |
+| ![技术栈图标架构流程预览](docs/flow-preview.svg) | ![基准对比卡预览](docs/bench-preview.svg) |
 
 ### 实测性能（`./bench/run_bench.sh`）
 
-| 测试负载 | `readme-visual-skill`（602.7 KB） | 吞吐量 | Python3 标准库基线 | 外部依赖 |
+| 测试负载 | `readme-visual-skill`（691.9 KB） | 吞吐量 | Python3 标准库基线 | 外部依赖 |
 |---|---:|---:|---:|---:|
-| `audit`（414 行 README + 本地链接校验） | **3.12 ms** | **321 ops/s** | 39.24 ms（快 **12.60x**） | **0 crates** |
-| `hero`（`1200x400` 深浅双色 SVG） | **2.65 ms** | **377 ops/s** | 36.22 ms（快 **13.66x**） | **0 crates** |
-| `flow`（多泳道 DAG 架构图 SVG） | **2.60 ms** | **384 ops/s** | 21.87 ms（快 **8.40x**） | **0 crates** |
-| `bench-card`（自动缩放基准对比卡） | **2.50 ms** | **400 ops/s** | — | **0 crates** |
+| `audit`（414 行 README + 本地链接与就绪度校验） | **2.12 ms** | **471 ops/s** | 22.90 ms（快 **10.80x**） | **0 crates** |
+| `hero`（`1200x400` 深浅双色 SVG） | **1.75 ms** | **571 ops/s** | 18.92 ms（快 **10.81x**） | **0 crates** |
+| `flow`（多泳道 DAG + 技术栈图标胶囊） | **1.68 ms** | **597 ops/s** | 11.13 ms（快 **6.64x**） | **0 crates** |
+| `bench-card`（自动缩放基准对比卡） | **1.80 ms** | **555 ops/s** | — | **0 crates** |
 
 ### 快速安装
 
@@ -49,20 +48,22 @@ curl -fsSL https://raw.githubusercontent.com/sagox/readme-visual-skill/main/inst
 cargo install --git https://github.com/sagox/readme-visual-skill
 ```
 
-### 常用命令
+### 常用命令（`transform` / `flow [tag]` / `audit`）
 
 ```bash
-# 审计当前仓库 README（0–100 分），低于 85 分返回退出码 2
+# 自动识别 6 类项目原型（cli / agent-skill / mcp-server / library-sdk / web-app / research）并生成重构蓝图
+readme-visual-skill transform . --theme swiss --out docs --write
+
+# 审计当前仓库 README（0–100 分）并输出 AGENTS.md / CLAUDE.md / LICENSE 就绪度诊断
 readme-visual-skill audit . --format text --strict --min-score 85
 
-# 自动识别 Cargo.toml / package.json / go.mod / pyproject.toml 并生成全套 SVG
+# 支持 [tag] 语法与关键词自动匹配（Go/Rust/Redis/Postgres/Claude/MCP/WASM 等 20 种技术栈图标）
+readme-visual-skill flow \
+  --spec "Gateway [go] -[RPC]-> Engine [rust] -> Cache [redis], DB [postgres]" \
+  --out docs/flow.svg
+
+# 一键生成深浅自适应 Hero 与 4 张 SVG 套件
 readme-visual-skill scaffold . --theme swiss --out docs --write
-
-# 生成深浅自适应 1200x400 Hero 横幅与 <picture> 代码块
-readme-visual-skill hero --title "my-project" --subtitle "零依赖本地 CLI" --metrics "500 KB,MIT" --mode both --out docs/hero.svg --picture
-
-# 从精简管道语法生成架构流向图 SVG
-readme-visual-skill flow --spec "Input -[parse]-> Core -> CLI, WASM, MCP" --out docs/flow.svg
 ```
 
 ### 局限性与非目标（Limitations & Non-Goals）
@@ -74,3 +75,7 @@ readme-visual-skill flow --spec "Input -[parse]-> Core -> CLI, WASM, MCP" --out 
 ## 许可证
 
 MIT — 详见 [LICENSE](LICENSE)。
+
+---
+
+**相关本地优先工具：** [devpad](https://github.com/sagox/devpad)（离线 Rust 开发便签与 MCP/JWT 检查器） · [thinkxray](https://github.com/sagox/thinkxray)（本地 Coding Agent 会话与 Token 消耗透视） · [planpeek](https://github.com/sagox/planpeek)（离线 Postgres `EXPLAIN` 计划对比与 MCP 分析器）

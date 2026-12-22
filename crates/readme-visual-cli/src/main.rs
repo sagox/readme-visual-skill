@@ -6,9 +6,9 @@ use std::path::{Path, PathBuf};
 use std::process;
 
 use readme_visual_core::{
-    audit_readme, inspect_project_files, parse_bench_rows, render_bench_card_svg, render_flow_svg,
-    render_hero_svg, render_picture_snippet, scaffold_project, AuditReport, BenchOptions,
-    ColorMode, FlowOptions, HeroOptions, Theme,
+    audit_readme_with_files, inspect_project_files, parse_bench_rows, render_bench_card_svg,
+    render_flow_svg, render_hero_svg, render_picture_snippet, scaffold_project, transform_project,
+    Archetype, AuditReport, BenchOptions, ColorMode, FlowOptions, HeroOptions, Theme,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,6 +44,7 @@ fn print_help() {
            readme-visual-skill flow [--spec STR | --file PATH | -] [--title STR] [--theme ...] [--mode dark|light|both] [--out PATH]\n  \
            readme-visual-skill bench-card --title STR --metric STR --rows \"name:val:unit,...\" [--theme ...] [--mode dark|light|both] [--out PATH] [--footer STR]\n  \
            readme-visual-skill scaffold [PATH] [--theme ...] [--out docs] [--write] [--format text|json]\n  \
+           readme-visual-skill transform [PATH] [--archetype cli|agent-skill|mcp-server|library-sdk|web-app|research] [--theme ...] [--write] [--in-place] [--out docs] [--format text|json]\n  \
            readme-visual-skill mcp\n  \
            readme-visual-skill completion <bash|zsh|fish>\n\n\
          EXIT CODES:\n  \
@@ -98,15 +99,54 @@ fn collect_recursive(base: &Path, dir: &Path, out: &mut Vec<String>, depth: usiz
     }
 }
 
+fn collect_repo_files_with_content(root: &Path) -> Vec<(String, String)> {
+    let rel_files = collect_repo_files(root);
+    let mut out = Vec::with_capacity(rel_files.len());
+    for rel in rel_files {
+        let lower = rel.to_ascii_lowercase();
+        let is_manifest = matches!(
+            lower.as_str(),
+            "cargo.toml"
+                | "package.json"
+                | "go.mod"
+                | "pyproject.toml"
+                | "skill.md"
+                | "agents.md"
+                | "claude.md"
+                | ".claude/claude.md"
+                | "license"
+                | "license.md"
+                | "license.txt"
+                | ".mcp.json"
+                | "mcp_config.json"
+                | ".claude-plugin/plugin.json"
+                | ".codex-plugin/plugin.json"
+                | ".cursor-plugin/plugin.json"
+                | "dockerfile"
+        ) || lower.ends_with("/skill.md");
+        if is_manifest {
+            let content = fs::read_to_string(root.join(&rel)).unwrap_or_default();
+            out.push((rel, content));
+        } else {
+            out.push((rel, String::new()));
+        }
+    }
+    out
+}
+
 fn render_audit_text(rep: &AuditReport) -> String {
     let mut out = String::new();
     out.push_str(&format!("{}\n", rep.summary));
     out.push_str(&format!(
-        "Lines: {} | Emojis: {} | ASCII-art lines: {} | Broken local links: {}\n\n",
+        "Lines: {} | Emojis: {} | ASCII-art lines: {} | Broken local links: {}\n",
         rep.line_count,
         rep.emoji_count,
         rep.ascii_art_lines.len(),
         rep.broken_links.len()
+    ));
+    out.push_str(&format!(
+        "Agent & License Readiness: {}\n\n",
+        rep.agent_license_readiness.readiness_summary
     ));
     for f in &rep.findings {
         let status = if f.passed { "PASS" } else { "FAIL" };
@@ -165,7 +205,7 @@ fn run_audit(args: &[String]) -> Result<i32, String> {
         i += 1;
     }
 
-    let (readme_text, repo_files) = match path.as_deref() {
+    let (readme_text, files_with_content) = match path.as_deref() {
         Some("-") => {
             let mut buf = String::new();
             io::stdin()
@@ -179,7 +219,7 @@ fn run_audit(args: &[String]) -> Result<i32, String> {
                 let readme_path = pb.join("README.md");
                 let text = fs::read_to_string(&readme_path)
                     .map_err(|e| format!("failed to read '{}': {e}", readme_path.display()))?;
-                (text, collect_repo_files(pb))
+                (text, collect_repo_files_with_content(pb))
             } else {
                 let text =
                     fs::read_to_string(pb).map_err(|e| format!("failed to read '{p}': {e}"))?;
@@ -187,7 +227,7 @@ fn run_audit(args: &[String]) -> Result<i32, String> {
                     .parent()
                     .filter(|d| !d.as_os_str().is_empty())
                     .unwrap_or_else(|| Path::new("."));
-                (text, collect_repo_files(parent))
+                (text, collect_repo_files_with_content(parent))
             }
         }
         None => {
@@ -201,12 +241,12 @@ fn run_audit(args: &[String]) -> Result<i32, String> {
                 let pb = Path::new("README.md");
                 let text = fs::read_to_string(pb)
                     .map_err(|e| format!("failed to read 'README.md': {e}"))?;
-                (text, collect_repo_files(Path::new(".")))
+                (text, collect_repo_files_with_content(Path::new(".")))
             }
         }
     };
 
-    let rep = audit_readme(&readme_text, &repo_files);
+    let rep = audit_readme_with_files(&readme_text, &files_with_content);
     match format {
         OutputFormat::Text => print!("{}", render_audit_text(&rep)),
         OutputFormat::Json => println!("{}", rep.to_json()),
@@ -707,29 +747,7 @@ fn run_scaffold(args: &[String]) -> Result<i32, String> {
     if !root.exists() {
         return Err(format!("path '{}' does not exist", root.display()));
     }
-    let rel_files = collect_repo_files(root);
-    let mut files_with_content = Vec::new();
-    for rel in &rel_files {
-        let lower = rel.to_ascii_lowercase();
-        let is_manifest = matches!(
-            lower.as_str(),
-            "cargo.toml"
-                | "package.json"
-                | "go.mod"
-                | "pyproject.toml"
-                | "skill.md"
-                | "license"
-                | "license.md"
-                | ".mcp.json"
-                | "mcp_config.json"
-        ) || lower.ends_with("/skill.md");
-        if is_manifest {
-            let content = fs::read_to_string(root.join(rel)).unwrap_or_default();
-            files_with_content.push((rel.clone(), content));
-        } else {
-            files_with_content.push((rel.clone(), String::new()));
-        }
-    }
+    let files_with_content = collect_repo_files_with_content(root);
 
     let fallback_name = root
         .canonicalize()
@@ -786,17 +804,182 @@ fn run_scaffold(args: &[String]) -> Result<i32, String> {
     Ok(0)
 }
 
+fn run_transform(args: &[String]) -> Result<i32, String> {
+    let mut path = ".".to_string();
+    let mut archetype: Option<Archetype> = None;
+    let mut theme = Theme::Swiss;
+    let mut out_dir = "docs".to_string();
+    let mut write = false;
+    let mut in_place = false;
+    let mut format = OutputFormat::Text;
+    let mut saw_path = false;
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--archetype" | "-a" => {
+                i += 1;
+                let v = args.get(i).ok_or("--archetype requires a value")?;
+                if !v.eq_ignore_ascii_case("auto") {
+                    archetype = Some(Archetype::parse(v)?);
+                }
+            }
+            "--theme" => {
+                i += 1;
+                let v = args.get(i).ok_or("--theme requires a value")?;
+                theme = Theme::parse(v)?;
+            }
+            "--out" | "-o" => {
+                i += 1;
+                out_dir = args.get(i).ok_or("--out requires a directory")?.clone();
+            }
+            "--write" => write = true,
+            "--in-place" => in_place = true,
+            "--format" | "-f" => {
+                i += 1;
+                let v = args.get(i).ok_or("--format requires a value")?;
+                format = parse_format(v)?;
+            }
+            "--help" | "-h" => {
+                print_help();
+                return Ok(0);
+            }
+            arg if arg.starts_with('-') => return Err(format!("unknown flag '{arg}'")),
+            arg => {
+                if saw_path {
+                    return Err(format!("unexpected positional argument '{arg}'"));
+                }
+                path = arg.to_string();
+                saw_path = true;
+            }
+        }
+        i += 1;
+    }
+
+    let root = Path::new(&path);
+    if !root.exists() {
+        return Err(format!("path '{}' does not exist", root.display()));
+    }
+    let files_with_content = collect_repo_files_with_content(root);
+    let fallback_name = root
+        .canonicalize()
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
+        .unwrap_or_else(|| "project".to_string());
+    let readme_opt = fs::read_to_string(root.join("README.md")).ok();
+
+    let res = transform_project(
+        &files_with_content,
+        &fallback_name,
+        readme_opt.as_deref(),
+        archetype,
+        theme,
+        &out_dir,
+    );
+
+    let should_write = write || in_place;
+    let readme_target = if in_place {
+        root.join("README.md")
+    } else {
+        root.join("README.transformed.md")
+    };
+
+    if should_write {
+        let dest = root.join(&out_dir);
+        fs::create_dir_all(&dest)
+            .map_err(|e| format!("failed to create '{}': {e}", dest.display()))?;
+        fs::write(dest.join("hero-dark.svg"), &res.scaffold.hero_dark_svg)
+            .map_err(|e| format!("failed to write hero-dark.svg: {e}"))?;
+        fs::write(dest.join("hero-light.svg"), &res.scaffold.hero_light_svg)
+            .map_err(|e| format!("failed to write hero-light.svg: {e}"))?;
+        fs::write(
+            dest.join("architecture.svg"),
+            &res.scaffold.architecture_svg,
+        )
+        .map_err(|e| format!("failed to write architecture.svg: {e}"))?;
+        fs::write(dest.join("bench-card.svg"), &res.scaffold.bench_card_svg)
+            .map_err(|e| format!("failed to write bench-card.svg: {e}"))?;
+        fs::write(&readme_target, &res.transformed_readme)
+            .map_err(|e| format!("failed to write '{}': {e}", readme_target.display()))?;
+    }
+
+    match format {
+        OutputFormat::Json => println!("{}", res.to_json()),
+        OutputFormat::Text => {
+            println!(
+                "Project: {} ({} v{}) | Archetype: {} ({})",
+                res.metadata.name,
+                res.metadata.language,
+                res.metadata.version,
+                res.archetype.label(),
+                res.archetype.as_str()
+            );
+            println!(
+                "Stack tags: {}",
+                if res.stack_tags.is_empty() {
+                    "none".to_string()
+                } else {
+                    res.stack_tags.join(", ")
+                }
+            );
+            if let Some(before) = &res.audit_before {
+                println!(
+                    "Audit projection: {}/100 ({}) -> {}/100 ({})",
+                    before.score, before.grade, res.audit_after.score, res.audit_after.grade
+                );
+            } else {
+                println!(
+                    "Blueprint audit: {}/100 ({})",
+                    res.audit_after.score, res.audit_after.grade
+                );
+            }
+            println!(
+                "Agent & License Readiness: {}",
+                res.audit_after.agent_license_readiness.readiness_summary
+            );
+            if should_write {
+                println!(
+                    "Wrote {} and 4 SVGs in {}/",
+                    readme_target.display(),
+                    out_dir.trim_end_matches('/')
+                );
+            } else {
+                println!(
+                    "Dry-run (pass --write to create README.transformed.md + {}/ SVGs, or --in-place to update README.md)",
+                    out_dir.trim_end_matches('/')
+                );
+            }
+            println!("\nRecommended Visual Commands:");
+            println!("  {}", res.recommended_hero_cmd);
+            println!("  {}", res.recommended_flow_cmd);
+            println!("  {}", res.recommended_bench_cmd);
+            if !res.notes.is_empty() {
+                println!("\nNotes:");
+                for n in &res.notes {
+                    println!("  - {n}");
+                }
+            }
+            println!(
+                "\n--- Transformed README Blueprint ---\n{}",
+                res.transformed_readme
+            );
+        }
+    }
+
+    Ok(0)
+}
+
 fn run_completion(args: &[String]) -> Result<i32, String> {
     let shell = args.first().map(|s| s.as_str()).unwrap_or("");
     match shell {
         "bash" => println!(
-            "complete -W \"audit hero flow bench-card scaffold mcp completion\" readme-visual-skill"
+            "complete -W \"audit hero flow bench-card scaffold transform mcp completion\" readme-visual-skill"
         ),
         "zsh" => println!(
-            "#compdef readme-visual-skill\n_arguments '1:command:(audit hero flow bench-card scaffold mcp completion)'"
+            "#compdef readme-visual-skill\n_arguments '1:command:(audit hero flow bench-card scaffold transform mcp completion)'"
         ),
         "fish" => println!(
-            "complete -c readme-visual-skill -f -a \"audit hero flow bench-card scaffold mcp completion\""
+            "complete -c readme-visual-skill -f -a \"audit hero flow bench-card scaffold transform mcp completion\""
         ),
         _ => return Err("usage: readme-visual-skill completion <bash|zsh|fish>".to_string()),
     }
@@ -819,6 +1002,7 @@ fn main() {
         Some("flow") => run_flow(&args[1..]),
         Some("bench-card") => run_bench_card(&args[1..]),
         Some("scaffold") => run_scaffold(&args[1..]),
+        Some("transform") => run_transform(&args[1..]),
         Some("mcp") => mcp::run_mcp_stdio().map(|()| 0),
         Some("completion") => run_completion(&args[1..]),
         Some(other) => Err(format!(

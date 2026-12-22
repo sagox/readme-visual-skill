@@ -325,6 +325,49 @@ textarea.tall {
   white-space: pre-wrap;
 }
 
+.full-select {
+  width: 100%;
+  padding: 8px 10px;
+}
+
+.readiness-banner {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 7px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  color: var(--text);
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tag-pill {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--accent);
+}
+
+#tf-commands {
+  margin-bottom: 10px;
+}
+
+#tf-output {
+  min-height: 260px;
+}
+
 .hidden { display: none !important; }
 
 .footer {

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; connect-src 'self';" />
-  <title>readme-visual-skill — Zero-Upload README Audit &amp; SVG Studio</title>
+  <title>readme-visual-skill — Zero-Upload README Audit, Transform &amp; SVG Studio</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -19,6 +19,7 @@
         <button id="tab-flow" class="tab" type="button" data-tab="flow">System Flow</button>
         <button id="tab-bench" class="tab" type="button" data-tab="bench">Benchmark Card</button>
         <button id="tab-audit" class="tab" type="button" data-tab="audit">README Audit</button>
+        <button id="tab-transform" class="tab" type="button" data-tab="transform">Transform</button>
       </div>
       <select id="select-theme" class="select" aria-label="SVG Theme">
         <option value="swiss">Theme: Swiss</option>
@@ -36,10 +37,12 @@
     <section class="presets">
       <span class="label">Presets:</span>
       <button class="chip" type="button" data-preset="hero-studio">Hero: CLI Flagship</button>
+      <button class="chip" type="button" data-preset="flow-stack">Flow: Stack Icons</button>
       <button class="chip" type="button" data-preset="flow-agent">Flow: Agent Pipeline</button>
       <button class="chip" type="button" data-preset="bench-rust">Bench: Rust vs Python</button>
       <button class="chip" type="button" data-preset="audit-slop">Audit: AI-Slop README</button>
       <button class="chip" type="button" data-preset="audit-gold">Audit: 100/100 Gold</button>
+      <button class="chip" type="button" data-preset="transform-rust">Transform: 6-Archetype</button>
     </section>
 
     <section class="panel" id="panel-hero">
@@ -54,35 +57,34 @@
         </label>
         <label class="field">
           <span>Eyebrow</span>
-          <input id="hero-eyebrow" type="text" value="ZERO-DEPENDENCY VISUAL KIT" />
+          <input id="hero-eyebrow" type="text" value="ZERO-DEPENDENCY VISUAL KIT v0.2" />
         </label>
         <label class="field full">
           <span>Subtitle</span>
-          <input id="hero-subtitle" type="text" value="Audit READMEs (0-100) and generate adaptive dark/light SVGs in ~3 ms offline." />
+          <input id="hero-subtitle" type="text" value="Transform &amp; audit READMEs (0-100) and render stack-icon dark/light SVGs in ~2 ms." />
         </label>
         <label class="field full">
           <span>Metrics (comma-separated pills)</span>
-          <input id="hero-metrics" type="text" value="603 KB Rust binary, 4 themes x dark/light, 10-check auditor, MCP + WASM" />
+          <input id="hero-metrics" type="text" value="692 KB Rust binary, 6 README archetypes, Stack-icon flows, MCP + WASM" />
         </label>
       </div>
     </section>
 
     <section class="panel hidden" id="panel-flow">
       <div class="panel-head">
-        <h2>System Flow Spec</h2>
-        <span class="hint">Supports A -&gt; B -&gt; C, fan-out A -&gt; B, C, and labeled edges A -[parse]-&gt; B</span>
+        <h2>System Flow Spec (with Tech-Stack Icon Pills)</h2>
+        <span class="hint">Supports A -&gt; B, fan-out A -&gt; B, C, labeled edges A -[RPC]-&gt; B, and [tag] pills (rust, go, python, ts, postgres, redis, claude, mcp, wasm...)</span>
       </div>
       <div class="form-grid">
         <label class="field full">
           <span>Diagram Title</span>
-          <input id="flow-title" type="text" value="readme-visual-skill — Architecture" />
+          <input id="flow-title" type="text" value="Gateway &amp; Agent Stack — Architecture" />
         </label>
         <label class="field full">
           <span>Pipeline Spec</span>
-          <textarea id="flow-spec" spellcheck="false">README.md -[audit]-> Rust Core
-Manifests -[inspect]-> Rust Core
-Rust Core -[render]-> Hero SVG, Flow SVG, Bench Card
-Rust Core -[serve]-> CLI Binary, MCP Stdio, WASM Studio</textarea>
+          <textarea id="flow-spec" spellcheck="false">Gateway [go] -[RPC]-> Engine [rust]
+Engine [rust] -[cache]-> Cache [redis], DB [postgres]
+Engine [rust] -[MCP]-> Claude [claude], Codex [codex]</textarea>
         </label>
       </div>
     </section>
@@ -103,10 +105,10 @@ Rust Core -[serve]-> CLI Binary, MCP Stdio, WASM Studio</textarea>
         </label>
         <label class="field full">
           <span>Rows (name:value:unit)</span>
-          <textarea id="bench-rows" spellcheck="false">readme-visual-skill hero:2.65:ms
-readme-visual-skill audit:3.12:ms
-Python3 SVG baseline:36.22:ms
-Python3 audit baseline:39.24:ms</textarea>
+          <textarea id="bench-rows" spellcheck="false">readme-visual-skill hero:1.75:ms
+readme-visual-skill audit:2.12:ms
+Python3 SVG baseline:18.92:ms
+Python3 audit baseline:22.90:ms</textarea>
         </label>
         <label class="field full">
           <span>Methodology Footer</span>
@@ -117,10 +119,43 @@ Python3 audit baseline:39.24:ms</textarea>
 
     <section class="panel hidden" id="panel-audit">
       <div class="panel-head">
-        <h2>README.md Auditor (10 Checks · 0–100 Score)</h2>
-        <span class="hint">Detects ASCII box-drawing art, emoji bloat, missing &lt;picture&gt;, missing Limitations</span>
+        <h2>README.md Auditor (10 Checks · Agent &amp; License Readiness)</h2>
+        <span class="hint">Detects ASCII box-drawing art, emoji bloat, missing &lt;picture&gt;, missing Limitations, AGENTS.md / CLAUDE.md / LICENSE</span>
       </div>
       <textarea id="audit-input" class="tall" spellcheck="false"></textarea>
+    </section>
+
+    <section class="panel hidden" id="panel-transform">
+      <div class="panel-head">
+        <h2>Project-Native README Transformation (6 Archetypes)</h2>
+        <span class="hint">Auto-classifies cli · agent-skill · mcp-server · library-sdk · web-app · research from repo manifests</span>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span>Project Name (fallback)</span>
+          <input id="tf-name" type="text" value="edge-gateway" />
+        </label>
+        <label class="field">
+          <span>Archetype</span>
+          <select id="tf-archetype" class="select full-select" aria-label="Transform Archetype">
+            <option value="auto">Auto-Detect from Files</option>
+            <option value="cli">cli — CLI Tool</option>
+            <option value="agent-skill">agent-skill — Agent Skill</option>
+            <option value="mcp-server">mcp-server — MCP Server</option>
+            <option value="library-sdk">library-sdk — Library / SDK</option>
+            <option value="web-app">web-app — Web App / WASM</option>
+            <option value="research">research — Research / Benchmark</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Manifests JSON ([{&quot;path&quot;,&quot;content&quot;}])</span>
+          <textarea id="tf-files" spellcheck="false"></textarea>
+        </label>
+        <label class="field">
+          <span>Existing README.md (optional)</span>
+          <textarea id="tf-readme" spellcheck="false"></textarea>
+        </label>
+      </div>
     </section>
 
     <section class="panel" id="preview-panel">
@@ -129,18 +164,26 @@ Python3 audit baseline:39.24:ms</textarea>
         <div class="head-actions">
           <button id="btn-copy-picture" class="btn secondary small" type="button">Copy &lt;picture&gt; Markdown</button>
           <button id="btn-download-svg" class="btn primary small" type="button">Download .svg</button>
+          <button id="btn-copy-transform" class="btn primary small hidden" type="button">Copy Blueprint Markdown</button>
         </div>
       </div>
       <div id="svg-preview" class="svg-preview"></div>
       <div id="audit-results" class="hidden">
         <div id="audit-summary" class="summary-bar"></div>
+        <div id="audit-readiness" class="readiness-banner"></div>
         <div id="audit-findings" class="list"></div>
+      </div>
+      <div id="transform-results" class="hidden">
+        <div id="tf-summary" class="summary-bar"></div>
+        <div id="tf-tags" class="tag-row"></div>
+        <div id="tf-commands" class="card-fix"></div>
+        <textarea id="tf-output" class="tall" readonly spellcheck="false"></textarea>
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    <span>readme-visual-skill runs pure Rust std compiled to WebAssembly. Zero uploads, zero telemetry, zero external requests.</span>
+    <span>readme-visual-skill v0.2.0 runs pure Rust std compiled to WebAssembly. Zero uploads, zero telemetry, zero external requests.</span>
     <span><a href="https://github.com/sagox/readme-visual-skill#limitations--non-goals" target="_blank" rel="noopener noreferrer">Limitations &amp; Non-Goals</a></span>
   </footer>
 
