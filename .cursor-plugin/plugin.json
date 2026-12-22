@@ -1,6 +1,6 @@
 {
   "name": "readme-visual-skill",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-dependency README visual auditor (0-100) and deterministic dark/light SVG generator for hero banners, architecture flows, benchmark cards, and adaptive <picture> kits.",
   "author": "sagox",
   "repository": "https://github.com/sagox/readme-visual-skill",

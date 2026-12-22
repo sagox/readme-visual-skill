@@ -3,17 +3,19 @@ pub mod json;
 pub mod model;
 pub mod scaffold;
 pub mod svg;
+pub mod transform;
 
-pub use audit::audit_readme;
+pub use audit::{audit_readme, audit_readme_with_files};
 pub use model::{
-    AuditFinding, AuditReport, BenchOptions, BenchRow, ColorMode, FlowOptions, HeroOptions,
-    ProjectMetadata, ScaffoldBundle, Theme,
+    AgentLicenseReadiness, Archetype, AuditFinding, AuditReport, BenchOptions, BenchRow, ColorMode,
+    FlowOptions, HeroOptions, ProjectMetadata, ScaffoldBundle, Theme, TransformResult,
 };
 pub use scaffold::{inspect_project_files, scaffold_project};
 pub use svg::{
     escape_xml, parse_bench_rows, render_bench_card_svg, render_flow_svg, render_hero_svg,
     render_picture_snippet,
 };
+pub use transform::{classify_archetype, extract_stack_tags, transform_project};
 
 #[cfg(test)]
 mod tests {
@@ -375,5 +377,203 @@ See [Agent Skill](SKILL.md) and [LICENSE](LICENSE).
             "long title should be clipped before colliding with metric pill"
         );
         assert!(svg.contains("...</text>"));
+    }
+
+    #[test]
+    fn flow_svg_renders_explicit_and_auto_stack_badges_without_clipping() {
+        let spec = "Gateway [go] -[RPC]-> Engine [rust] -> Cache [redis], DB [postgres]\nMCP Proxy -> Claude Code, Codex CLI, Cursor, WASM Studio";
+        let svg = render_flow_svg(
+            spec,
+            &FlowOptions {
+                title: "Stack & Agent Flow".to_string(),
+                theme: Theme::Obsidian,
+                mode: ColorMode::Dark,
+            },
+        )
+        .unwrap();
+        assert!(svg.starts_with("<svg "));
+        assert!(svg.ends_with("</svg>\n"));
+        for code in ["GO", "RS", "RD", "PG", "MC", "CL", "CX", "CR", "WA"] {
+            assert!(
+                svg.contains(&format!(">{code}</text>")),
+                "missing stack badge code {code}"
+            );
+        }
+        // Labels should be stripped of explicit [tag] and never clipped with '...'
+        assert!(svg.contains(">Gateway</text>"));
+        assert!(svg.contains(">Engine</text>"));
+        assert!(svg.contains(">Cache</text>"));
+        assert!(svg.contains(">DB</text>"));
+        assert!(!svg.contains("[go]"));
+        assert!(!svg.contains("...</text>"));
+    }
+
+    #[test]
+    fn flow_svg_escapes_custom_stack_tag_and_matches_all_20_keywords() {
+        let spec = "A [rust] -> B [python] -> C [typescript] -> D [js] -> E [react]\nF [nextjs] -> G [docker] -> H [sqlite] -> I [duckdb] -> J [github]\nK [linux] -> L [A&B]";
+        let svg = render_flow_svg(spec, &FlowOptions::default()).unwrap();
+        for code in [
+            "RS", "PY", "TS", "JS", "RE", "NX", "DK", "SQ", "DD", "GH", "LX", "AB",
+        ] {
+            assert!(svg.contains(&format!(">{code}</text>")), "missing {code}");
+        }
+        assert!(!svg.contains("&B"));
+    }
+
+    #[test]
+    fn audit_detects_agent_and_license_readiness_variants() {
+        let files_mitnc = vec![
+            ("AGENTS.md".to_string(), "# Agents".to_string()),
+            ("CLAUDE.md".to_string(), "# Claude".to_string()),
+            (".claude-plugin/plugin.json".to_string(), "{}".to_string()),
+            (".mcp.json".to_string(), "{}".to_string()),
+            (
+                "skills/my-skill/SKILL.md".to_string(),
+                "---\nname: my-skill\n---".to_string(),
+            ),
+            (
+                "LICENSE".to_string(),
+                "SPDX-License-Identifier: LicenseRef-MITNC-1.0\nMIT Non-Commercial License"
+                    .to_string(),
+            ),
+        ];
+        let rep = audit_readme_with_files(sample_gold_readme(), &files_mitnc);
+        assert!(rep.agent_license_readiness.has_agents_md);
+        assert!(rep.agent_license_readiness.has_claude_md);
+        assert!(rep.agent_license_readiness.has_claude_plugin);
+        assert!(rep.agent_license_readiness.has_mcp_json);
+        assert_eq!(
+            rep.agent_license_readiness.skill_files,
+            vec!["skills/my-skill/SKILL.md"]
+        );
+        assert_eq!(
+            rep.agent_license_readiness.license_type,
+            "LicenseRef-MITNC-1.0"
+        );
+
+        let files_apache = vec![(
+            "LICENSE".to_string(),
+            "Apache License\nVersion 2.0, January 2004".to_string(),
+        )];
+        let rep_ap = audit_readme_with_files("# demo\n", &files_apache);
+        assert_eq!(rep_ap.agent_license_readiness.license_type, "Apache-2.0");
+
+        let rep_missing = audit_readme_with_files("# demo\n", &[]);
+        assert_eq!(rep_missing.agent_license_readiness.license_type, "missing");
+        assert!(!rep_missing.agent_license_readiness.has_agents_md);
+
+        // JSON includes agent_license_readiness
+        let parsed = json::parse_json(&rep.to_json()).unwrap();
+        let readiness = parsed.get("agent_license_readiness").unwrap();
+        assert_eq!(readiness.get_bool("has_agents_md"), Some(true));
+        assert_eq!(
+            readiness.get_str("license_type"),
+            Some("LicenseRef-MITNC-1.0")
+        );
+    }
+
+    #[test]
+    fn transform_project_classifies_all_six_archetypes_and_boosts_score() {
+        // 1. CLI
+        let cli_files = vec![
+            (
+                "Cargo.toml".to_string(),
+                "[package]\nname = \"fast-cli\"\nversion = \"0.2.0\"\ndescription = \"Fast Rust CLI\"\n[[bin]]\nname = \"fast-cli\"\n".to_string(),
+            ),
+            ("src/main.rs".to_string(), "fn main() {}".to_string()),
+            ("LICENSE".to_string(), "MIT License".to_string()),
+            ("README.zh-CN.md".to_string(), "# cn".to_string()),
+            ("README.ja.md".to_string(), "# ja".to_string()),
+        ];
+        let res_cli = transform_project(
+            &cli_files,
+            "fast-cli",
+            Some("# fast-cli\n\nJust a tool.\n"),
+            None,
+            Theme::Swiss,
+            "docs",
+        );
+        assert_eq!(res_cli.archetype, Archetype::Cli);
+        assert!(res_cli.audit_before.as_ref().unwrap().score < 40);
+        assert_eq!(
+            res_cli.audit_after.score, 100,
+            "findings: {:?}",
+            res_cli.audit_after.findings
+        );
+        assert!(res_cli.scaffold.architecture_svg.contains(">RS</text>"));
+
+        // 2. Agent Skill
+        let skill_files = vec![
+            ("SKILL.md".to_string(), "---\nname: helper\n---".to_string()),
+            (".claude-plugin/plugin.json".to_string(), "{}".to_string()),
+            (
+                "Cargo.toml".to_string(),
+                "[package]\nname = \"helper-skill\"\nversion = \"0.1.0\"\n".to_string(),
+            ),
+        ];
+        let res_skill = transform_project(
+            &skill_files,
+            "helper-skill",
+            None,
+            None,
+            Theme::Obsidian,
+            "docs",
+        );
+        assert_eq!(res_skill.archetype, Archetype::AgentSkill);
+
+        // 3. MCP Server
+        let mcp_files = vec![
+            (".mcp.json".to_string(), "{}".to_string()),
+            (
+                "go.mod".to_string(),
+                "module github.com/sagox/pg-mcp\n".to_string(),
+            ),
+        ];
+        let res_mcp = transform_project(&mcp_files, "pg-mcp", None, None, Theme::Obsidian, "docs");
+        assert_eq!(res_mcp.archetype, Archetype::McpServer);
+        assert!(res_mcp.recommended_flow_spec.contains("[mcp]"));
+
+        // 4. Library / SDK
+        let lib_files = vec![
+            (
+                "Cargo.toml".to_string(),
+                "[package]\nname = \"core-sdk\"\nversion = \"0.3.0\"\n[lib]\n".to_string(),
+            ),
+            ("src/lib.rs".to_string(), "pub fn run() {}".to_string()),
+        ];
+        let res_lib =
+            transform_project(&lib_files, "core-sdk", None, None, Theme::Editorial, "docs");
+        assert_eq!(res_lib.archetype, Archetype::LibrarySdk);
+
+        // 5. Web App
+        let web_files = vec![
+            (
+                "package.json".to_string(),
+                r#"{"name":"ui-studio","version":"1.0.0","dependencies":{"react":"19.0.0"}}"#
+                    .to_string(),
+            ),
+            ("web/index.html".to_string(), "<html></html>".to_string()),
+        ];
+        let res_web = transform_project(&web_files, "ui-studio", None, None, Theme::Swiss, "docs");
+        assert_eq!(res_web.archetype, Archetype::WebApp);
+        assert!(res_web.stack_tags.contains(&"react".to_string()));
+
+        // 6. Research
+        let res_files = vec![
+            ("pyproject.toml".to_string(), "[project]\nname = \"eval-bench\"\nversion = \"0.1.0\"\ndependencies = [\"torch\"]\n".to_string()),
+            ("eval/run.py".to_string(), "print('ok')".to_string()),
+        ];
+        let res_research = transform_project(
+            &res_files,
+            "eval-bench",
+            None,
+            None,
+            Theme::Terminal,
+            "docs",
+        );
+        assert_eq!(res_research.archetype, Archetype::Research);
+
+        let parsed = json::parse_json(&res_cli.to_json()).unwrap();
+        assert_eq!(parsed.get_str("archetype"), Some("cli"));
     }
 }

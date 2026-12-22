@@ -1,6 +1,163 @@
 use std::collections::BTreeSet;
 
-use crate::model::{AuditFinding, AuditReport};
+use crate::model::{AgentLicenseReadiness, AuditFinding, AuditReport};
+
+fn detect_license_type_from_text(text: &str) -> Option<String> {
+    let lower = text.to_ascii_lowercase();
+    let trimmed = lower.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if lower.contains("licenseref-mitnc-1.0") {
+        return Some("LicenseRef-MITNC-1.0".to_string());
+    }
+    if lower.contains("mitnc-1.0")
+        || lower.contains("mit non-commercial")
+        || lower.contains("mit noncommercial")
+    {
+        return Some("MITNC-1.0".to_string());
+    }
+    if (lower.contains("apache license") && lower.contains("2.0")) || trimmed == "apache-2.0" {
+        return Some("Apache-2.0".to_string());
+    }
+    if lower.contains("gnu general public license") && lower.contains("version 3") {
+        return Some("GPL-3.0".to_string());
+    }
+    if lower.contains("gnu general public license") && lower.contains("version 2") {
+        return Some("GPL-2.0".to_string());
+    }
+    if lower.contains("redistribution and use in source and binary forms") {
+        if lower.contains("neither the name of") {
+            return Some("BSD-3-Clause".to_string());
+        }
+        return Some("BSD-2-Clause".to_string());
+    }
+    if lower.contains("mit license")
+        || lower.contains("permission is hereby granted, free of charge")
+        || trimmed == "mit"
+    {
+        return Some("MIT".to_string());
+    }
+    if lower.contains("isc license") {
+        return Some("ISC".to_string());
+    }
+    if lower.contains("unlicense") {
+        return Some("Unlicense".to_string());
+    }
+    Some("Custom".to_string())
+}
+
+fn detect_license_from_readme_hint(readme_text: &str) -> Option<String> {
+    let lower = readme_text.to_ascii_lowercase();
+    if lower.contains("licenseref-mitnc-1.0") {
+        Some("LicenseRef-MITNC-1.0".to_string())
+    } else if lower.contains("mitnc-1.0") || lower.contains("mit non-commercial") {
+        Some("MITNC-1.0".to_string())
+    } else if lower.contains("apache-2.0") || lower.contains("apache 2.0") {
+        Some("Apache-2.0".to_string())
+    } else if lower.contains("gpl-3.0") || lower.contains("gplv3") {
+        Some("GPL-3.0".to_string())
+    } else if lower.contains("bsd-3-clause") {
+        Some("BSD-3-Clause".to_string())
+    } else if lower.contains("license: mit")
+        || lower.contains("license-mit")
+        || lower.contains("mit license")
+        || lower.contains("mit —")
+        || lower.contains("mit -")
+    {
+        Some("MIT".to_string())
+    } else {
+        None
+    }
+}
+
+pub fn compute_agent_license_readiness(
+    readme_text: &str,
+    files_with_content: &[(String, String)],
+) -> AgentLicenseReadiness {
+    let mut has_agents_md = false;
+    let mut has_claude_md = false;
+    let mut has_claude_plugin = false;
+    let mut has_codex_plugin = false;
+    let mut has_cursor_plugin = false;
+    let mut has_mcp_json = false;
+    let mut skill_files: Vec<String> = Vec::new();
+    let mut has_license_file = false;
+    let mut detected_license: Option<String> = None;
+
+    for (raw_path, content) in files_with_content {
+        let norm = normalize_rel_path(raw_path);
+        let lower = norm.to_ascii_lowercase();
+        if lower == "agents.md" {
+            has_agents_md = true;
+        }
+        if lower == "claude.md" || lower == ".claude/claude.md" {
+            has_claude_md = true;
+        }
+        if lower == ".claude-plugin/plugin.json" {
+            has_claude_plugin = true;
+        }
+        if lower == ".codex-plugin/plugin.json" {
+            has_codex_plugin = true;
+        }
+        if lower == ".cursor-plugin/plugin.json" {
+            has_cursor_plugin = true;
+        }
+        if lower == ".mcp.json" || lower == "mcp_config.json" {
+            has_mcp_json = true;
+        }
+        if lower == "skill.md" || lower.ends_with("/skill.md") {
+            skill_files.push(norm.clone());
+        }
+        if lower == "license" || lower == "license.md" || lower == "license.txt" {
+            has_license_file = true;
+            if let Some(kind) = detect_license_type_from_text(content) {
+                detected_license = Some(kind);
+            }
+        }
+    }
+
+    skill_files.sort();
+    skill_files.dedup();
+
+    let license_type = if let Some(kind) = detected_license {
+        if kind == "Custom" {
+            detect_license_from_readme_hint(readme_text).unwrap_or(kind)
+        } else {
+            kind
+        }
+    } else if has_license_file {
+        detect_license_from_readme_hint(readme_text).unwrap_or_else(|| "present".to_string())
+    } else {
+        "missing".to_string()
+    };
+
+    let readiness_summary = format!(
+        "AGENTS.md: {} | CLAUDE.md: {} | .claude-plugin: {} | .mcp.json: {} | Skills: {} | LICENSE: {}",
+        if has_agents_md { "present" } else { "missing" },
+        if has_claude_md { "present" } else { "missing" },
+        if has_claude_plugin { "present" } else { "missing" },
+        if has_mcp_json { "present" } else { "missing" },
+        if skill_files.is_empty() {
+            "0".to_string()
+        } else {
+            format!("{} ({})", skill_files.len(), skill_files.join(", "))
+        },
+        license_type
+    );
+
+    AgentLicenseReadiness {
+        has_agents_md,
+        has_claude_md,
+        has_claude_plugin,
+        has_codex_plugin,
+        has_cursor_plugin,
+        has_mcp_json,
+        skill_files,
+        license_type,
+        readiness_summary,
+    }
+}
 
 fn is_emoji(c: char) -> bool {
     let cp = c as u32;
@@ -134,6 +291,18 @@ fn extract_markdown_targets(line: &str) -> Vec<String> {
 }
 
 pub fn audit_readme(readme_text: &str, repo_files: &[String]) -> AuditReport {
+    let files: Vec<(String, String)> = repo_files
+        .iter()
+        .map(|f| (f.clone(), String::new()))
+        .collect();
+    audit_readme_with_files(readme_text, &files)
+}
+
+pub fn audit_readme_with_files(
+    readme_text: &str,
+    files_with_content: &[(String, String)],
+) -> AuditReport {
+    let repo_files: Vec<String> = files_with_content.iter().map(|(p, _)| p.clone()).collect();
     let lines: Vec<&str> = readme_text.lines().collect();
     let line_count = lines.len();
 
@@ -662,6 +831,8 @@ pub fn audit_readme(readme_text: &str, repo_files: &[String]) -> AuditReport {
         "Score {score}/{max_score} (Grade {grade}) — {passed_count}/10 checks passed across {line_count} lines."
     );
 
+    let agent_license_readiness = compute_agent_license_readiness(readme_text, files_with_content);
+
     AuditReport {
         score,
         max_score,
@@ -671,6 +842,7 @@ pub fn audit_readme(readme_text: &str, repo_files: &[String]) -> AuditReport {
         ascii_art_lines,
         broken_links,
         findings,
+        agent_license_readiness,
         summary,
     }
 }

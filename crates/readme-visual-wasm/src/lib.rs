@@ -2,9 +2,9 @@ use std::cell::RefCell;
 
 use readme_visual_core::json::parse_json;
 use readme_visual_core::{
-    audit_readme, parse_bench_rows, render_bench_card_svg as core_render_bench,
-    render_flow_svg as core_render_flow, render_hero_svg as core_render_hero, BenchOptions,
-    ColorMode, FlowOptions, HeroOptions, Theme,
+    audit_readme_with_files, parse_bench_rows, render_bench_card_svg as core_render_bench,
+    render_flow_svg as core_render_flow, render_hero_svg as core_render_hero, transform_project,
+    Archetype, BenchOptions, ColorMode, FlowOptions, HeroOptions, Theme,
 };
 
 thread_local! {
@@ -44,7 +44,7 @@ pub extern "C" fn result_len() -> usize {
     RESULT_BUF.with(|buf| buf.borrow().len())
 }
 
-/// Accepts either raw README markdown OR a JSON object `{"readme":"...","repo_files":[...]}`.
+/// Accepts either raw README markdown OR a JSON object `{"readme":"...","repo_files":[...],"files":[{"path":"...","content":"..."}]}`.
 /// Returns 0 on success (AuditReport JSON in result buffer), 1 on error.
 /// # Safety
 /// `ptr` must point to `len` valid UTF-8 bytes.
@@ -56,18 +56,33 @@ pub unsafe extern "C" fn audit_readme_json(ptr: *const u8, len: usize) -> u32 {
         return 1;
     };
 
-    let (readme_text, repo_files) = if input.trim_start().starts_with('{') {
+    let (readme_text, files_with_content) = if input.trim_start().starts_with('{') {
         if let Ok(json) = parse_json(input) {
             if let Some(r) = json.get_str("readme") {
-                let files: Vec<String> = json
-                    .get("repo_files")
+                let mut files: Vec<(String, String)> = json
+                    .get("files")
                     .and_then(|v| v.as_array())
                     .map(|arr| {
                         arr.iter()
-                            .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                            .filter_map(|item| {
+                                let p = item.get_str("path")?.to_string();
+                                let c = item.get_str("content").unwrap_or("").to_string();
+                                Some((p, c))
+                            })
                             .collect()
                     })
                     .unwrap_or_default();
+                if files.is_empty() {
+                    files = json
+                        .get("repo_files")
+                        .and_then(|v| v.as_array())
+                        .map(|arr| {
+                            arr.iter()
+                                .filter_map(|x| x.as_str().map(|s| (s.to_string(), String::new())))
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                }
                 (r.to_string(), files)
             } else {
                 (input.to_string(), Vec::new())
@@ -79,7 +94,7 @@ pub unsafe extern "C" fn audit_readme_json(ptr: *const u8, len: usize) -> u32 {
         (input.to_string(), Vec::new())
     };
 
-    let rep = audit_readme(&readme_text, &repo_files);
+    let rep = audit_readme_with_files(&readme_text, &files_with_content);
     set_result(rep.to_json().into_bytes());
     0
 }
@@ -264,6 +279,65 @@ pub unsafe extern "C" fn render_bench_card_svg(ptr: *const u8, len: usize) -> u3
     }
 }
 
+/// Expects JSON `{"project_name":"...","files":[{"path":"...","content":"..."}],"readme":"...","archetype":"auto","theme":"swiss","out_dir":"docs"}`.
+/// # Safety
+/// `ptr` must point to `len` valid UTF-8 bytes.
+#[no_mangle]
+pub unsafe extern "C" fn transform_project_json(ptr: *const u8, len: usize) -> u32 {
+    let slice = std::slice::from_raw_parts(ptr, len);
+    let Ok(input) = std::str::from_utf8(slice) else {
+        set_result(b"invalid UTF-8 input".to_vec());
+        return 1;
+    };
+    let json = match parse_json(input) {
+        Ok(v) => v,
+        Err(e) => {
+            set_result(e.to_string().into_bytes());
+            return 1;
+        }
+    };
+
+    let project_name = json.get_str("project_name").unwrap_or("my-project");
+    let theme = match Theme::parse(json.get_str("theme").unwrap_or("swiss")) {
+        Ok(t) => t,
+        Err(e) => {
+            set_result(e.into_bytes());
+            return 1;
+        }
+    };
+    let archetype = match json.get_str("archetype") {
+        Some(s) if !s.trim().is_empty() && !s.eq_ignore_ascii_case("auto") => {
+            match Archetype::parse(s) {
+                Ok(a) => Some(a),
+                Err(e) => {
+                    set_result(e.into_bytes());
+                    return 1;
+                }
+            }
+        }
+        _ => None,
+    };
+    let out_dir = json.get_str("out_dir").unwrap_or("docs");
+    let readme = json.get_str("readme");
+    let files: Vec<(String, String)> = json
+        .get("files")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let p = item.get_str("path")?.to_string();
+                    let c = item.get_str("content").unwrap_or("").to_string();
+                    Some((p, c))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let res = transform_project(&files, project_name, readme, archetype, theme, out_dir);
+    set_result(res.to_json().into_bytes());
+    0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -284,6 +358,7 @@ mod tests {
         let (rc_audit, audit_json) = call_fn(audit_readme_json, "# Demo\n\nSimple text.\n");
         assert_eq!(rc_audit, 0);
         assert!(audit_json.contains("\"score\":"));
+        assert!(audit_json.contains("\"agent_license_readiness\":"));
 
         let (rc_hero, hero_svg) = call_fn(
             render_hero_svg,
@@ -294,10 +369,12 @@ mod tests {
 
         let (rc_flow, flow_svg) = call_fn(
             render_flow_svg,
-            r#"{"spec":"Input -> Core -> Output","title":"Flow","theme":"swiss","mode":"light"}"#,
+            r#"{"spec":"Gateway [go] -> Engine [rust] -> DB [postgres]","title":"Flow","theme":"swiss","mode":"light"}"#,
         );
         assert_eq!(rc_flow, 0);
-        assert!(flow_svg.contains("Input"));
+        assert!(flow_svg.contains("Gateway"));
+        assert!(flow_svg.contains(">RS</text>"));
+        assert!(flow_svg.contains(">PG</text>"));
 
         let (rc_bench, bench_svg) = call_fn(
             render_bench_card_svg,
@@ -305,5 +382,13 @@ mod tests {
         );
         assert_eq!(rc_bench, 0);
         assert!(bench_svg.contains("20.0x faster"));
+
+        let (rc_tf, tf_json) = call_fn(
+            transform_project_json,
+            r##"{"project_name":"demo-cli","files":[{"path":"Cargo.toml","content":"[package]\nname=\"demo-cli\"\nversion=\"0.2.0\"\n[[bin]]\nname=\"demo-cli\"\n"},{"path":"LICENSE","content":"MIT License"}],"readme":"# demo-cli\n","theme":"swiss"}"##,
+        );
+        assert_eq!(rc_tf, 0);
+        assert!(tf_json.contains("\"archetype\":\"cli\""));
+        assert!(tf_json.contains("\"transformed_readme\":"));
     }
 }

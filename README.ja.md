@@ -1,19 +1,18 @@
 [English](README.md) | [简体中文](README.zh-CN.md) | 日本語 · [![skills.sh](https://img.shields.io/badge/skills.sh-readme--visual--skill-blue)](https://skills.sh/sagox/readme-visual-skill/readme-visual-skill) [![CI](https://github.com/sagox/readme-visual-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sagox/readme-visual-skill/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-sagox-readme-visual-skill-5dbdd87f/badge.svg)](https://www.tensorblock.co/mcp/servers/github-sagox-readme-visual-skill-5dbdd87f)
 
-
 # readme-visual-skill
 
-**エージェントが作る崩れた README やリンク切れを撲滅：10項目の品質監査（0–100点）＆ダーク/ライト自動切替 SVG 生成をローカル ~3 ms で実行。**
+**崩れた README やリンク切れを根絶：6つのプロジェクト類型への自動変換（`transform`）、10項目の品質監査＋`AGENTS.md`/`CLAUDE.md`/`MITNC-1.0` 診断、技術スタックアイコン付きダーク/ライト SVG 生成をローカル ~2 ms で実行。**
 
-![readme-visual-skill 適用前後の比較](docs/screenshots/before-after.png)
+![readme-visual-skill による 20/100 から 100/100 への変換デモ](docs/screenshots/hero.gif)
 
 ```bash
 # Agent Skill（Claude Code / Codex / Cursor / OpenCode / Antigravity 対応）
 npx skills add sagox/readme-visual-skill
 ```
 
-[Rust-WASM スタジオ](https://sagox.github.io/readme-visual-skill/) · [Agent Skill](skills/readme-visual-skill/SKILL.md) · [ベンチマーク](bench/run_bench.sh)
+[Rust-WASM スタジオ](https://sagox.github.io/readme-visual-skill/) · [Agent Skill](skills/readme-visual-skill/SKILL.md) · [ベンチマーク](bench/run_bench.sh) · [変更履歴](CHANGELOG.md)
 
 ### ブラウザ完結 Rust-WASM スタジオ（アップロード不要）
 
@@ -27,18 +26,18 @@ npx skills add sagox/readme-visual-skill
   <img alt="readme-visual-skill ダーク/ライト自動切替 Hero SVG" src="docs/hero-dark.svg" width="100%" />
 </picture>
 
-| アーキテクチャ図（`readme-visual-skill flow`） | ベンチマークカード（`readme-visual-skill bench-card`） |
+| スタックアイコン構成図（`readme-visual-skill flow`） | ベンチマークカード（`readme-visual-skill bench-card`） |
 |---|---|
 | ![アーキテクチャ図プレビュー](docs/flow-preview.svg) | ![ベンチマークカードプレビュー](docs/bench-preview.svg) |
 
 ### 実測ベンチマーク（`./bench/run_bench.sh`）
 
-| ワークロード | `readme-visual-skill`（602.7 KB） | スループット | Python3 標準ライブラリ | 外部クレート |
+| ワークロード | `readme-visual-skill`（691.9 KB） | スループット | Python3 標準ライブラリ | 外部クレート |
 |---|---:|---:|---:|---:|
-| `audit`（414行 README + ローカルリンク検証） | **3.12 ms** | **321 ops/s** | 39.24 ms（**12.60x** 高速） | **0 crates** |
-| `hero`（`1200x400` ダーク/ライト SVG ペア） | **2.65 ms** | **377 ops/s** | 36.22 ms（**13.66x** 高速） | **0 crates** |
-| `flow`（マルチレーン DAG フロー SVG） | **2.60 ms** | **384 ops/s** | 21.87 ms（**8.40x** 高速） | **0 crates** |
-| `bench-card`（ベンチマーク比較カード SVG） | **2.50 ms** | **400 ops/s** | — | **0 crates** |
+| `audit`（414行 README + リンク＆準備状況検証） | **2.12 ms** | **471 ops/s** | 22.90 ms（**10.80x** 高速） | **0 crates** |
+| `hero`（`1200x400` ダーク/ライト SVG ペア） | **1.75 ms** | **571 ops/s** | 18.92 ms（**10.81x** 高速） | **0 crates** |
+| `flow`（マルチレーン DAG + スタックアイコン） | **1.68 ms** | **597 ops/s** | 11.13 ms（**6.64x** 高速） | **0 crates** |
+| `bench-card`（ベンチマーク比較カード SVG） | **1.80 ms** | **555 ops/s** | — | **0 crates** |
 
 ### インストール & 基本コマンド
 
@@ -47,11 +46,16 @@ npx skills add sagox/readme-visual-skill
 brew install sagox/tap/readme-visual-skill
 curl -fsSL https://raw.githubusercontent.com/sagox/readme-visual-skill/main/install.sh | sh
 
-# README 監査（85点未満で終了コード 2）
+# 6類型（cli / agent-skill / mcp-server / library-sdk / web-app / research）へ自動変換
+readme-visual-skill transform . --theme swiss --out docs --write
+
+# README 監査 + AGENTS.md / CLAUDE.md / LICENSE 診断（85点未満で終了コード 2）
 readme-visual-skill audit . --format text --strict --min-score 85
 
-# プロジェクト自動検出と SVG 一括生成
-readme-visual-skill scaffold . --theme swiss --out docs --write
+# [tag] 記法と自動キーワード一致による技術スタックバッジ付きフロー図生成
+readme-visual-skill flow \
+  --spec "Gateway [go] -[RPC]-> Engine [rust] -> Cache [redis], DB [postgres]" \
+  --out docs/flow.svg
 ```
 
 ### 制限事項と非目標（Limitations & Non-Goals）
@@ -63,3 +67,7 @@ readme-visual-skill scaffold . --theme swiss --out docs --write
 ## ライセンス
 
 MIT — [LICENSE](LICENSE) を参照してください。
+
+---
+
+**関連ローカルファーストツール:** [devpad](https://github.com/sagox/devpad)（オフライン Rust 開発スクラッチパッド＆MCP/JWT インスペクタ） · [thinkxray](https://github.com/sagox/thinkxray)（ローカル Coding Agent セッション＆トークン消費解析） · [planpeek](https://github.com/sagox/planpeek)（オフライン Postgres `EXPLAIN` プラン比較＆MCP）
