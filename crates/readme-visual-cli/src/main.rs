@@ -6,8 +6,9 @@ use std::path::{Path, PathBuf};
 use std::process;
 
 use readme_visual_core::{
-    audit_readme_with_files, inspect_project_files, parse_bench_rows, render_bench_card_svg,
-    render_flow_svg, render_hero_svg, render_picture_snippet, scaffold_project, transform_project,
+    audit_readme_with_files, collect_repo_files_with_content, flow_from_path,
+    inspect_project_files, parse_bench_rows, render_bench_card_svg, render_flow_svg,
+    render_hero_svg, render_picture_snippet, scaffold_project_from_files, transform_project,
     Archetype, AuditReport, BenchOptions, ColorMode, FlowOptions, HeroOptions, Theme,
 };
 
@@ -41,7 +42,7 @@ fn print_help() {
          USAGE:\n  \
            readme-visual-skill audit [PATH|-] [--format text|json] [--min-score N] [--strict]\n  \
            readme-visual-skill hero --title STR [--subtitle STR] [--metrics A,B,C] [--theme swiss|obsidian|editorial|terminal] [--mode dark|light|both] [--out PATH] [--picture]\n  \
-           readme-visual-skill flow [--spec STR | --file PATH | -] [--title STR] [--theme ...] [--mode dark|light|both] [--out PATH]\n  \
+           readme-visual-skill flow [--spec STR | --from DIR | --file PATH | -] [--title STR] [--theme ...] [--mode dark|light|both] [--out PATH]\n  \
            readme-visual-skill bench-card --title STR --metric STR --rows \"name:val:unit,...\" [--theme ...] [--mode dark|light|both] [--out PATH] [--footer STR]\n  \
            readme-visual-skill scaffold [PATH] [--theme ...] [--out docs] [--write] [--format text|json]\n  \
            readme-visual-skill transform [PATH] [--archetype cli|agent-skill|mcp-server|library-sdk|web-app|research] [--theme ...] [--write] [--in-place] [--out docs] [--format text|json]\n  \
@@ -61,77 +62,6 @@ fn parse_format(s: &str) -> Result<OutputFormat, String> {
         "json" => Ok(OutputFormat::Json),
         other => Err(format!("unsupported format '{other}' (expected text|json)")),
     }
-}
-
-fn collect_repo_files(root: &Path) -> Vec<String> {
-    let mut out = Vec::new();
-    collect_recursive(root, root, &mut out, 0);
-    out.sort();
-    out
-}
-
-fn collect_recursive(base: &Path, dir: &Path, out: &mut Vec<String>, depth: usize) {
-    if depth > 6 {
-        return;
-    }
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let name = entry.file_name();
-        let name_str = name.to_string_lossy();
-        if name_str == ".git"
-            || name_str == "target"
-            || name_str == "node_modules"
-            || name_str == "_site"
-        {
-            continue;
-        }
-        if path.is_dir() {
-            collect_recursive(base, &path, out, depth + 1);
-        } else if path.is_file() {
-            if let Ok(rel) = path.strip_prefix(base) {
-                let s = rel.to_string_lossy().replace('\\', "/");
-                out.push(s);
-            }
-        }
-    }
-}
-
-fn collect_repo_files_with_content(root: &Path) -> Vec<(String, String)> {
-    let rel_files = collect_repo_files(root);
-    let mut out = Vec::with_capacity(rel_files.len());
-    for rel in rel_files {
-        let lower = rel.to_ascii_lowercase();
-        let is_manifest = matches!(
-            lower.as_str(),
-            "cargo.toml"
-                | "package.json"
-                | "go.mod"
-                | "pyproject.toml"
-                | "skill.md"
-                | "agents.md"
-                | "claude.md"
-                | ".claude/claude.md"
-                | "license"
-                | "license.md"
-                | "license.txt"
-                | ".mcp.json"
-                | "mcp_config.json"
-                | ".claude-plugin/plugin.json"
-                | ".codex-plugin/plugin.json"
-                | ".cursor-plugin/plugin.json"
-                | "dockerfile"
-        ) || lower.ends_with("/skill.md");
-        if is_manifest {
-            let content = fs::read_to_string(root.join(&rel)).unwrap_or_default();
-            out.push((rel, content));
-        } else {
-            out.push((rel, String::new()));
-        }
-    }
-    out
 }
 
 fn render_audit_text(rep: &AuditReport) -> String {
@@ -500,8 +430,10 @@ fn run_hero(args: &[String]) -> Result<i32, String> {
 
 fn run_flow(args: &[String]) -> Result<i32, String> {
     let mut spec: Option<String> = None;
+    let mut from_dir: Option<String> = None;
     let mut file: Option<String> = None;
     let mut title = "System Architecture".to_string();
+    let mut title_set = false;
     let mut theme = Theme::Swiss;
     let mut mode = ModeArg::Dark;
     let mut out: Option<String> = None;
@@ -513,6 +445,10 @@ fn run_flow(args: &[String]) -> Result<i32, String> {
                 i += 1;
                 spec = Some(args.get(i).ok_or("--spec requires a value")?.clone());
             }
+            "--from" => {
+                i += 1;
+                from_dir = Some(args.get(i).ok_or("--from requires a directory")?.clone());
+            }
             "--file" => {
                 i += 1;
                 file = Some(args.get(i).ok_or("--file requires a path")?.clone());
@@ -520,6 +456,7 @@ fn run_flow(args: &[String]) -> Result<i32, String> {
             "--title" => {
                 i += 1;
                 title = args.get(i).ok_or("--title requires a value")?.clone();
+                title_set = true;
             }
             "--theme" => {
                 i += 1;
@@ -552,6 +489,59 @@ fn run_flow(args: &[String]) -> Result<i32, String> {
         i += 1;
     }
 
+    if let Some(dir_str) = from_dir {
+        let root = Path::new(&dir_str);
+        if !root.exists() {
+            return Err(format!("path '{}' does not exist", root.display()));
+        }
+        if !title_set {
+            let fallback_name = root
+                .canonicalize()
+                .ok()
+                .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
+                .unwrap_or_else(|| "project".to_string());
+            let files = collect_repo_files_with_content(root);
+            let meta = inspect_project_files(&files, &fallback_name);
+            title = format!("{} — Architecture", meta.name);
+        }
+
+        let dark_svg = if matches!(mode, ModeArg::Dark | ModeArg::Both) {
+            Some(flow_from_path(
+                root,
+                &FlowOptions {
+                    title: title.clone(),
+                    theme,
+                    mode: ColorMode::Dark,
+                },
+            )?)
+        } else {
+            None
+        };
+        let light_svg = if matches!(mode, ModeArg::Light | ModeArg::Both) {
+            Some(flow_from_path(
+                root,
+                &FlowOptions {
+                    title: title.clone(),
+                    theme,
+                    mode: ColorMode::Light,
+                },
+            )?)
+        } else {
+            None
+        };
+
+        write_svg_output(
+            out.as_deref(),
+            "flow",
+            mode,
+            dark_svg.as_deref(),
+            light_svg.as_deref(),
+            &title,
+            false,
+        )?;
+        return Ok(0);
+    }
+
     let final_spec = match (spec, file) {
         (Some(s), _) => s,
         (None, Some(f)) if f != "-" => {
@@ -560,7 +550,7 @@ fn run_flow(args: &[String]) -> Result<i32, String> {
         _ => {
             if io::stdin().is_terminal() {
                 return Err(
-                    "provide --spec \"A -> B -> C\", --file PATH, or pipe spec via stdin"
+                    "provide --spec \"A -> B -> C\", --from DIR, --file PATH, or pipe spec via stdin"
                         .to_string(),
                 );
             }
@@ -755,9 +745,14 @@ fn run_scaffold(args: &[String]) -> Result<i32, String> {
         .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
         .unwrap_or_else(|| "project".to_string());
 
-    let meta = inspect_project_files(&files_with_content, &fallback_name);
     let readme_opt = fs::read_to_string(root.join("README.md")).ok();
-    let bundle = scaffold_project(&meta, readme_opt.as_deref(), theme, &out_dir);
+    let bundle = scaffold_project_from_files(
+        &files_with_content,
+        &fallback_name,
+        readme_opt.as_deref(),
+        theme,
+        &out_dir,
+    );
 
     if write {
         let dest = root.join(&out_dir);

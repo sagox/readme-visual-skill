@@ -462,17 +462,47 @@ fn lookup_builtin_badge(token: &str) -> Option<StackBadge> {
             ("JS", "#facc15", "#0f172a", StackGlyph::Square)
         }
         "react" | "jsx" | "tsx" => ("RE", "#06b6d4", "#0f172a", StackGlyph::Circle),
-        "nextjs" | "next.js" => ("NX", "#18181b", "#ffffff", StackGlyph::Triangle),
+        "nextjs" | "next.js" | "next" => ("NX", "#18181b", "#ffffff", StackGlyph::Triangle),
+        "svelte" | "sveltekit" => ("SV", "#ff3e00", "#ffffff", StackGlyph::Diamond),
+        "vue" | "vuejs" | "nuxt" => ("VU", "#42b883", "#0f172a", StackGlyph::Triangle),
+        "tailwind" | "tailwindcss" => ("TW", "#06b6d4", "#0f172a", StackGlyph::Bars),
+        "vite" | "vitejs" => ("VT", "#646cff", "#ffffff", StackGlyph::Triangle),
+        "bun" => ("BN", "#fbf0df", "#0f172a", StackGlyph::Circle),
+        "deno" => ("DN", "#111827", "#ffffff", StackGlyph::Circle),
         "docker" | "container" | "dockerfile" => ("DK", "#0284c7", "#ffffff", StackGlyph::Bars),
+        "kubernetes" | "k8s" => ("K8", "#326ce5", "#ffffff", StackGlyph::Hex),
+        "helm" => ("HM", "#0f1689", "#ffffff", StackGlyph::Hex),
+        "argo" | "argocd" => ("AR", "#ef7b4d", "#ffffff", StackGlyph::Triangle),
+        "terraform" | "tf" | "opentofu" => ("TF", "#7b42bc", "#ffffff", StackGlyph::Square),
+        "aws" => ("AW", "#ff9900", "#0f172a", StackGlyph::Bars),
+        "gcp" => ("GC", "#4285f4", "#ffffff", StackGlyph::Hex),
+        "vercel" => ("VC", "#18181b", "#ffffff", StackGlyph::Triangle),
+        "cloudflare" | "cf" | "workers" | "wrangler" => {
+            ("CF", "#f38020", "#ffffff", StackGlyph::Spark)
+        }
         "postgres" | "postgresql" | "psql" | "pg" => {
             ("PG", "#336791", "#ffffff", StackGlyph::Database)
         }
+        "neon" => ("NE", "#00e599", "#0f172a", StackGlyph::Database),
+        "supabase" | "supa" => ("SB", "#16a34a", "#ffffff", StackGlyph::Database),
         "sqlite" => ("SQ", "#0f766e", "#ffffff", StackGlyph::Database),
         "duckdb" => ("DD", "#f59e0b", "#0f172a", StackGlyph::Database),
         "redis" => ("RD", "#dc2626", "#ffffff", StackGlyph::Diamond),
+        "drizzle" => ("DZ", "#84cc16", "#0f172a", StackGlyph::Database),
+        "prisma" => ("PR", "#0c344b", "#ffffff", StackGlyph::Triangle),
+        "clerk" => ("CK", "#6c47ff", "#ffffff", StackGlyph::Circle),
+        "stripe" => ("ST", "#635bff", "#ffffff", StackGlyph::Bars),
+        "airflow" => ("AF", "#017cee", "#ffffff", StackGlyph::Spark),
+        "spark" | "pyspark" => ("SP", "#e25a1c", "#ffffff", StackGlyph::Spark),
+        "kafka" => ("KF", "#231f20", "#ffffff", StackGlyph::Link),
+        "graphql" | "gql" => ("GQ", "#e10098", "#ffffff", StackGlyph::Hex),
+        "grpc" => ("GR", "#244c5a", "#ffffff", StackGlyph::Link),
         "wasm" | "webassembly" => ("WA", "#7c3aed", "#ffffff", StackGlyph::Hex),
-        "claude" | "anthropic" | "claude-code" => ("CL", "#d97706", "#ffffff", StackGlyph::Spark),
-        "codex" | "openai" => ("CX", "#10b981", "#0f172a", StackGlyph::Spark),
+        "claude" | "claude-code" => ("CL", "#d97706", "#ffffff", StackGlyph::Spark),
+        "anthropic" => ("AN", "#d97706", "#ffffff", StackGlyph::Spark),
+        "codex" => ("CX", "#10b981", "#0f172a", StackGlyph::Spark),
+        "openai" => ("OA", "#10a37f", "#ffffff", StackGlyph::Spark),
+        "gemini" => ("GM", "#4285f4", "#ffffff", StackGlyph::Diamond),
         "cursor" => ("CR", "#4f46e5", "#ffffff", StackGlyph::Triangle),
         "mcp" | "model-context-protocol" => ("MC", "#8b5cf6", "#ffffff", StackGlyph::Link),
         "github" | "gh" | "actions" => ("GH", "#334155", "#ffffff", StackGlyph::Circle),
@@ -495,9 +525,6 @@ fn resolve_stack_badge(label: &str, explicit_tag: Option<&str>) -> Option<StackB
         if norm.is_empty() {
             return None;
         }
-        if norm == "next" {
-            return lookup_builtin_badge("nextjs");
-        }
         if let Some(badge) = lookup_builtin_badge(&norm) {
             return Some(badge);
         }
@@ -519,14 +546,19 @@ fn resolve_stack_badge(label: &str, explicit_tag: Option<&str>) -> Option<StackB
     }
 
     let lower = label.to_ascii_lowercase();
-    if lower.contains("next.js") {
-        return lookup_builtin_badge("nextjs");
-    }
-    if lower.contains("node.js") {
-        return lookup_builtin_badge("nodejs");
-    }
-    if lower.contains("claude code") {
-        return lookup_builtin_badge("claude");
+    for (phrase, key) in [
+        ("next.js", "nextjs"),
+        ("node.js", "nodejs"),
+        ("claude code", "claude"),
+        ("tailwind css", "tailwind"),
+        ("argo cd", "argo"),
+        ("apache spark", "spark"),
+        ("apache airflow", "airflow"),
+        ("google cloud", "gcp"),
+    ] {
+        if lower.contains(phrase) {
+            return lookup_builtin_badge(key);
+        }
     }
     for tok in lower.split(|c: char| !c.is_ascii_alphanumeric()) {
         if tok.is_empty() {

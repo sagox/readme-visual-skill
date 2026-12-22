@@ -3,10 +3,12 @@ const DEFAULT_TF_FILES = JSON.stringify(
     {
       path: "Cargo.toml",
       content:
-        "[package]\nname = \"edge-gateway\"\nversion = \"0.2.0\"\ndescription = \"Low-latency local MCP & HTTP gateway\"\n[[bin]]\nname = \"edge-gateway\"\n"
+        "[package]\nname = \"edge-gateway\"\nversion = \"0.3.0\"\ndescription = \"Low-latency local MCP & HTTP gateway\"\n[[bin]]\nname = \"edge-gateway\"\n"
     },
     { path: ".mcp.json", content: "{}" },
+    { path: "server.json", content: "{\"name\":\"edge-gateway\"}" },
     { path: "AGENTS.md", content: "# Agents\n" },
+    { path: "AI.md", content: "# AI Guide\n" },
     { path: "LICENSE", content: "MIT License" }
   ],
   null,
@@ -31,9 +33,9 @@ const PRESETS = {
     theme: "swiss",
     mode: "dark",
     title: "readme-visual-skill",
-    eyebrow: "ZERO-DEPENDENCY VISUAL KIT v0.2",
-    subtitle: "Transform & audit READMEs (0-100) and render stack-icon dark/light SVGs in ~2 ms.",
-    metrics: "692 KB Rust binary, 6 README archetypes, Stack-icon flows, MCP + WASM"
+    eyebrow: "ZERO-DEPENDENCY VISUAL KIT v0.3",
+    subtitle: "Zero-DSL flow --from ., 47 stack icons, AI.md/DESIGN.md/server.json readiness, 6-archetype transform in ~3 ms.",
+    metrics: "721 KB Rust binary, flow --from <dir>, 47 stack icons, MCP + WASM"
   },
   "flow-stack": {
     tab: "flow",
@@ -42,6 +44,14 @@ const PRESETS = {
     flowTitle: "Gateway & Agent Stack — Architecture",
     flowSpec:
       "Gateway [go] -[RPC]-> Engine [rust]\nEngine [rust] -[cache]-> Cache [redis], DB [postgres]\nEngine [rust] -[MCP]-> Claude [claude], Codex [codex]"
+  },
+  "flow-fullstack": {
+    tab: "flow",
+    theme: "obsidian",
+    mode: "dark",
+    flowTitle: "Full-Stack AI & Infra — Architecture",
+    flowSpec:
+      "Next.js UI [nextjs] -[edge]-> Vercel [vercel], Clerk [clerk]\nVercel [vercel] -[query]-> Drizzle ORM [drizzle] -> Neon DB [neon]\nVercel [vercel] -[agents]-> Claude [anthropic], Stripe [stripe], MCP [mcp]"
   },
   "flow-agent": {
     tab: "flow",
@@ -58,7 +68,7 @@ const PRESETS = {
     benchTitle: "Cold-Start CLI Latency",
     benchMetric: "Latency (ms)",
     benchRows:
-      "readme-visual-skill hero:1.75:ms\nreadme-visual-skill audit:2.12:ms\nPython3 SVG baseline:18.92:ms\nPython3 audit baseline:22.90:ms",
+      "readme-visual-skill flow:2.97:ms\nreadme-visual-skill hero:3.46:ms\nreadme-visual-skill audit:3.96:ms\nPython3 SVG baseline:39.38:ms\nPython3 audit baseline:41.54:ms",
     benchFooter: "Measured locally via bench/run_bench.sh (median of 15 runs, Linux x86_64)"
   },
   "audit-slop": {
@@ -86,7 +96,7 @@ const PRESETS = {
       "",
       "# readme-visual-skill",
       "",
-      "**692 KB single-binary, zero-dependency README transformer, auditor & dark/light SVG generator — ~2 ms offline.**",
+      "**721 KB single-binary, zero-dependency README transformer, auditor & dark/light SVG generator — ~3 ms offline.**",
       "",
       "<picture>",
       "  <source media=\"(prefers-color-scheme: dark)\" srcset=\"docs/hero-dark.svg\" />",

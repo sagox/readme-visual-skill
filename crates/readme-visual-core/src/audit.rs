@@ -77,10 +77,13 @@ pub fn compute_agent_license_readiness(
 ) -> AgentLicenseReadiness {
     let mut has_agents_md = false;
     let mut has_claude_md = false;
+    let mut has_ai_md = false;
+    let mut has_design_md = false;
     let mut has_claude_plugin = false;
     let mut has_codex_plugin = false;
     let mut has_cursor_plugin = false;
     let mut has_mcp_json = false;
+    let mut has_server_json = false;
     let mut skill_files: Vec<String> = Vec::new();
     let mut has_license_file = false;
     let mut detected_license: Option<String> = None;
@@ -94,6 +97,12 @@ pub fn compute_agent_license_readiness(
         if lower == "claude.md" || lower == ".claude/claude.md" {
             has_claude_md = true;
         }
+        if lower == "ai.md" {
+            has_ai_md = true;
+        }
+        if lower == "design.md" || lower == "docs/design.md" {
+            has_design_md = true;
+        }
         if lower == ".claude-plugin/plugin.json" {
             has_claude_plugin = true;
         }
@@ -105,6 +114,9 @@ pub fn compute_agent_license_readiness(
         }
         if lower == ".mcp.json" || lower == "mcp_config.json" {
             has_mcp_json = true;
+        }
+        if lower == "server.json" || lower == ".mcp/server.json" {
+            has_server_json = true;
         }
         if lower == "skill.md" || lower.ends_with("/skill.md") {
             skill_files.push(norm.clone());
@@ -133,11 +145,14 @@ pub fn compute_agent_license_readiness(
     };
 
     let readiness_summary = format!(
-        "AGENTS.md: {} | CLAUDE.md: {} | .claude-plugin: {} | .mcp.json: {} | Skills: {} | LICENSE: {}",
+        "AGENTS.md: {} | CLAUDE.md: {} | AI.md: {} | DESIGN.md: {} | .claude-plugin: {} | .mcp.json: {} | server.json: {} | Skills: {} | LICENSE: {}",
         if has_agents_md { "present" } else { "missing" },
         if has_claude_md { "present" } else { "missing" },
+        if has_ai_md { "present" } else { "missing" },
+        if has_design_md { "present" } else { "missing" },
         if has_claude_plugin { "present" } else { "missing" },
         if has_mcp_json { "present" } else { "missing" },
+        if has_server_json { "present" } else { "missing" },
         if skill_files.is_empty() {
             "0".to_string()
         } else {
@@ -149,10 +164,13 @@ pub fn compute_agent_license_readiness(
     AgentLicenseReadiness {
         has_agents_md,
         has_claude_md,
+        has_ai_md,
+        has_design_md,
         has_claude_plugin,
         has_codex_plugin,
         has_cursor_plugin,
         has_mcp_json,
+        has_server_json,
         skill_files,
         license_type,
         readiness_summary,
@@ -777,8 +795,10 @@ pub fn audit_readme_with_files(
                 || l.contains("skills add")
                 || l.contains("skills.sh")
                 || l.contains(".mcp.json")
+                || l.contains("server.json")
                 || l.contains("mcpservers")
-                || l.contains("agent skill"))
+                || l.contains("agent skill")
+                || l.contains("ai.md"))
         {
             skill_line = Some(idx + 1);
         }
@@ -789,7 +809,13 @@ pub fn audit_readme_with_files(
             .any(|p| p.eq_ignore_ascii_case("license") || p.eq_ignore_ascii_case("license.md"));
     let has_skill = skill_line.is_some()
         || lower_all.contains("npx skills add")
-        || normalized_repo.iter().any(|p| p.ends_with("SKILL.md"));
+        || normalized_repo.iter().any(|p| {
+            let l = p.to_ascii_lowercase();
+            l == "skill.md"
+                || l.ends_with("/skill.md")
+                || l == "server.json"
+                || l == ".mcp/server.json"
+        });
     let disc_points = match (has_lic, has_skill) {
         (true, true) => 10,
         (true, false) | (false, true) => 5,

@@ -38,6 +38,7 @@
       <span class="label">Presets:</span>
       <button class="chip" type="button" data-preset="hero-studio">Hero: CLI Flagship</button>
       <button class="chip" type="button" data-preset="flow-stack">Flow: Stack Icons</button>
+      <button class="chip" type="button" data-preset="flow-fullstack">Flow: Full-Stack AI (47 Icons)</button>
       <button class="chip" type="button" data-preset="flow-agent">Flow: Agent Pipeline</button>
       <button class="chip" type="button" data-preset="bench-rust">Bench: Rust vs Python</button>
       <button class="chip" type="button" data-preset="audit-slop">Audit: AI-Slop README</button>
@@ -57,34 +58,34 @@
         </label>
         <label class="field">
           <span>Eyebrow</span>
-          <input id="hero-eyebrow" type="text" value="ZERO-DEPENDENCY VISUAL KIT v0.2" />
+          <input id="hero-eyebrow" type="text" value="ZERO-DEPENDENCY VISUAL KIT v0.3" />
         </label>
         <label class="field full">
           <span>Subtitle</span>
-          <input id="hero-subtitle" type="text" value="Transform &amp; audit READMEs (0-100) and render stack-icon dark/light SVGs in ~2 ms." />
+          <input id="hero-subtitle" type="text" value="Zero-DSL flow --from ., 47 stack icons, AI.md/DESIGN.md/server.json readiness, 6-archetype transform in ~3 ms." />
         </label>
         <label class="field full">
           <span>Metrics (comma-separated pills)</span>
-          <input id="hero-metrics" type="text" value="692 KB Rust binary, 6 README archetypes, Stack-icon flows, MCP + WASM" />
+          <input id="hero-metrics" type="text" value="721 KB Rust binary, flow --from &lt;dir&gt;, 47 stack icons, MCP + WASM" />
         </label>
       </div>
     </section>
 
     <section class="panel hidden" id="panel-flow">
       <div class="panel-head">
-        <h2>System Flow Spec (with Tech-Stack Icon Pills)</h2>
-        <span class="hint">Supports A -&gt; B, fan-out A -&gt; B, C, labeled edges A -[RPC]-&gt; B, and [tag] pills (rust, go, python, ts, postgres, redis, claude, mcp, wasm...)</span>
+        <h2>System Flow Spec (47 Tech-Stack Icon Pills)</h2>
+        <span class="hint">Supports A -&gt; B, fan-out, -[RPC]-&gt;, 47 [tag] pills, or CLI zero-DSL: readme-visual-skill flow --from . --out docs/flow.svg</span>
       </div>
       <div class="form-grid">
         <label class="field full">
           <span>Diagram Title</span>
-          <input id="flow-title" type="text" value="Gateway &amp; Agent Stack — Architecture" />
+          <input id="flow-title" type="text" value="Full-Stack AI &amp; Infra — Architecture" />
         </label>
         <label class="field full">
           <span>Pipeline Spec</span>
-          <textarea id="flow-spec" spellcheck="false">Gateway [go] -[RPC]-> Engine [rust]
-Engine [rust] -[cache]-> Cache [redis], DB [postgres]
-Engine [rust] -[MCP]-> Claude [claude], Codex [codex]</textarea>
+          <textarea id="flow-spec" spellcheck="false">Next.js UI [nextjs] -[edge]-> Vercel [vercel], Clerk [clerk]
+Vercel [vercel] -[query]-> Drizzle ORM [drizzle] -> Neon DB [neon]
+Vercel [vercel] -[agents]-> Claude [anthropic], Stripe [stripe], MCP [mcp]</textarea>
         </label>
       </div>
     </section>
@@ -105,10 +106,11 @@ Engine [rust] -[MCP]-> Claude [claude], Codex [codex]</textarea>
         </label>
         <label class="field full">
           <span>Rows (name:value:unit)</span>
-          <textarea id="bench-rows" spellcheck="false">readme-visual-skill hero:1.75:ms
-readme-visual-skill audit:2.12:ms
-Python3 SVG baseline:18.92:ms
-Python3 audit baseline:22.90:ms</textarea>
+          <textarea id="bench-rows" spellcheck="false">readme-visual-skill flow:2.97:ms
+readme-visual-skill hero:3.46:ms
+readme-visual-skill audit:3.96:ms
+Python3 SVG baseline:39.38:ms
+Python3 audit baseline:41.54:ms</textarea>
         </label>
         <label class="field full">
           <span>Methodology Footer</span>
@@ -120,7 +122,7 @@ Python3 audit baseline:22.90:ms</textarea>
     <section class="panel hidden" id="panel-audit">
       <div class="panel-head">
         <h2>README.md Auditor (10 Checks · Agent &amp; License Readiness)</h2>
-        <span class="hint">Detects ASCII box-drawing art, emoji bloat, missing &lt;picture&gt;, missing Limitations, AGENTS.md / CLAUDE.md / LICENSE</span>
+        <span class="hint">Detects ASCII box-drawing art, emoji bloat, missing &lt;picture&gt;, missing Limitations, AGENTS.md / CLAUDE.md / AI.md / DESIGN.md / server.json / LICENSE</span>
       </div>
       <textarea id="audit-input" class="tall" spellcheck="false"></textarea>
     </section>
@@ -128,7 +130,7 @@ Python3 audit baseline:22.90:ms</textarea>
     <section class="panel hidden" id="panel-transform">
       <div class="panel-head">
         <h2>Project-Native README Transformation (6 Archetypes)</h2>
-        <span class="hint">Auto-classifies cli · agent-skill · mcp-server · library-sdk · web-app · research from repo manifests</span>
+        <span class="hint">Auto-classifies cli · agent-skill · mcp-server · library-sdk · web-app · research + zero-DSL architecture synthesis</span>
       </div>
       <div class="form-grid">
         <label class="field">
@@ -183,7 +185,7 @@ Python3 audit baseline:22.90:ms</textarea>
   </main>
 
   <footer class="footer">
-    <span>readme-visual-skill v0.2.0 runs pure Rust std compiled to WebAssembly. Zero uploads, zero telemetry, zero external requests.</span>
+    <span>readme-visual-skill v0.3.0 runs pure Rust std compiled to WebAssembly. Zero uploads, zero telemetry, zero external requests.</span>
     <span><a href="https://github.com/sagox/readme-visual-skill#limitations--non-goals" target="_blank" rel="noopener noreferrer">Limitations &amp; Non-Goals</a></span>
   </footer>
 

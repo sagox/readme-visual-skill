@@ -24,19 +24,19 @@ jobs:
       - name: Run unit & integration tests
         run: cargo test --workspace
 
-      - name: Build release binary & check size budget (< 2 MB)
+      - name: Build release binary & check size budget (< 1 MB)
         run: |
           cargo build --release --bin readme-visual-skill
           SIZE=$(stat -c%s target/release/readme-visual-skill)
           echo "Binary size: ${SIZE} bytes"
-          test "$SIZE" -lt 2097152
+          test "$SIZE" -lt 1048576
 
-      - name: Build WASM target & check bundle size (< 500 KB)
+      - name: Build WASM target & check bundle size (< 300 KB)
         run: |
           cargo build -p readme-visual-wasm --target wasm32-unknown-unknown --release
           WASM_SIZE=$(stat -c%s target/wasm32-unknown-unknown/release/readme_visual_wasm.wasm)
           echo "WASM size: ${WASM_SIZE} bytes"
-          test "$WASM_SIZE" -lt 512000
+          test "$WASM_SIZE" -lt 307200
 
       - name: Validate JS, Shell, JSON manifests, action.yml & CLI smoke tests
         run: |
@@ -46,7 +46,10 @@ jobs:
           python3 -c 'import re; txt=open("action.yml").read(); d=re.search(r"^description:\s*\"([^\"]+)\"", txt, re.M).group(1); assert len(d) < 125, f"action.yml description too long: {len(d)}"; print("action.yml description len:", len(d))'
           python3 -c 'import json; [json.load(open(p)) for p in [".claude-plugin/plugin.json",".codex-plugin/plugin.json",".cursor-plugin/plugin.json",".mcp.json","mcp_config.json"]]; print("All JSON manifests valid")'
           ./target/release/readme-visual-skill audit . --format json --strict --min-score 80 | grep -q '"agent_license_readiness":'
+          ./target/release/readme-visual-skill audit README.zh-CN.md --format json --strict --min-score 100 >/dev/null
+          ./target/release/readme-visual-skill audit README.ja.md --format json --strict --min-score 100 >/dev/null
           ./target/release/readme-visual-skill transform . --format json | grep -q '"archetype":'
           ./target/release/readme-visual-skill hero --title "Smoke" --theme swiss --mode dark | grep -q '<svg '
-          ./target/release/readme-visual-skill flow --spec "Gateway [go] -> Engine [rust]" | grep -q '>RS</text>'
+          ./target/release/readme-visual-skill flow --from . | grep -q '<svg '
+          ./target/release/readme-visual-skill flow --spec "Next.js [nextjs] -> Drizzle [drizzle] -> Neon [neon]" | grep -q '>NE</text>'
           ./target/release/readme-visual-skill bench-card --title "Speed" --metric "Latency (ms)" --rows "Rust:1.0:ms,Py:20.0:ms" | grep -q '<svg '
