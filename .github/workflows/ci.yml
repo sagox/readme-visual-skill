@@ -29,6 +29,7 @@ jobs:
           cargo build --release --bin readme-visual-skill
           SIZE=$(stat -c%s target/release/readme-visual-skill)
           echo "Binary size: ${SIZE} bytes"
+          echo "::notice title=Native Binary Size::${SIZE} bytes"
           test "$SIZE" -lt 1048576
 
       - name: Build WASM target & check bundle size (< 300 KB)
@@ -36,6 +37,7 @@ jobs:
           cargo build -p readme-visual-wasm --target wasm32-unknown-unknown --release
           WASM_SIZE=$(stat -c%s target/wasm32-unknown-unknown/release/readme_visual_wasm.wasm)
           echo "WASM size: ${WASM_SIZE} bytes"
+          echo "::notice title=WASM Bundle Size::${WASM_SIZE} bytes"
           test "$WASM_SIZE" -lt 307200
 
       - name: Validate JS, Shell, JSON manifests, action.yml & CLI smoke tests

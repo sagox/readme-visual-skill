@@ -12,14 +12,8 @@ edition = "2021"
 license = "MIT"
 
 [profile.release]
-opt-level = 3
+opt-level = "z"
 lto = true
 codegen-units = 1
 strip = "symbols"
 panic = "abort"
-
-[profile.release.package.readme-visual-core]
-opt-level = "z"
-
-[profile.release.package.readme-visual-wasm]
-opt-level = "z"
