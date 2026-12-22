@@ -19,4 +19,4 @@ strip = "symbols"
 panic = "abort"
 
 [profile.release.package.readme-visual-wasm]
-opt-level = "s"
+opt-level = "z"
