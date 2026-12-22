@@ -32,12 +32,12 @@ npx skills add sagox/readme-visual-skill
 
 ### 实测性能（`./bench/run_bench.sh`）
 
-| 测试负载 | `readme-visual-skill`（720.7 KB） | 吞吐量 | Python3 标准库基线 | 外部依赖 |
+| 测试负载 | `readme-visual-skill`（630.2 KB） | 吞吐量 | Python3 标准库基线 | 外部依赖 |
 |---|---:|---:|---:|---:|
-| `audit`（414 行 README + 本地链接与就绪度校验） | **3.96 ms** | **252 ops/s** | 41.54 ms（快 **10.48x**） | **0 crates** |
-| `hero`（`1200x400` 深浅双色 SVG） | **3.46 ms** | **289 ops/s** | 39.38 ms（快 **11.40x**） | **0 crates** |
-| `flow`（多泳道 DAG + 技术栈图标胶囊） | **2.97 ms** | **337 ops/s** | 24.17 ms（快 **8.15x**） | **0 crates** |
-| `bench-card`（自动缩放基准对比卡） | **3.17 ms** | **315 ops/s** | — | **0 crates** |
+| `audit`（414 行 README + 本地链接与就绪度校验） | **4.97 ms** | **201 ops/s** | 43.84 ms（快 **8.83x**） | **0 crates** |
+| `hero`（`1200x400` 深浅双色 SVG） | **3.05 ms** | **328 ops/s** | 45.36 ms（快 **14.89x**） | **0 crates** |
+| `flow`（多泳道 DAG + 技术栈图标胶囊） | **3.27 ms** | **306 ops/s** | 22.47 ms（快 **6.88x**） | **0 crates** |
+| `bench-card`（自动缩放基准对比卡） | **3.19 ms** | **313 ops/s** | — | **0 crates** |
 
 ### 快速安装
 

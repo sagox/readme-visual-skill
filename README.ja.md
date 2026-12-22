@@ -32,12 +32,12 @@ npx skills add sagox/readme-visual-skill
 
 ### 実測ベンチマーク（`./bench/run_bench.sh`）
 
-| ワークロード | `readme-visual-skill`（720.7 KB） | スループット | Python3 標準ライブラリ | 外部クレート |
+| ワークロード | `readme-visual-skill`（630.2 KB） | スループット | Python3 標準ライブラリ | 外部クレート |
 |---|---:|---:|---:|---:|
-| `audit`（414行 README + リンク＆準備状況検証） | **3.96 ms** | **252 ops/s** | 41.54 ms（**10.48x** 高速） | **0 crates** |
-| `hero`（`1200x400` ダーク/ライト SVG ペア） | **3.46 ms** | **289 ops/s** | 39.38 ms（**11.40x** 高速） | **0 crates** |
-| `flow`（マルチレーン DAG + スタックアイコン） | **2.97 ms** | **337 ops/s** | 24.17 ms（**8.15x** 高速） | **0 crates** |
-| `bench-card`（ベンチマーク比較カード SVG） | **3.17 ms** | **315 ops/s** | — | **0 crates** |
+| `audit`（414行 README + リンク＆準備状況検証） | **4.97 ms** | **201 ops/s** | 43.84 ms（**8.83x** 高速） | **0 crates** |
+| `hero`（`1200x400` ダーク/ライト SVG ペア） | **3.05 ms** | **328 ops/s** | 45.36 ms（**14.89x** 高速） | **0 crates** |
+| `flow`（マルチレーン DAG + スタックアイコン） | **3.27 ms** | **306 ops/s** | 22.47 ms（**6.88x** 高速） | **0 crates** |
+| `bench-card`（ベンチマーク比較カード SVG） | **3.19 ms** | **313 ops/s** | — | **0 crates** |
 
 ### インストール & 基本コマンド
 

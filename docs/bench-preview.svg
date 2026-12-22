@@ -14,36 +14,36 @@
   <line x1="490.0" y1="78.0" x2="490.0" y2="348.0" stroke="#12261a" stroke-width="1" stroke-dasharray="3 4"/>
   <line x1="595.0" y1="78.0" x2="595.0" y2="348.0" stroke="#12261a" stroke-width="1" stroke-dasharray="3 4"/>
   <line x1="700.0" y1="78.0" x2="700.0" y2="348.0" stroke="#12261a" stroke-width="1" stroke-dasharray="3 4"/>
-  <text x="40" y="116.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="700">readme-visual-skill flow</text>
+  <text x="40" y="116.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="700">readme-visual-skill hero</text>
   <rect x="280.0" y="100.0" width="420.0" height="22.0" rx="6" fill="#14261b"/>
-  <rect x="280.0" y="100.0" width="30.0" height="22.0" rx="6" fill="#4ade80"/>
-  <text x="714.0" y="116.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="700">2.97 ms</text>
+  <rect x="280.0" y="100.0" width="29.2" height="22.0" rx="6" fill="#4ade80"/>
+  <text x="714.0" y="116.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="700">3.05 ms</text>
   <rect x="816.4" y="100.0" width="103.6" height="22" rx="11" fill="#0e2216" stroke="#4ade80" stroke-width="1"/>
-  <text x="868.2" y="115.0" text-anchor="middle" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">14.0x faster</text>
-  <text x="40" y="170.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="500">readme-visual-skill hero</text>
+  <text x="868.2" y="115.0" text-anchor="middle" fill="#4ade80" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">14.4x faster</text>
+  <text x="40" y="170.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="500">readme-visual-skill flow</text>
   <rect x="280.0" y="154.0" width="420.0" height="22.0" rx="6" fill="#14261b"/>
-  <rect x="280.0" y="154.0" width="35.0" height="22.0" rx="6" fill="#2dd4bf"/>
-  <text x="714.0" y="170.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="700">3.46 ms</text>
+  <rect x="280.0" y="154.0" width="31.3" height="22.0" rx="6" fill="#2dd4bf"/>
+  <text x="714.0" y="170.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="700">3.27 ms</text>
   <rect x="816.4" y="154.0" width="103.6" height="22" rx="11" fill="#0e2216" stroke="#1f422b" stroke-width="1"/>
-  <text x="868.2" y="169.0" text-anchor="middle" fill="#86efac" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">12.0x faster</text>
+  <text x="868.2" y="169.0" text-anchor="middle" fill="#86efac" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">13.4x faster</text>
   <text x="40" y="224.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="500">readme-visual-skill audit</text>
   <rect x="280.0" y="208.0" width="420.0" height="22.0" rx="6" fill="#14261b"/>
-  <rect x="280.0" y="208.0" width="40.0" height="22.0" rx="6" fill="#86efac"/>
-  <text x="714.0" y="224.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="700">3.96 ms</text>
-  <rect x="816.4" y="208.0" width="103.6" height="22" rx="11" fill="#0e2216" stroke="#1f422b" stroke-width="1"/>
-  <text x="868.2" y="223.0" text-anchor="middle" fill="#86efac" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">10.5x faster</text>
-  <text x="40" y="278.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="500">Python3 SVG baseline</text>
+  <rect x="280.0" y="208.0" width="47.6" height="22.0" rx="6" fill="#86efac"/>
+  <text x="714.0" y="224.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="700">4.97 ms</text>
+  <rect x="823.6" y="208.0" width="96.4" height="22" rx="11" fill="#0e2216" stroke="#1f422b" stroke-width="1"/>
+  <text x="871.8" y="223.0" text-anchor="middle" fill="#86efac" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">8.8x faster</text>
+  <text x="40" y="278.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="500">Python3 flow/SVG baseline</text>
   <rect x="280.0" y="262.0" width="420.0" height="22.0" rx="6" fill="#14261b"/>
-  <rect x="280.0" y="262.0" width="398.2" height="22.0" rx="6" fill="#86efac"/>
-  <text x="714.0" y="278.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="700">39.38 ms</text>
+  <rect x="280.0" y="262.0" width="215.3" height="22.0" rx="6" fill="#86efac"/>
+  <text x="714.0" y="278.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="700">22.47 ms</text>
   <rect x="823.6" y="262.0" width="96.4" height="22" rx="11" fill="#0e2216" stroke="#1f422b" stroke-width="1"/>
-  <text x="871.8" y="277.0" text-anchor="middle" fill="#86efac" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">1.1x faster</text>
+  <text x="871.8" y="277.0" text-anchor="middle" fill="#86efac" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">2.0x faster</text>
   <text x="40" y="332.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="500">Python3 audit baseline</text>
   <rect x="280.0" y="316.0" width="420.0" height="22.0" rx="6" fill="#14261b"/>
   <rect x="280.0" y="316.0" width="420.0" height="22.0" rx="6" fill="#86efac"/>
-  <text x="714.0" y="332.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="700">41.54 ms</text>
+  <text x="714.0" y="332.0" fill="#dcfce7" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="700">43.84 ms</text>
   <rect x="845.0" y="316.0" width="75.0" height="22" rx="11" fill="#0e2216" stroke="#1f422b" stroke-width="1"/>
   <text x="882.5" y="331.0" text-anchor="middle" fill="#86efac" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">baseline</text>
   <line x1="40" y1="362.0" x2="920" y2="362.0" stroke="#1f422b" stroke-width="1"/>
-  <text x="40" y="388.0" fill="#86efac" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">Median of 15 runs · Linux x86_64 · 720.7 KB binary · 0 external crates</text>
+  <text x="40" y="388.0" fill="#86efac" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">Median of 15 runs · Linux x86_64 · 630.2 KB binary · 0 external crates</text>
 </svg>

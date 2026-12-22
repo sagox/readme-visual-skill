@@ -18,5 +18,8 @@ codegen-units = 1
 strip = "symbols"
 panic = "abort"
 
+[profile.release.package.readme-visual-core]
+opt-level = "z"
+
 [profile.release.package.readme-visual-wasm]
 opt-level = "z"
