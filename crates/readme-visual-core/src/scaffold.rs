@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use crate::audit::audit_readme;
 use crate::json::parse_json;
 use crate::model::{
@@ -5,6 +7,7 @@ use crate::model::{
     Theme,
 };
 use crate::svg::{render_bench_card_svg, render_flow_svg, render_hero_svg, render_picture_snippet};
+use crate::transform::{classify_archetype, extract_stack_tags, synthesize_flow_spec};
 
 fn extract_toml_field(toml_text: &str, key: &str) -> Option<String> {
     let mut in_pkg = true;
@@ -43,6 +46,7 @@ pub fn inspect_project_files(files: &[(String, String)], fallback_name: &str) ->
     let mut has_skill = false;
     let mut has_mcp = false;
     let mut detected_files = Vec::new();
+    let mut subcrate_desc: Option<String> = None;
 
     for (path, content) in files {
         let norm = path.trim_start_matches("./");
@@ -55,7 +59,11 @@ pub fn inspect_project_files(files: &[(String, String)], fallback_name: &str) ->
         if lower == "skill.md" || lower.ends_with("/skill.md") {
             has_skill = true;
         }
-        if lower == ".mcp.json" || lower == "mcp_config.json" {
+        if lower == ".mcp.json"
+            || lower == "mcp_config.json"
+            || lower == "server.json"
+            || lower == ".mcp/server.json"
+        {
             has_mcp = true;
         }
 
@@ -71,6 +79,10 @@ pub fn inspect_project_files(files: &[(String, String)], fallback_name: &str) ->
                 description = d;
             }
             install_cmd = format!("cargo install {}", name);
+        } else if lower.ends_with("/cargo.toml") && subcrate_desc.is_none() {
+            if let Some(d) = extract_toml_field(content, "description") {
+                subcrate_desc = Some(d);
+            }
         } else if lower == "package.json" && language == "Polyglot" {
             language = "TypeScript/JS".to_string();
             if let Ok(json) = parse_json(content) {
@@ -107,9 +119,20 @@ pub fn inspect_project_files(files: &[(String, String)], fallback_name: &str) ->
                 description = d;
             }
             install_cmd = format!("uvx {}", name);
+        } else if lower == "requirements.txt" && language == "Polyglot" {
+            language = "Python".to_string();
+            install_cmd = "pip install -r requirements.txt".to_string();
+        } else if (lower == "deno.json" || lower == "deno.jsonc") && language == "Polyglot" {
+            language = "TypeScript/JS".to_string();
+            install_cmd = format!("deno run -A {}", fallback_name);
         }
     }
 
+    if description.is_empty() {
+        if let Some(d) = subcrate_desc {
+            description = d;
+        }
+    }
     if description.is_empty() {
         description = format!("Deterministic {language} developer utility & local workflow kit");
     }
@@ -127,8 +150,34 @@ pub fn inspect_project_files(files: &[(String, String)], fallback_name: &str) ->
     }
 }
 
+pub fn scaffold_project_from_files(
+    files_with_content: &[(String, String)],
+    fallback_name: &str,
+    readme_opt: Option<&str>,
+    theme: Theme,
+    out_dir: &str,
+) -> ScaffoldBundle {
+    let metadata = inspect_project_files(files_with_content, fallback_name);
+    scaffold_project_inner(&metadata, files_with_content, readme_opt, theme, out_dir)
+}
+
 pub fn scaffold_project(
     metadata: &ProjectMetadata,
+    readme_opt: Option<&str>,
+    theme: Theme,
+    out_dir: &str,
+) -> ScaffoldBundle {
+    let files: Vec<(String, String)> = metadata
+        .detected_files
+        .iter()
+        .map(|p| (p.clone(), String::new()))
+        .collect();
+    scaffold_project_inner(metadata, &files, readme_opt, theme, out_dir)
+}
+
+fn scaffold_project_inner(
+    metadata: &ProjectMetadata,
+    files_with_content: &[(String, String)],
     readme_opt: Option<&str>,
     theme: Theme,
     out_dir: &str,
@@ -176,14 +225,21 @@ pub fn scaffold_project(
         )),
     });
 
-    let flow_spec = match metadata.language.as_str() {
-        "Rust" => "Input -> Core Engine -> CLI Binary, WASM Playground, MCP Server",
-        "Go" => "Input -> Go Core -> Static Binary, HTTP/MCP",
-        "Python" => "Input -> Typed Core -> CLI, Agent Skill",
-        _ => "Input -> Core -> CLI, Browser Preview",
+    let flow_spec = if files_with_content.is_empty() {
+        match metadata.language.as_str() {
+            "Rust" => "Input -> Core Engine [rust] -> CLI Binary [rust], WASM Playground [wasm], MCP Server [mcp]".to_string(),
+            "Go" => "Input -> Go Core [go] -> Static Binary [go], HTTP/MCP [mcp]".to_string(),
+            "Python" => "Input -> Typed Core [python] -> CLI, Agent Skill [claude]".to_string(),
+            _ => "Input -> Core -> CLI, Browser Preview".to_string(),
+        }
+    } else {
+        let archetype = classify_archetype(files_with_content, metadata, readme_opt);
+        let stack_tags = extract_stack_tags(files_with_content, metadata, readme_opt);
+        synthesize_flow_spec(files_with_content, metadata, archetype, &stack_tags)
     };
+
     let architecture_svg = render_flow_svg(
-        flow_spec,
+        &flow_spec,
         &FlowOptions {
             title: format!("{} — Architecture", metadata.name),
             theme,
@@ -238,4 +294,126 @@ pub fn scaffold_project(
         gallery_markdown,
         audit_before,
     }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn collect_repo_files(root: &std::path::Path) -> Vec<String> {
+    let mut out = Vec::new();
+    collect_recursive(root, root, &mut out, 0);
+    out.sort();
+    out
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn collect_recursive(
+    base: &std::path::Path,
+    dir: &std::path::Path,
+    out: &mut Vec<String>,
+    depth: usize,
+) {
+    if depth > 6 {
+        return;
+    }
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name();
+        let name_str = name.to_string_lossy();
+        if name_str == ".git"
+            || name_str == "target"
+            || name_str == "node_modules"
+            || name_str == "_site"
+            || name_str == ".next"
+            || name_str == "dist"
+        {
+            continue;
+        }
+        if path.is_dir() {
+            collect_recursive(base, &path, out, depth + 1);
+        } else if path.is_file() {
+            if let Ok(rel) = path.strip_prefix(base) {
+                let s = rel.to_string_lossy().replace('\\', "/");
+                out.push(s);
+            }
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn is_manifest_file(lower_rel: &str) -> bool {
+    matches!(
+        lower_rel,
+        "cargo.toml"
+            | "package.json"
+            | "go.mod"
+            | "pyproject.toml"
+            | "requirements.txt"
+            | "skill.md"
+            | "agents.md"
+            | "claude.md"
+            | ".claude/claude.md"
+            | "ai.md"
+            | "design.md"
+            | "docs/design.md"
+            | "license"
+            | "license.md"
+            | "license.txt"
+            | ".mcp.json"
+            | "mcp_config.json"
+            | "server.json"
+            | ".mcp/server.json"
+            | ".claude-plugin/plugin.json"
+            | ".codex-plugin/plugin.json"
+            | ".cursor-plugin/plugin.json"
+            | "dockerfile"
+            | "docker-compose.yml"
+            | "docker-compose.yaml"
+            | "compose.yml"
+            | "compose.yaml"
+            | "vercel.json"
+            | "wrangler.toml"
+            | "wrangler.jsonc"
+            | "deno.json"
+            | "deno.jsonc"
+            | "bunfig.toml"
+            | "chart.yaml"
+            | "helmfile.yaml"
+    ) || lower_rel.ends_with("/skill.md")
+        || lower_rel.ends_with("/cargo.toml")
+        || lower_rel.ends_with("/package.json")
+        || lower_rel.ends_with("/chart.yaml")
+        || lower_rel.starts_with("drizzle.config.")
+        || lower_rel.ends_with(".prisma")
+        || lower_rel.ends_with(".tf")
+        || lower_rel.starts_with(".github/workflows/")
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn collect_repo_files_with_content(root: &std::path::Path) -> Vec<(String, String)> {
+    let rel_files = collect_repo_files(root);
+    let mut out = Vec::with_capacity(rel_files.len());
+    let mut seen = BTreeSet::new();
+    for rel in rel_files {
+        if !seen.insert(rel.clone()) {
+            continue;
+        }
+        let lower = rel.to_ascii_lowercase();
+        if is_manifest_file(&lower) {
+            let full = root.join(&rel);
+            let under_limit = std::fs::metadata(&full)
+                .map(|m| m.len() <= 256 * 1024)
+                .unwrap_or(false);
+            let content = if under_limit {
+                std::fs::read_to_string(full).unwrap_or_default()
+            } else {
+                String::new()
+            };
+            out.push((rel, content));
+        } else {
+            out.push((rel, String::new()));
+        }
+    }
+    out
 }

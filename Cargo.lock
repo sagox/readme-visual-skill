@@ -4,18 +4,18 @@ version = 4
 
 [[package]]
 name = "readme-visual-cli"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "readme-visual-core",
 ]
 
 [[package]]
 name = "readme-visual-core"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "readme-visual-wasm"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "readme-visual-core",
 ]

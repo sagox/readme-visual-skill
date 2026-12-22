@@ -338,10 +338,13 @@ impl Archetype {
 pub struct AgentLicenseReadiness {
     pub has_agents_md: bool,
     pub has_claude_md: bool,
+    pub has_ai_md: bool,
+    pub has_design_md: bool,
     pub has_claude_plugin: bool,
     pub has_codex_plugin: bool,
     pub has_cursor_plugin: bool,
     pub has_mcp_json: bool,
+    pub has_server_json: bool,
     pub skill_files: Vec<String>,
     pub license_type: String,
     pub readiness_summary: String,
@@ -356,16 +359,20 @@ impl AgentLicenseReadiness {
             .collect();
         format!(
             concat!(
-                "{{\"has_agents_md\":{},\"has_claude_md\":{},\"has_claude_plugin\":{},",
-                "\"has_codex_plugin\":{},\"has_cursor_plugin\":{},\"has_mcp_json\":{},",
-                "\"skill_files\":[{}],\"license_type\":{},\"readiness_summary\":{}}}"
+                "{{\"has_agents_md\":{},\"has_claude_md\":{},\"has_ai_md\":{},\"has_design_md\":{},",
+                "\"has_claude_plugin\":{},\"has_codex_plugin\":{},\"has_cursor_plugin\":{},",
+                "\"has_mcp_json\":{},\"has_server_json\":{},\"skill_files\":[{}],",
+                "\"license_type\":{},\"readiness_summary\":{}}}"
             ),
             self.has_agents_md,
             self.has_claude_md,
+            self.has_ai_md,
+            self.has_design_md,
             self.has_claude_plugin,
             self.has_codex_plugin,
             self.has_cursor_plugin,
             self.has_mcp_json,
+            self.has_server_json,
             skills_json.join(","),
             escape_json_str(&self.license_type),
             escape_json_str(&self.readiness_summary),

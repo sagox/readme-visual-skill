@@ -10,12 +10,19 @@ pub use model::{
     AgentLicenseReadiness, Archetype, AuditFinding, AuditReport, BenchOptions, BenchRow, ColorMode,
     FlowOptions, HeroOptions, ProjectMetadata, ScaffoldBundle, Theme, TransformResult,
 };
-pub use scaffold::{inspect_project_files, scaffold_project};
+#[cfg(not(target_arch = "wasm32"))]
+pub use scaffold::{collect_repo_files, collect_repo_files_with_content};
+pub use scaffold::{inspect_project_files, scaffold_project, scaffold_project_from_files};
 pub use svg::{
     escape_xml, parse_bench_rows, render_bench_card_svg, render_flow_svg, render_hero_svg,
     render_picture_snippet,
 };
-pub use transform::{classify_archetype, extract_stack_tags, transform_project};
+#[cfg(not(target_arch = "wasm32"))]
+pub use transform::flow_from_path;
+pub use transform::{
+    classify_archetype, extract_stack_tags, flow_from_files, flow_spec_from_files,
+    synthesize_flow_spec, transform_project,
+};
 
 #[cfg(test)]
 mod tests {
@@ -575,5 +582,100 @@ See [Agent Skill](SKILL.md) and [LICENSE](LICENSE).
 
         let parsed = json::parse_json(&res_cli.to_json()).unwrap();
         assert_eq!(parsed.get_str("archetype"), Some("cli"));
+    }
+
+    #[test]
+    fn flow_svg_supports_45_plus_stack_icons_and_aliases() {
+        let spec = concat!(
+            "UI [nextjs] -> Edge [vercel], CDN [cf], Auth [clerk], Pay [stripe]\n",
+            "ORM [drizzle], Prisma [prisma] -> DB [neon], Supa [supabase], Pg [pg]\n",
+            "ETL [airflow] -> Engine [spark] -> Lake [duckdb], Local [sqlite]\n",
+            "Infra [k8s] -> Pkg [helm], GitOps [argo], IaC [tf], Cloud [aws], Cloud2 [gcp]\n",
+            "Web [tailwind], Build [vite], RT [bun], RT2 [deno], App [svelte], App2 [vue]\n",
+            "API [graphql], Bus [kafka], RPC [grpc], AI1 [anthropic], AI2 [openai], AI3 [gemini]"
+        );
+        let svg = render_flow_svg(spec, &FlowOptions::default()).unwrap();
+        for code in [
+            "NX", "VC", "CF", "CK", "ST", "DZ", "PR", "NE", "SB", "PG", "AF", "SP", "DD", "SQ",
+            "K8", "HM", "AR", "TF", "AW", "GC", "TW", "VT", "BN", "DN", "SV", "VU", "GQ", "KF",
+            "GR", "AN", "OA", "GM",
+        ] {
+            assert!(
+                svg.contains(&format!(">{code}</text>")),
+                "missing stack badge code {code}"
+            );
+        }
+    }
+
+    #[test]
+    fn audit_and_transform_detect_ai_md_design_md_and_server_json() {
+        let files = vec![
+            (
+                "package.json".to_string(),
+                r#"{"name":"open-ui-kit","version":"0.3.0","dependencies":{"next":"15.0.0","tailwindcss":"4.0.0"}}"#.to_string(),
+            ),
+            ("next.config.ts".to_string(), "".to_string()),
+            ("AI.md".to_string(), "# AI Guide".to_string()),
+            ("DESIGN.md".to_string(), "# Design Tokens".to_string()),
+            ("server.json".to_string(), "{\"name\":\"open-ui-kit\"}".to_string()),
+            ("LICENSE".to_string(), "MIT License".to_string()),
+        ];
+        let rep = audit_readme_with_files(sample_gold_readme(), &files);
+        assert!(rep.agent_license_readiness.has_ai_md);
+        assert!(rep.agent_license_readiness.has_design_md);
+        assert!(rep.agent_license_readiness.has_server_json);
+        assert!(rep
+            .agent_license_readiness
+            .readiness_summary
+            .contains("AI.md: present"));
+        assert!(rep
+            .agent_license_readiness
+            .readiness_summary
+            .contains("DESIGN.md: present"));
+        assert!(rep
+            .agent_license_readiness
+            .readiness_summary
+            .contains("server.json: present"));
+
+        let parsed = json::parse_json(&rep.to_json()).unwrap();
+        let r = parsed.get("agent_license_readiness").unwrap();
+        assert_eq!(r.get_bool("has_ai_md"), Some(true));
+        assert_eq!(r.get_bool("has_design_md"), Some(true));
+        assert_eq!(r.get_bool("has_server_json"), Some(true));
+
+        let tf = transform_project(&files, "open-ui-kit", None, None, Theme::Obsidian, "docs");
+        assert!(tf.transformed_readme.contains("`AI.md`"));
+        assert!(tf.transformed_readme.contains("`DESIGN.md`"));
+        assert!(tf.transformed_readme.contains("`server.json`"));
+    }
+
+    #[test]
+    fn flow_from_files_synthesizes_multi_lane_repo_architecture() {
+        let next_repo = vec![
+            (
+                "package.json".to_string(),
+                r#"{"name":"saas-app","version":"1.0.0","dependencies":{"next":"15.0.0","drizzle-orm":"0.38.0","@neondatabase/serverless":"0.10.0","@clerk/nextjs":"6.0.0","stripe":"17.0.0"}}"#.to_string(),
+            ),
+            ("next.config.ts".to_string(), "".to_string()),
+            ("drizzle.config.ts".to_string(), "".to_string()),
+            ("vercel.json".to_string(), "{}".to_string()),
+            (".github/workflows/ci.yml".to_string(), "".to_string()),
+        ];
+        let spec = flow_spec_from_files(&next_repo, "saas-app");
+        assert!(spec.contains("[nextjs]"), "spec: {spec}");
+        assert!(spec.contains("[drizzle]"), "spec: {spec}");
+        assert!(spec.contains("[neon]"), "spec: {spec}");
+        assert!(spec.contains("[vercel]"), "spec: {spec}");
+
+        let svg = flow_from_files(&next_repo, "saas-app", &FlowOptions::default()).unwrap();
+        assert!(svg.contains(">NX</text>"));
+        assert!(svg.contains(">DZ</text>"));
+        assert!(svg.contains(">NE</text>"));
+        assert!(svg.contains(">VC</text>"));
+
+        let bundle =
+            scaffold_project_from_files(&next_repo, "saas-app", None, Theme::Swiss, "docs");
+        assert!(bundle.architecture_svg.contains(">NX</text>"));
+        assert!(bundle.architecture_svg.contains(">NE</text>"));
     }
 }

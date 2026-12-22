@@ -7,16 +7,13 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "MIT"
 
 [profile.release]
-opt-level = 3
+opt-level = "z"
 lto = true
 codegen-units = 1
 strip = "symbols"
 panic = "abort"
-
-[profile.release.package.readme-visual-wasm]
-opt-level = "z"

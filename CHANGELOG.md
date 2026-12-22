@@ -2,6 +2,14 @@
 
 All notable changes to `readme-visual-skill` are documented in this file.
 
+## [0.3.0] — 2026-12-22
+
+### Added
+- **Zero-DSL Auto-Architecture Generator (`flow --from <dir>`):** Scans `Cargo.toml` (including workspaces), `go.mod`, `package.json`, `pyproject.toml`, `requirements.txt`, `Dockerfile`, `docker-compose.yml`, `.github/workflows/`, `.mcp.json`, `server.json`, `SKILL.md`, `AGENTS.md`, `AI.md`, `DESIGN.md`, `web/`, `prisma/`, `drizzle.config.*`, `vercel.json`, `wrangler.toml`, `Chart.yaml`, and `*.tf` to synthesize balanced multi-lane architecture specs (`Interface -> Core -> Storage / Runtime / CI`) with zero hand-written DSL. Exposed via `readme-visual-skill flow --from <dir>`, `flow_from_path` / `flow_from_files` in `readme-visual-core`, `scaffold_project_from_files`, `transform_project`, and MCP `generate_flow_svg` (`repo_path` / `files`).
+- **47 Tech-Stack Icons & Aliases (`20 → 47`):** Expanded `svg.rs` stack-badge registry with `nextjs`, `vercel`, `neon`, `supabase`, `clerk`, `stripe`, `drizzle`, `prisma`, `airflow`, `spark`, `helm`, `argo`, `aws`, `gcp`, `cloudflare` (`cf`), `tailwind`, `vite`, `bun`, `deno`, `sqlite`, `duckdb`, `kubernetes` (`k8s`), `terraform` (`tf`), `anthropic`, `openai`, `gemini`, `graphql`, `kafka`, `grpc`, `svelte`, and `vue`, with multi-word and short alias matching.
+- **`AI.md`, `DESIGN.md` & MCP `server.json` Readiness:** Extended `AgentLicenseReadiness` (`audit` text/JSON) and `transform` blueprints (`agent-skill`, `mcp-server`, `web-app`) to detect and surface `AI.md`, `DESIGN.md`, and `server.json` alongside `AGENTS.md`, `CLAUDE.md`, `.mcp.json`, `SKILL.md`, and `LICENSE`.
+- **WASM Studio & CI Budget Enforcement:** Added `Flow: Full-Stack AI (47 Icons)` preset and `flow --from .` guidance to `web/`, refreshed `docs/` SVGs and `studio-live.png`, and enforced `< 1 MB` native binary and `< 300 KB` WASM budgets in CI.
+
 ## [0.2.0] — 2026-12-22
 
 ### Added

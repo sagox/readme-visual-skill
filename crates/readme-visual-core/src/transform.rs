@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use crate::audit::audit_readme_with_files;
+use crate::audit::{audit_readme_with_files, compute_agent_license_readiness};
 use crate::model::{
     Archetype, BenchOptions, BenchRow, ColorMode, FlowOptions, HeroOptions, ProjectMetadata,
     ScaffoldBundle, Theme, TransformResult,
@@ -48,21 +48,40 @@ pub fn extract_stack_tags(
         let lower_p = path.trim_start_matches("./").to_ascii_lowercase();
         let lower_c = content.to_ascii_lowercase();
 
-        if matches!(
-            lower_p.as_str(),
-            "cargo.toml" | "package.json" | "go.mod" | "pyproject.toml" | "dockerfile"
-        ) {
+        if lower_p == "cargo.toml"
+            || lower_p.ends_with("/cargo.toml")
+            || lower_p == "package.json"
+            || lower_p.ends_with("/package.json")
+            || lower_p == "go.mod"
+            || lower_p == "pyproject.toml"
+            || lower_p == "requirements.txt"
+            || lower_p == "dockerfile"
+            || lower_p == "docker-compose.yml"
+            || lower_p == "docker-compose.yaml"
+            || lower_p == "compose.yml"
+            || lower_p == "compose.yaml"
+            || lower_p.ends_with(".prisma")
+        {
             combined_manifest.push('\n');
             combined_manifest.push_str(&lower_c);
         }
 
-        if lower_p == "dockerfile" || lower_p == "docker-compose.yml" || lower_p == "compose.yml" {
+        if lower_p == "dockerfile"
+            || lower_p == "docker-compose.yml"
+            || lower_p == "docker-compose.yaml"
+            || lower_p == "compose.yml"
+            || lower_p == "compose.yaml"
+        {
             add_unique(&mut tags, &mut seen, "docker");
         }
         if lower_p.contains("wasm") {
             add_unique(&mut tags, &mut seen, "wasm");
         }
-        if lower_p == ".mcp.json" || lower_p == "mcp_config.json" {
+        if lower_p == ".mcp.json"
+            || lower_p == "mcp_config.json"
+            || lower_p == "server.json"
+            || lower_p == ".mcp/server.json"
+        {
             add_unique(&mut tags, &mut seen, "mcp");
         }
         if lower_p == "claude.md" || lower_p.starts_with(".claude") {
@@ -77,11 +96,54 @@ pub fn extract_stack_tags(
         if lower_p.starts_with(".github/workflows") {
             add_unique(&mut tags, &mut seen, "github");
         }
-        if lower_p == "next.config.js"
-            || lower_p == "next.config.mjs"
-            || lower_p == "next.config.ts"
-        {
+        if lower_p.starts_with("next.config.") {
             add_unique(&mut tags, &mut seen, "nextjs");
+        }
+        if lower_p.starts_with("vite.config.") {
+            add_unique(&mut tags, &mut seen, "vite");
+        }
+        if lower_p.starts_with("tailwind.config.") {
+            add_unique(&mut tags, &mut seen, "tailwind");
+        }
+        if lower_p.starts_with("drizzle.config.") || lower_p.contains("/drizzle") {
+            add_unique(&mut tags, &mut seen, "drizzle");
+        }
+        if lower_p.starts_with("prisma/") || lower_p.ends_with(".prisma") {
+            add_unique(&mut tags, &mut seen, "prisma");
+        }
+        if lower_p == "vercel.json" {
+            add_unique(&mut tags, &mut seen, "vercel");
+        }
+        if lower_p == "wrangler.toml" || lower_p == "wrangler.jsonc" {
+            add_unique(&mut tags, &mut seen, "cloudflare");
+        }
+        if lower_p == "bun.lockb" || lower_p == "bun.lock" || lower_p == "bunfig.toml" {
+            add_unique(&mut tags, &mut seen, "bun");
+        }
+        if lower_p == "deno.json" || lower_p == "deno.jsonc" || lower_p == "deno.lock" {
+            add_unique(&mut tags, &mut seen, "deno");
+        }
+        if lower_p == "chart.yaml"
+            || lower_p.ends_with("/chart.yaml")
+            || lower_p == "helmfile.yaml"
+            || lower_p.starts_with("helm/")
+        {
+            add_unique(&mut tags, &mut seen, "helm");
+        }
+        if lower_p.starts_with("k8s/")
+            || lower_p.starts_with("kubernetes/")
+            || lower_p.contains("kustomization.")
+        {
+            add_unique(&mut tags, &mut seen, "kubernetes");
+        }
+        if lower_p.contains("argocd") || lower_p.starts_with("argo/") {
+            add_unique(&mut tags, &mut seen, "argo");
+        }
+        if lower_p.ends_with(".tf") || lower_p.starts_with("terraform/") {
+            add_unique(&mut tags, &mut seen, "terraform");
+        }
+        if lower_p.starts_with("dags/") && lower_p.ends_with(".py") {
+            add_unique(&mut tags, &mut seen, "airflow");
         }
     }
 
@@ -95,12 +157,37 @@ pub fn extract_stack_tags(
     for (needle, tag) in [
         ("postgres", "postgres"),
         ("sqlx", "postgres"),
-        ("pg", "postgres"),
+        ("\"pg\"", "postgres"),
+        ("neondatabase", "neon"),
+        ("supabase", "supabase"),
         ("sqlite", "sqlite"),
         ("duckdb", "duckdb"),
         ("redis", "redis"),
+        ("drizzle-orm", "drizzle"),
+        ("prisma", "prisma"),
+        ("@clerk/", "clerk"),
+        ("stripe", "stripe"),
         ("react", "react"),
         ("\"next\"", "nextjs"),
+        ("svelte", "svelte"),
+        ("\"vue\"", "vue"),
+        ("tailwindcss", "tailwind"),
+        ("\"vite\"", "vite"),
+        ("cloudflare", "cloudflare"),
+        ("vercel", "vercel"),
+        ("apache-airflow", "airflow"),
+        ("pyspark", "spark"),
+        ("aws-sdk", "aws"),
+        ("boto3", "aws"),
+        ("google-cloud", "gcp"),
+        ("anthropic", "anthropic"),
+        ("openai", "openai"),
+        ("google-genai", "gemini"),
+        ("@google/genai", "gemini"),
+        ("graphql", "graphql"),
+        ("kafka", "kafka"),
+        ("tonic", "grpc"),
+        ("grpc", "grpc"),
         ("wasm", "wasm"),
         ("modelcontextprotocol", "mcp"),
         ("rmcp", "mcp"),
@@ -135,10 +222,14 @@ pub fn classify_archetype(
         if p == ".claude-plugin/plugin.json" {
             has_claude_plugin = true;
         }
-        if p == "src/main.rs" || p.starts_with("cmd/") || p == "main.go" {
+        if p == "src/main.rs"
+            || p.ends_with("/src/main.rs")
+            || p.starts_with("cmd/")
+            || p == "main.go"
+        {
             has_bin_manifest = true;
         }
-        if p == "src/lib.rs" {
+        if p == "src/lib.rs" || p.ends_with("/src/lib.rs") {
             has_lib_manifest = true;
         }
         if p == "web/index.html"
@@ -159,7 +250,7 @@ pub fn classify_archetype(
             has_research_files = true;
         }
 
-        if p == "cargo.toml" {
+        if p == "cargo.toml" || p.ends_with("/cargo.toml") {
             if c.contains("[[bin]]") {
                 has_bin_manifest = true;
             }
@@ -248,6 +339,10 @@ fn lang_tag(language: &str, stack_tags: &[String]) -> &'static str {
         "go"
     } else if stack_tags.iter().any(|t| t == "python") || language == "Python" {
         "python"
+    } else if stack_tags.iter().any(|t| t == "bun") {
+        "bun"
+    } else if stack_tags.iter().any(|t| t == "deno") {
+        "deno"
     } else if stack_tags.iter().any(|t| t == "typescript") {
         "ts"
     } else if language == "TypeScript/JS" {
@@ -257,93 +352,240 @@ fn lang_tag(language: &str, stack_tags: &[String]) -> &'static str {
     }
 }
 
-fn storage_node(stack_tags: &[String]) -> Option<&'static str> {
-    if stack_tags.iter().any(|t| t == "postgres") {
-        Some("Postgres [postgres]")
-    } else if stack_tags.iter().any(|t| t == "duckdb") {
-        Some("DuckDB [duckdb]")
-    } else if stack_tags.iter().any(|t| t == "sqlite") {
-        Some("SQLite [sqlite]")
-    } else if stack_tags.iter().any(|t| t == "redis") {
-        Some("Redis [redis]")
-    } else {
-        None
+fn has_tag(stack_tags: &[String], needle: &str) -> bool {
+    stack_tags.iter().any(|t| t == needle)
+}
+
+fn storage_nodes(stack_tags: &[String]) -> Vec<&'static str> {
+    let mut out = Vec::new();
+    for (tag, label) in [
+        ("prisma", "Prisma ORM [prisma]"),
+        ("drizzle", "Drizzle ORM [drizzle]"),
+        ("neon", "Neon DB [neon]"),
+        ("supabase", "Supabase [supabase]"),
+        ("postgres", "Postgres [postgres]"),
+        ("duckdb", "DuckDB [duckdb]"),
+        ("sqlite", "SQLite [sqlite]"),
+        ("redis", "Redis [redis]"),
+        ("kafka", "Kafka [kafka]"),
+    ] {
+        if has_tag(stack_tags, tag) {
+            out.push(label);
+        }
+    }
+    out
+}
+
+fn push_cap(list: &mut Vec<String>, item: String, max: usize) {
+    if list.len() < max && !list.iter().any(|existing| existing == &item) {
+        list.push(item);
     }
 }
 
-fn build_flow_spec(archetype: Archetype, meta: &ProjectMetadata, stack_tags: &[String]) -> String {
+pub fn synthesize_flow_spec(
+    files_with_content: &[(String, String)],
+    meta: &ProjectMetadata,
+    archetype: Archetype,
+    stack_tags: &[String],
+) -> String {
     let ltag = lang_tag(&meta.language, stack_tags);
-    let has_wasm = stack_tags.iter().any(|t| t == "wasm");
-    let has_mcp = stack_tags.iter().any(|t| t == "mcp") || meta.has_mcp;
-    let db = storage_node(stack_tags);
+    let has_wasm = has_tag(stack_tags, "wasm");
+    let has_mcp = has_tag(stack_tags, "mcp") || meta.has_mcp;
+    let has_web_dir = files_with_content.iter().any(|(p, _)| {
+        let l = p.trim_start_matches("./").to_ascii_lowercase();
+        l == "web/index.html" || l.starts_with("web/") || l.starts_with("app/")
+    });
+    let has_cli = archetype == Archetype::Cli
+        || files_with_content.iter().any(|(p, c)| {
+            let l = p.trim_start_matches("./").to_ascii_lowercase();
+            l == "src/main.rs"
+                || l.ends_with("/src/main.rs")
+                || l.starts_with("cmd/")
+                || l == "main.go"
+                || c.to_ascii_lowercase().contains("[[bin]]")
+        });
 
-    match archetype {
-        Archetype::Cli => {
-            let mut outputs = vec![format!("CLI Binary [{ltag}]")];
-            if has_wasm {
-                outputs.push("WASM Studio [wasm]".to_string());
-            }
-            if has_mcp {
-                outputs.push("MCP Server [mcp]".to_string());
-            }
-            if let Some(store) = db {
-                outputs.push(store.to_string());
-            }
-            if outputs.len() == 1 {
-                outputs.push("JSON / SVG [github]".to_string());
-            }
-            format!(
-                "Input [linux] -[parse]-> Core Engine [{ltag}] -> {}",
-                outputs.join(", ")
-            )
-        }
-        Archetype::AgentSkill => {
-            let core = format!("{} [{ltag}]", meta.name);
-            let mut targets = vec!["Claude [claude]".to_string(), "Codex [codex]".to_string()];
-            if has_mcp {
-                targets.push("Cursor [cursor]".to_string());
-            }
-            format!(
-                "SKILL.md [mcp] -[invoke]-> {core} -> {}",
-                targets.join(", ")
-            )
-        }
-        Archetype::McpServer => {
-            let backend = db.unwrap_or("Local Files [linux]");
-            format!(
-                "Claude [claude], Cursor [cursor] -[JSON-RPC]-> MCP Server [mcp] -[exec]-> Core [{ltag}] -> {backend}"
-            )
-        }
-        Archetype::LibrarySdk => {
-            let backend = db.unwrap_or("Zero-Dep Output");
-            format!(
-                "Host App [{ltag}] -[import]-> {} API [{ltag}] -> Core Engine -> {backend}",
-                meta.name
-            )
-        }
-        Archetype::WebApp => {
-            let ui_tag = if stack_tags.iter().any(|t| t == "nextjs") {
-                "nextjs"
-            } else if stack_tags.iter().any(|t| t == "react") {
-                "react"
-            } else {
-                ltag
-            };
-            let core = if has_wasm {
-                "WASM Engine [wasm]"
-            } else {
-                "App State [ts]"
-            };
-            let tail = db.unwrap_or("Static Assets [github]");
-            format!("Browser UI [{ui_tag}] -[events]-> {core} -> {tail}")
-        }
-        Archetype::Research => {
-            let data = db.unwrap_or("Dataset [python]");
-            format!(
-                "{data} -[load]-> Eval Pipeline [{ltag}] -> Reproducible Metrics, Paper / Bench"
-            )
+    let mut interfaces: Vec<String> = Vec::new();
+    if has_tag(stack_tags, "nextjs") {
+        push_cap(&mut interfaces, "Next.js UI [nextjs]".to_string(), 3);
+    } else if has_tag(stack_tags, "vite") {
+        push_cap(&mut interfaces, "Vite UI [vite]".to_string(), 3);
+    } else if has_tag(stack_tags, "svelte") {
+        push_cap(&mut interfaces, "Svelte UI [svelte]".to_string(), 3);
+    } else if has_tag(stack_tags, "vue") {
+        push_cap(&mut interfaces, "Vue UI [vue]".to_string(), 3);
+    } else if has_tag(stack_tags, "react") {
+        push_cap(&mut interfaces, "React UI [react]".to_string(), 3);
+    } else if has_tag(stack_tags, "tailwind") {
+        push_cap(&mut interfaces, "Tailwind UI [tailwind]".to_string(), 3);
+    } else if has_web_dir && archetype == Archetype::WebApp {
+        if has_wasm {
+            push_cap(&mut interfaces, "Web Studio [wasm]".to_string(), 3);
+        } else {
+            push_cap(&mut interfaces, format!("Web UI [{ltag}]"), 3);
         }
     }
+
+    if has_cli && archetype != Archetype::WebApp {
+        push_cap(&mut interfaces, format!("CLI [{ltag}]"), 3);
+    }
+    if meta.has_skill {
+        push_cap(&mut interfaces, "SKILL.md [claude]".to_string(), 3);
+    }
+    if has_mcp && archetype != Archetype::McpServer {
+        push_cap(&mut interfaces, "MCP Server [mcp]".to_string(), 3);
+    }
+    if interfaces.is_empty() {
+        if archetype == Archetype::McpServer {
+            interfaces.push("Claude [claude]".to_string());
+            interfaces.push("Cursor [cursor]".to_string());
+        } else if has_web_dir {
+            interfaces.push(if has_wasm {
+                "Web Studio [wasm]".to_string()
+            } else {
+                format!("Web UI [{ltag}]")
+            });
+        } else {
+            interfaces.push("Input [linux]".to_string());
+        }
+    }
+
+    let core_node = if archetype == Archetype::McpServer {
+        format!("{} [mcp]", meta.name)
+    } else if has_tag(stack_tags, "airflow") {
+        "Airflow DAGs [airflow]".to_string()
+    } else {
+        format!("{} Core [{ltag}]", meta.name)
+    };
+
+    let mut services: Vec<String> = Vec::new();
+    for (tag, label) in [
+        ("clerk", "Auth [clerk]"),
+        ("stripe", "Stripe [stripe]"),
+        ("anthropic", "Anthropic [anthropic]"),
+        ("openai", "OpenAI [openai]"),
+        ("gemini", "Gemini [gemini]"),
+        ("spark", "Spark [spark]"),
+        ("graphql", "GraphQL [graphql]"),
+        ("grpc", "gRPC [grpc]"),
+    ] {
+        if has_tag(stack_tags, tag) {
+            push_cap(&mut services, label.to_string(), 3);
+        }
+    }
+
+    let stores = storage_nodes(stack_tags);
+    let mut outputs: Vec<String> = Vec::new();
+    for s in &stores {
+        push_cap(&mut outputs, (*s).to_string(), 3);
+    }
+    if outputs.is_empty() {
+        for sv in &services {
+            push_cap(&mut outputs, sv.clone(), 3);
+        }
+    }
+
+    let mut runtime: Vec<String> = Vec::new();
+    if has_wasm && !interfaces.iter().any(|n| n.contains("[wasm]")) {
+        push_cap(&mut runtime, "WASM [wasm]".to_string(), 3);
+    }
+    for (tag, label) in [
+        ("vercel", "Vercel [vercel]"),
+        ("cloudflare", "Cloudflare [cloudflare]"),
+        ("docker", "Docker [docker]"),
+        ("kubernetes", "Kubernetes [kubernetes]"),
+        ("helm", "Helm [helm]"),
+        ("argo", "Argo CD [argo]"),
+        ("terraform", "Terraform [terraform]"),
+        ("aws", "AWS [aws]"),
+        ("gcp", "GCP [gcp]"),
+        ("github", "GitHub CI [github]"),
+    ] {
+        if has_tag(stack_tags, tag) {
+            push_cap(&mut runtime, label.to_string(), 3);
+        }
+    }
+
+    if outputs.is_empty() && runtime.is_empty() {
+        match archetype {
+            Archetype::AgentSkill => {
+                outputs.push("Claude [claude]".to_string());
+                outputs.push("Codex [codex]".to_string());
+            }
+            Archetype::McpServer => {
+                outputs.push("Local Files [linux]".to_string());
+            }
+            Archetype::Research => {
+                outputs.push("Eval Metrics [python]".to_string());
+            }
+            _ => {
+                outputs.push("JSON / SVG [github]".to_string());
+            }
+        }
+    }
+
+    let in_edge = match archetype {
+        Archetype::McpServer => "JSON-RPC",
+        Archetype::AgentSkill => "invoke",
+        Archetype::WebApp => "events",
+        Archetype::Research => "load",
+        _ => "dispatch",
+    };
+
+    let mut lines = Vec::new();
+    lines.push(format!(
+        "{} -[{in_edge}]-> {core_node}",
+        interfaces.join(", ")
+    ));
+
+    if !outputs.is_empty() && !runtime.is_empty() {
+        // Connect core -> services/stores and core -> runtime/infra cleanly
+        lines.push(format!("{core_node} -[data]-> {}", outputs.join(", ")));
+        lines.push(format!("{core_node} -[runtime]-> {}", runtime.join(", ")));
+    } else if !outputs.is_empty() {
+        lines.push(format!("{core_node} -[emit]-> {}", outputs.join(", ")));
+    } else {
+        lines.push(format!("{core_node} -[deploy]-> {}", runtime.join(", ")));
+    }
+
+    lines.join("\n")
+}
+
+pub fn flow_spec_from_files(
+    files_with_content: &[(String, String)],
+    fallback_name: &str,
+) -> String {
+    let meta = inspect_project_files(files_with_content, fallback_name);
+    let readme_opt = files_with_content
+        .iter()
+        .find(|(p, _)| p.trim_start_matches("./").eq_ignore_ascii_case("readme.md"))
+        .map(|(_, c)| c.as_str());
+    let archetype = classify_archetype(files_with_content, &meta, readme_opt);
+    let stack_tags = extract_stack_tags(files_with_content, &meta, readme_opt);
+    synthesize_flow_spec(files_with_content, &meta, archetype, &stack_tags)
+}
+
+pub fn flow_from_files(
+    files_with_content: &[(String, String)],
+    fallback_name: &str,
+    opts: &FlowOptions,
+) -> Result<String, String> {
+    let spec = flow_spec_from_files(files_with_content, fallback_name);
+    render_flow_svg(&spec, opts)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn flow_from_path(root: &std::path::Path, opts: &FlowOptions) -> Result<String, String> {
+    if !root.exists() {
+        return Err(format!("path '{}' does not exist", root.display()));
+    }
+    let files = crate::scaffold::collect_repo_files_with_content(root);
+    let fallback_name = root
+        .canonicalize()
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
+        .unwrap_or_else(|| "project".to_string());
+    flow_from_files(&files, &fallback_name, opts)
 }
 
 fn build_transformed_readme(
@@ -382,13 +624,13 @@ fn build_transformed_readme(
         })
         .map(|(p, _)| p.trim_start_matches("./").to_string());
 
-    let license_type =
-        crate::audit::compute_agent_license_readiness("", files_with_content).license_type;
-    let license_display = if license_type == "present" || license_type == "Custom" {
-        "Open Source"
-    } else {
-        license_type.as_str()
-    };
+    let readiness = compute_agent_license_readiness("", files_with_content);
+    let license_display =
+        if readiness.license_type == "present" || readiness.license_type == "Custom" {
+            "Open Source"
+        } else {
+            readiness.license_type.as_str()
+        };
 
     let license_line = if has_file("LICENSE") {
         format!("{license_display} — see [LICENSE](LICENSE).")
@@ -403,11 +645,41 @@ fn build_transformed_readme(
             "See [Agent Skill]({sp}) (`npx skills add sagox/{}`).",
             meta.name
         )
+    } else if readiness.has_server_json {
+        format!(
+            "Discovered via [server.json](server.json) and `npx skills add <owner>/{}`.",
+            meta.name
+        )
     } else {
         format!(
             "Compatible with `npx skills add <owner>/{}` and `.mcp.json`.",
             meta.name
         )
+    };
+
+    let mut readiness_badges = Vec::new();
+    if readiness.has_agents_md {
+        readiness_badges.push("`AGENTS.md`");
+    }
+    if readiness.has_claude_md {
+        readiness_badges.push("`CLAUDE.md`");
+    }
+    if readiness.has_ai_md {
+        readiness_badges.push("`AI.md`");
+    }
+    if readiness.has_design_md {
+        readiness_badges.push("`DESIGN.md`");
+    }
+    if readiness.has_server_json {
+        readiness_badges.push("`server.json`");
+    }
+    if readiness.has_mcp_json {
+        readiness_badges.push("`.mcp.json`");
+    }
+    let readiness_note = if readiness_badges.is_empty() {
+        "none detected (consider `AGENTS.md`, `AI.md`, `DESIGN.md`, or `server.json`)".to_string()
+    } else {
+        readiness_badges.join(" · ")
     };
 
     let tags_line = if stack_tags.is_empty() {
@@ -425,7 +697,7 @@ fn build_transformed_readme(
                 meta.install_cmd
             ),
             format!(
-                "## Quickstart\n\n```bash\n# Run primary command locally (0 external cloud calls)\n{} --help\n\n# Generate refreshed dark/light visuals\nreadme-visual-skill flow --spec \"{flow_spec}\" --out {arch_svg}\n```",
+                "## Quickstart\n\n```bash\n# Run primary command locally (0 external cloud calls)\n{} --help\n\n# Auto-generate architecture diagram from repo\nreadme-visual-skill flow --from . --out {arch_svg}\n```",
                 meta.name
             ),
             "- **Local-first scope:** Runs deterministically offline without remote API calls.\n- **Platform targets:** Prebuilt binaries target Linux and macOS; build from source for custom targets.".to_string(),
@@ -436,7 +708,7 @@ fn build_transformed_readme(
                 meta.name
             ),
             format!(
-                "## Skill Workflow & Trigger\n\n- **Archetype:** Agent Skill (`{tags_line}`)\n- **Discovery:** {skill_ref}\n\n```bash\n{}\n```",
+                "## Skill Workflow & Trigger\n\n- **Archetype:** Agent Skill (`{tags_line}`)\n- **Agent & Spec Readiness:** {readiness_note}\n- **Discovery:** {skill_ref}\n\n```bash\n{}\n```",
                 meta.install_cmd
             ),
             "- **Deterministic helper boundary:** Companion CLI/MCP tools run locally; model judgment remains with the host coding agent.\n- **Host prerequisites:** Requires a compatible agent harness (Claude Code, Codex, Cursor, or Antigravity).".to_string(),
@@ -447,7 +719,7 @@ fn build_transformed_readme(
                 meta.install_cmd, meta.name, meta.name
             ),
             format!(
-                "## Exposed MCP Tools\n\n- **Transport:** `stdio` (supports `Content-Length` and newline-delimited JSON-RPC 2.0)\n- **Stack:** `{tags_line}`\n- **Discovery:** {skill_ref}"
+                "## Exposed MCP Tools\n\n- **Transport:** `stdio` (supports `Content-Length` and newline-delimited JSON-RPC 2.0)\n- **Registry & Agent Readiness:** {readiness_note}\n- **Stack:** `{tags_line}`\n- **Discovery:** {skill_ref}"
             ),
             "- **Transport scope:** Designed for local `stdio` MCP sessions; does not expose an unauthenticated remote HTTP server.\n- **Offline guarantee:** Operates purely on local inputs without uploading workspace data.".to_string(),
         ),
@@ -462,7 +734,7 @@ fn build_transformed_readme(
         Archetype::WebApp => (
             format!("```bash\n{}\n```", meta.install_cmd),
             format!(
-                "## Architecture & CSP Guarantees\n\n- **Archetype:** Web App / Browser Studio (`{tags_line}`)\n- **Security:** Enforces strict Content-Security-Policy (`connect-src 'self'`; zero remote telemetry).\n- **Agent Integration:** {skill_ref}"
+                "## Architecture & CSP Guarantees\n\n- **Archetype:** Web App / Browser Studio (`{tags_line}`)\n- **Design & Agent Spec Readiness:** {readiness_note}\n- **Security:** Enforces strict Content-Security-Policy (`connect-src 'self'`; zero remote telemetry).\n- **Agent Integration:** {skill_ref}"
             ),
             "- **Client-side execution:** Runs in browser memory without persistent server-side storage.\n- **Browser support:** Requires modern WebAssembly and ES2020 support.".to_string(),
         ),
@@ -510,7 +782,7 @@ pub fn transform_project(
     let archetype = archetype_override
         .unwrap_or_else(|| classify_archetype(files_with_content, &meta, readme_opt));
     let stack_tags = extract_stack_tags(files_with_content, &meta, readme_opt);
-    let flow_spec = build_flow_spec(archetype, &meta, &stack_tags);
+    let flow_spec = synthesize_flow_spec(files_with_content, &meta, archetype, &stack_tags);
     let clean_out = out_dir.trim_end_matches('/');
 
     let mut metrics = vec![
@@ -633,9 +905,10 @@ pub fn transform_project(
         theme.as_str(),
         clean_out
     );
+    let single_line_flow = flow_spec.replace('\n', "; ");
     let recommended_flow_cmd = format!(
         "readme-visual-skill flow --spec \"{}\" --title \"{} — Architecture\" --theme {} --mode dark --out {}/architecture.svg",
-        flow_spec,
+        single_line_flow,
         meta.name,
         theme.as_str(),
         clean_out
@@ -660,10 +933,21 @@ pub fn transform_project(
             audit_after.score, audit_after.grade
         ));
     }
-    if !audit_after.agent_license_readiness.has_agents_md {
+    if !audit_after.agent_license_readiness.has_agents_md
+        && !audit_after.agent_license_readiness.has_ai_md
+    {
         notes.push(
-            "Consider adding AGENTS.md / CLAUDE.md for coding-agent repo orientation.".to_string(),
+            "Consider adding AGENTS.md / AI.md / CLAUDE.md for coding-agent repo orientation."
+                .to_string(),
         );
+    }
+    if archetype == Archetype::WebApp && !audit_after.agent_license_readiness.has_design_md {
+        notes.push(
+            "Consider adding DESIGN.md for UI design-token & component spec readiness.".to_string(),
+        );
+    }
+    if archetype == Archetype::McpServer && !audit_after.agent_license_readiness.has_server_json {
+        notes.push("Consider adding server.json for MCP registry discoverability.".to_string());
     }
     if audit_after.agent_license_readiness.license_type == "missing" {
         notes.push("Missing LICENSE file — add MIT, Apache-2.0, or MITNC-1.0.".to_string());
