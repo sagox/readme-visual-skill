@@ -32,12 +32,12 @@ npx skills add sagox/readme-visual-skill
 
 ### Measured Performance (`./bench/run_bench.sh`)
 
-| Workload | `readme-visual-skill` (630.2 KB binary) | Throughput | Python3 Stdlib Baseline | External Deps |
+| Workload | `readme-visual-skill` (593.4 KB binary) | Throughput | Python3 Stdlib Baseline | External Deps |
 |---|---:|---:|---:|---:|
-| `audit` (414-line README + local link & readiness check) | **4.97 ms** | **201 ops/s** | 43.84 ms (**8.83x** faster) | **0 crates** |
-| `hero` (`1200x400` dark + light SVG pair) | **3.05 ms** | **328 ops/s** | 45.36 ms (**14.89x** faster) | **0 crates** |
-| `flow` (multi-lane DAG SVG + stack pills) | **3.27 ms** | **306 ops/s** | 22.47 ms (**6.88x** faster) | **0 crates** |
-| `bench-card` (auto-scaled SVG bar card) | **3.19 ms** | **313 ops/s** | — | **0 crates** |
+| `audit` (414-line README + local link & readiness check) | **5.60 ms** | **178 ops/s** | 41.73 ms (**7.45x** faster) | **0 crates** |
+| `hero` (`1200x400` dark + light SVG pair) | **3.07 ms** | **325 ops/s** | 36.70 ms (**11.94x** faster) | **0 crates** |
+| `flow` (multi-lane DAG SVG + stack pills) | **3.02 ms** | **332 ops/s** | 21.70 ms (**7.19x** faster) | **0 crates** |
+| `bench-card` (auto-scaled SVG bar card) | **2.82 ms** | **354 ops/s** | — | **0 crates** |
 
 *Methodology: Median of 15 runs on Linux x86_64 (`bench/run_bench.sh`). `readme-visual-skill` performs full 10-check auditing, `AGENTS.md`/`AI.md`/`DESIGN.md`/`server.json`/`LICENSE` readiness checks, XML-escaped typography sizing, and curved DAG layout; the Python3 baseline only runs minimal regex/template emission.*
 
@@ -86,13 +86,13 @@ readme-visual-skill scaffold . --theme swiss --out docs --write
 readme-visual-skill hero \
   --title "my-project" \
   --subtitle "Fast offline developer CLI" \
-  --metrics "630 KB binary,MIT License,MCP Ready" \
+  --metrics "593 KB binary,MIT License,MCP Ready" \
   --theme obsidian --mode both --out docs/hero.svg --picture
 
 # Render reproducible benchmark comparison SVG card
 readme-visual-skill bench-card \
   --title "Cold-Start Latency" --metric "Latency (ms)" \
-  --rows "my-project:3.1:ms,Python Baseline:45.4:ms" \
+  --rows "my-project:3.1:ms,Python Baseline:36.7:ms" \
   --theme terminal --mode dark --out docs/bench.svg
 
 # Shell completions
@@ -137,8 +137,8 @@ By default, `transform` prints the blueprint without touching existing files; `-
 
 ## Four Surfaces, One Pure-Rust `std` Core
 
-1. **Native CLI (`readme-visual-skill`)**: 630.2 KB stripped binary compiled offline with zero third-party crates.
-2. **Strict-CSP WASM Studio ([GitHub Pages](https://sagox.github.io/readme-visual-skill/))**: Runs in browser RAM (`connect-src 'self'`, zero uploads) with live theme switching, **Flow: Full-Stack AI (47 Icons)** preset, **Transform** archetype blueprint inspector, 1-click `.svg` download, `<picture>` copy, and `#preset=` URL sharing.
+1. **Native CLI (`readme-visual-skill`)**: 593.4 KB stripped binary compiled offline with zero third-party crates.
+2. **Strict-CSP WASM Studio ([GitHub Pages](https://sagox.github.io/readme-visual-skill/))**: 273.5 KB Rust-WASM bundle running in browser RAM (`connect-src 'self'`, zero uploads) with live theme switching, **Flow: Full-Stack AI (47 Icons)** preset, **Transform** archetype blueprint inspector, 1-click `.svg` download, `<picture>` copy, and `#preset=` URL sharing.
 3. **Dual-Framed MCP Server (`readme-visual-skill mcp`)**: Exposes 6 tools (`audit_readme`, `generate_hero_svg`, `generate_flow_svg` with `spec` or `repo_path`, `generate_bench_card`, `scaffold_visual_kit`, `transform_readme`) over `Content-Length` and newline-delimited JSON-RPC 2.0, packaged for Claude Code (`.claude-plugin/plugin.json`), Codex (`.codex-plugin/plugin.json`), Cursor (`.cursor-plugin/plugin.json`), and Antigravity (`mcp_config.json`, `.agents/skills/`).
    ```json
    {

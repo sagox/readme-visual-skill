@@ -48,7 +48,7 @@ curl -fsSL https://raw.githubusercontent.com/sagox/readme-visual-skill/main/inst
    readme-visual-skill hero \
      --title "your-project" \
      --subtitle "Zero-dependency local tool — <4 ms offline" \
-     --metrics "630 KB binary,MIT License,MCP Ready" \
+     --metrics "593 KB binary,MIT License,MCP Ready" \
      --theme obsidian --mode both --out docs/hero.svg --picture
 
    # Explicit architecture pipeline flow SVG with [tag] & keyword-matched tech-stack icon pills
@@ -59,7 +59,7 @@ curl -fsSL https://raw.githubusercontent.com/sagox/readme-visual-skill/main/inst
    # Reproducible benchmark comparison card
    readme-visual-skill bench-card \
      --title "Latency Comparison" --metric "Latency (ms)" \
-     --rows "your-tool:3.1:ms,Python Baseline:45.4:ms" \
+     --rows "your-tool:3.1:ms,Python Baseline:36.7:ms" \
      --theme terminal --mode dark --out docs/bench.svg
    ```
 

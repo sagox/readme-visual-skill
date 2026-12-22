@@ -18,8 +18,8 @@ readme-visual-skill flow --spec "Next.js [nextjs] -[edge]-> Vercel [vercel], Cle
 readme-visual-skill transform . --theme swiss --out docs --write
 readme-visual-skill audit . --strict --min-score 90
 readme-visual-skill scaffold . --theme swiss --out docs --write
-readme-visual-skill hero --title "my-app" --subtitle "Fast offline CLI" --metrics "630 KB,MIT" --mode both --out docs/hero.svg --picture
-readme-visual-skill bench-card --title "Latency" --metric "Latency (ms)" --rows "Rust:3.1:ms,Python:45.4:ms" --out docs/bench.svg
+readme-visual-skill hero --title "my-app" --subtitle "Fast offline CLI" --metrics "593 KB,MIT" --mode both --out docs/hero.svg --picture
+readme-visual-skill bench-card --title "Latency" --metric "Latency (ms)" --rows "Rust:3.1:ms,Python:36.7:ms" --out docs/bench.svg
 ```
 
 ## MCP Tools (`readme-visual-skill mcp`)

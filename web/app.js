@@ -35,7 +35,7 @@ const PRESETS = {
     title: "readme-visual-skill",
     eyebrow: "ZERO-DEPENDENCY VISUAL KIT v0.3",
     subtitle: "Zero-DSL flow --from ., 47 stack icons, AI.md/DESIGN.md/server.json readiness, 6-archetype transform in ~3 ms.",
-    metrics: "630 KB Rust binary, flow --from <dir>, 47 stack icons, MCP + WASM"
+    metrics: "593 KB Rust binary, 273 KB WASM, 47 stack icons, flow --from <dir>"
   },
   "flow-stack": {
     tab: "flow",
@@ -68,7 +68,7 @@ const PRESETS = {
     benchTitle: "Cold-Start CLI Latency",
     benchMetric: "Latency (ms)",
     benchRows:
-      "readme-visual-skill hero:3.05:ms\nreadme-visual-skill flow:3.27:ms\nreadme-visual-skill audit:4.97:ms\nPython3 flow baseline:22.47:ms\nPython3 audit baseline:43.84:ms",
+      "readme-visual-skill flow:3.02:ms\nreadme-visual-skill hero:3.07:ms\nreadme-visual-skill audit:5.60:ms\nPython3 flow baseline:21.70:ms\nPython3 audit baseline:41.73:ms",
     benchFooter: "Measured locally via bench/run_bench.sh (median of 15 runs, Linux x86_64)"
   },
   "audit-slop": {
@@ -96,7 +96,7 @@ const PRESETS = {
       "",
       "# readme-visual-skill",
       "",
-      "**630 KB single-binary, zero-dependency README transformer, auditor & dark/light SVG generator — ~3 ms offline.**",
+      "**593 KB single-binary, zero-dependency README transformer, auditor & dark/light SVG generator — ~3 ms offline.**",
       "",
       "<picture>",
       "  <source media=\"(prefers-color-scheme: dark)\" srcset=\"docs/hero-dark.svg\" />",
