@@ -740,16 +740,15 @@ fn render_walkthrough_html(
     readiness: &crate::model::AgentLicenseReadiness,
     notes: &[String],
 ) -> String {
-    let tags_html: String = stack_tags
-        .iter()
-        .map(|t| format!("<span class=\"tag\">{}</span>", escape_html(t)))
-        .collect::<Vec<_>>()
-        .join("");
-    let notes_html: String = notes
-        .iter()
-        .map(|n| format!("<li>{}</li>", escape_html(n)))
-        .collect::<Vec<_>>()
-        .join("");
+    use std::fmt::Write;
+    let mut tags_html = String::new();
+    for t in stack_tags {
+        let _ = write!(tags_html, "<span class=\"tag\">{}</span>", escape_html(t));
+    }
+    let mut notes_html = String::new();
+    for n in notes {
+        let _ = write!(notes_html, "<li>{}</li>", escape_html(n));
+    }
     let clean_install = install_block
         .replace("```bash\n", "")
         .replace("```json\n", "")
