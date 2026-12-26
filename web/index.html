@@ -38,7 +38,7 @@
       <span class="label">Presets:</span>
       <button class="chip" type="button" data-preset="hero-studio">Hero: CLI Flagship</button>
       <button class="chip" type="button" data-preset="flow-stack">Flow: Stack Icons</button>
-      <button class="chip" type="button" data-preset="flow-fullstack">Flow: Full-Stack AI (47 Icons)</button>
+      <button class="chip" type="button" data-preset="flow-fullstack">Flow: Clustered Full-Stack (48 Icons)</button>
       <button class="chip" type="button" data-preset="flow-agent">Flow: Agent Pipeline</button>
       <button class="chip" type="button" data-preset="bench-rust">Bench: Rust vs Python</button>
       <button class="chip" type="button" data-preset="audit-slop">Audit: AI-Slop README</button>
@@ -58,34 +58,34 @@
         </label>
         <label class="field">
           <span>Eyebrow</span>
-          <input id="hero-eyebrow" type="text" value="ZERO-DEPENDENCY VISUAL KIT v0.3" />
+          <input id="hero-eyebrow" type="text" value="ZERO-DEPENDENCY VISUAL KIT v0.4" />
         </label>
         <label class="field full">
           <span>Subtitle</span>
-          <input id="hero-subtitle" type="text" value="Zero-DSL flow --from ., 47 stack icons, AI.md/DESIGN.md/server.json readiness, 6-archetype transform in ~3 ms." />
+          <input id="hero-subtitle" type="text" value="Clustered flow --from ., 48 brand vector icons, interactive HTML walkthroughs, 6-archetype transform in ~3 ms." />
         </label>
         <label class="field full">
           <span>Metrics (comma-separated pills)</span>
-          <input id="hero-metrics" type="text" value="593 KB Rust binary, 273 KB WASM, 47 stack icons, flow --from &lt;dir&gt;" />
+          <input id="hero-metrics" type="text" value="600 KB Rust binary, 48 brand vector icons, [group:Cluster] layout, --html walkthrough" />
         </label>
       </div>
     </section>
 
     <section class="panel hidden" id="panel-flow">
       <div class="panel-head">
-        <h2>System Flow Spec (47 Tech-Stack Icon Pills)</h2>
-        <span class="hint">Supports A -&gt; B, fan-out, -[RPC]-&gt;, 47 [tag] pills, or CLI zero-DSL: readme-visual-skill flow --from . --out docs/flow.svg</span>
+        <h2>System Flow Spec (48 Brand Vector Icons + Cluster Containers)</h2>
+        <span class="hint">Supports A -&gt; B, fan-out, -[RPC]-&gt;, 48 [tag] brand marks, [group:Label] clusters, or CLI: readme-visual-skill flow --from . --out docs/flow.svg</span>
       </div>
       <div class="form-grid">
         <label class="field full">
           <span>Diagram Title</span>
-          <input id="flow-title" type="text" value="Full-Stack AI &amp; Infra — Architecture" />
+          <input id="flow-title" type="text" value="Full-Stack AI &amp; Infra — Clustered Architecture" />
         </label>
         <label class="field full">
           <span>Pipeline Spec</span>
-          <textarea id="flow-spec" spellcheck="false">Next.js UI [nextjs] -[edge]-> Vercel [vercel], Clerk [clerk]
-Vercel [vercel] -[query]-> Drizzle ORM [drizzle] -> Neon DB [neon]
-Vercel [vercel] -[agents]-> Claude [anthropic], Stripe [stripe], MCP [mcp]</textarea>
+          <textarea id="flow-spec" spellcheck="false">Next.js UI [nextjs][group:Client &amp; Edge] -[edge]-&gt; Vercel [vercel][group:Client &amp; Edge], Clerk [clerk][group:Client &amp; Edge]
+Vercel [vercel][group:Client &amp; Edge] -[query]-&gt; Drizzle ORM [drizzle][group:Data &amp; Storage] -&gt; Neon DB [neon][group:Data &amp; Storage]
+Vercel [vercel][group:Client &amp; Edge] -[agents]-&gt; Claude [anthropic][group:AI &amp; Billing], Stripe [stripe][group:AI &amp; Billing], MCP [mcp][group:AI &amp; Billing]</textarea>
         </label>
       </div>
     </section>
@@ -121,16 +121,16 @@ Python3 audit baseline:41.73:ms</textarea>
 
     <section class="panel hidden" id="panel-audit">
       <div class="panel-head">
-        <h2>README.md Auditor (10 Checks · Agent &amp; License Readiness)</h2>
-        <span class="hint">Detects ASCII box-drawing art, emoji bloat, missing &lt;picture&gt;, missing Limitations, AGENTS.md / CLAUDE.md / AI.md / DESIGN.md / server.json / LICENSE</span>
+        <h2>README.md Auditor (10 Checks · Agent, Security &amp; License Readiness)</h2>
+        <span class="hint">Detects ASCII box-drawing art, emoji bloat, missing &lt;picture&gt;, missing Limitations, AGENTS.md / CLAUDE.md / AI.md / DESIGN.md / guides/index.json / server.json / LICENSE</span>
       </div>
       <textarea id="audit-input" class="tall" spellcheck="false"></textarea>
     </section>
 
     <section class="panel hidden" id="panel-transform">
       <div class="panel-head">
-        <h2>Project-Native README Transformation (6 Archetypes)</h2>
-        <span class="hint">Auto-classifies cli · agent-skill · mcp-server · library-sdk · web-app · research + zero-DSL architecture synthesis</span>
+        <h2>Project-Native README Transformation (6 Archetypes + HTML Walkthrough)</h2>
+        <span class="hint">Extracts real README commands + classifies cli · agent-skill · mcp-server · library-sdk · web-app · research + clustered architecture</span>
       </div>
       <div class="form-grid">
         <label class="field">
@@ -166,6 +166,7 @@ Python3 audit baseline:41.73:ms</textarea>
         <div class="head-actions">
           <button id="btn-copy-picture" class="btn secondary small" type="button">Copy &lt;picture&gt; Markdown</button>
           <button id="btn-download-svg" class="btn primary small" type="button">Download .svg</button>
+          <button id="btn-download-html" class="btn secondary small hidden" type="button">Download walkthrough.html</button>
           <button id="btn-copy-transform" class="btn primary small hidden" type="button">Copy Blueprint Markdown</button>
         </div>
       </div>
@@ -185,7 +186,7 @@ Python3 audit baseline:41.73:ms</textarea>
   </main>
 
   <footer class="footer">
-    <span>readme-visual-skill v0.3.0 runs pure Rust std compiled to WebAssembly. Zero uploads, zero telemetry, zero external requests.</span>
+    <span>readme-visual-skill v0.4.0 runs pure Rust std compiled to WebAssembly. Zero uploads, zero telemetry, zero external requests.</span>
     <span><a href="https://github.com/sagox/readme-visual-skill#limitations--non-goals" target="_blank" rel="noopener noreferrer">Limitations &amp; Non-Goals</a></span>
   </footer>
 

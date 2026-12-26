@@ -678,4 +678,84 @@ See [Agent Skill](SKILL.md) and [LICENSE](LICENSE).
         assert!(bundle.architecture_svg.contains(">NX</text>"));
         assert!(bundle.architecture_svg.contains(">NE</text>"));
     }
+
+    #[test]
+    fn flow_svg_renders_clustered_group_containers_and_blood_mark() {
+        let spec = concat!(
+            "Next.js UI [nextjs][group:Client & Edge] -[edge]-> Vercel [vercel][group:Client & Edge]\n",
+            "Vercel [vercel][group:Client & Edge] -[rpc]-> Engine [blood][group:Core Runtime] -> Neon [neon][group:Data & Storage]"
+        );
+        let svg = render_flow_svg(
+            spec,
+            &FlowOptions {
+                title: "Clustered Architecture".to_string(),
+                theme: Theme::Obsidian,
+                mode: ColorMode::Dark,
+            },
+        )
+        .unwrap();
+        assert!(svg.contains("3 clusters"));
+        assert!(svg.contains(">CLIENT &amp; EDGE</text>"));
+        assert!(svg.contains(">CORE RUNTIME</text>"));
+        assert!(svg.contains(">DATA &amp; STORAGE</text>"));
+        assert!(svg.contains(">BL</text>"));
+        assert!(!svg.contains("[group:"));
+    }
+
+    #[test]
+    fn transform_extracts_existing_commands_and_generates_walkthrough_html() {
+        let files = vec![
+            (
+                "Cargo.toml".to_string(),
+                "[package]\nname = \"my-cli\"\nversion = \"0.4.0\"\ndescription = \"Deterministic offline auditor\"\n[[bin]]\nname = \"my-cli\"\n".to_string(),
+            ),
+            ("LICENSE".to_string(), "MIT License".to_string()),
+            ("guides/index.json".to_string(), "{\"guides\":[]}".to_string()),
+            (
+                ".vscode/tasks.json".to_string(),
+                "{\"tasks\":[{\"runOptions\":{\"runOn\":\"folderOpen\"}}]}".to_string(),
+            ),
+        ];
+        let existing_readme = r#"# my-cli
+
+Catch slow queries offline without database credentials.
+
+```bash
+brew install sagox/tap/my-cli
+```
+
+```bash
+my-cli scan ./migrations --strict
+```
+"#;
+        let res = transform_project(
+            &files,
+            "my-cli",
+            Some(existing_readme),
+            None,
+            Theme::Swiss,
+            "docs",
+        );
+        assert!(res
+            .transformed_readme
+            .contains("brew install sagox/tap/my-cli"));
+        assert!(res
+            .transformed_readme
+            .contains("my-cli scan ./migrations --strict"));
+        assert!(res
+            .transformed_readme
+            .contains("Catch slow queries offline"));
+        assert!(res.walkthrough_html.contains("<!doctype html>"));
+        assert!(res.walkthrough_html.contains("1. Overview"));
+        assert!(res.walkthrough_html.contains("2. Architecture"));
+        assert!(res.walkthrough_html.contains("connect-src 'none'"));
+        assert!(res.audit_after.agent_license_readiness.has_guides_index);
+        assert_eq!(
+            res.audit_after
+                .agent_license_readiness
+                .security_warnings
+                .len(),
+            1
+        );
+    }
 }

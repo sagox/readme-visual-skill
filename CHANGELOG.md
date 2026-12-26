@@ -2,6 +2,15 @@
 
 All notable changes to `readme-visual-skill` are documented in this file.
 
+## [0.4.0] — 2026-12-26
+
+### Added
+- **Brand Vector Icons (48 Ecosystems, incl. `blood`):** Replaced generic geometric badge glyphs in `svg.rs` with 29 distinct brand-authentic vector marks (`RustGear`, `ReactAtom`, `NextCircleN`, `DockerContainers`, `K8sHelm`, `DbCylinder`, `ClaudeBurst`, `OpenAiKnot`, `GeminiAstroid`, `McpBridge`, `WasmBlock`, `BloodDrop`, etc.) alongside compact stack codes.
+- **Clustered Architectural Containers (`[group:Label]`):** Added `[group:Label]` / `[cluster:Label]` node syntax (`Next.js UI [nextjs][group:Client & Edge]`) and automatic cluster tagging in `flow --from .` (`Client & Interface`, `Core Runtime`, `Data & Output`, `Runtime & CI`) with 2D cluster-box overlap prevention and staggered multi-fanout edge pills.
+- **Interactive Offline HTML Walkthroughs (`transform --html`):** Added `render_walkthrough_html` (`walkthrough.html`, `connect-src 'none'`, 4 interactive steps, light/dark toggle) to `transform_project`, CLI `transform --html`, MCP `transform_readme`, and WASM `transform_project_json` + Studio download button.
+- **Real-Repo Command Extraction & `SHOWCASE.md`:** `transform` now preserves real install/usage commands and lead descriptions from existing `README.md` files (handling multi-line backslash continuations), and `SHOWCASE.md` showcases 3 rendered clustered architectures.
+- **`TREND-INJECT` Readiness & MCP 2.x:** Added `guides/index.json` detection and `.vscode/tasks.json` (`runOn: folderOpen`) / `.mcp.json` shell-pipe safety warnings in `audit`, plus `2025-11-25` MCP protocol negotiation.
+
 ## [0.3.0] — 2026-12-22
 
 ### Added

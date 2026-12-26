@@ -340,6 +340,7 @@ pub struct AgentLicenseReadiness {
     pub has_claude_md: bool,
     pub has_ai_md: bool,
     pub has_design_md: bool,
+    pub has_guides_index: bool,
     pub has_claude_plugin: bool,
     pub has_codex_plugin: bool,
     pub has_cursor_plugin: bool,
@@ -347,6 +348,7 @@ pub struct AgentLicenseReadiness {
     pub has_server_json: bool,
     pub skill_files: Vec<String>,
     pub license_type: String,
+    pub security_warnings: Vec<String>,
     pub readiness_summary: String,
 }
 
@@ -357,17 +359,23 @@ impl AgentLicenseReadiness {
             .iter()
             .map(|s| escape_json_str(s))
             .collect();
+        let warn_json: Vec<String> = self
+            .security_warnings
+            .iter()
+            .map(|s| escape_json_str(s))
+            .collect();
         format!(
             concat!(
-                "{{\"has_agents_md\":{},\"has_claude_md\":{},\"has_ai_md\":{},\"has_design_md\":{},",
+                "{{\"has_agents_md\":{},\"has_claude_md\":{},\"has_ai_md\":{},\"has_design_md\":{},\"has_guides_index\":{},",
                 "\"has_claude_plugin\":{},\"has_codex_plugin\":{},\"has_cursor_plugin\":{},",
                 "\"has_mcp_json\":{},\"has_server_json\":{},\"skill_files\":[{}],",
-                "\"license_type\":{},\"readiness_summary\":{}}}"
+                "\"license_type\":{},\"security_warnings\":[{}],\"readiness_summary\":{}}}"
             ),
             self.has_agents_md,
             self.has_claude_md,
             self.has_ai_md,
             self.has_design_md,
+            self.has_guides_index,
             self.has_claude_plugin,
             self.has_codex_plugin,
             self.has_cursor_plugin,
@@ -375,6 +383,7 @@ impl AgentLicenseReadiness {
             self.has_server_json,
             skills_json.join(","),
             escape_json_str(&self.license_type),
+            warn_json.join(","),
             escape_json_str(&self.readiness_summary),
         )
     }
@@ -548,6 +557,7 @@ pub struct TransformResult {
     pub recommended_flow_cmd: String,
     pub recommended_bench_cmd: String,
     pub transformed_readme: String,
+    pub walkthrough_html: String,
     pub audit_before: Option<AuditReport>,
     pub audit_after: AuditReport,
     pub scaffold: ScaffoldBundle,
@@ -567,7 +577,7 @@ impl TransformResult {
                 "{{\"metadata\":{},\"archetype\":{},\"archetype_label\":{},\"stack_tags\":[{}],",
                 "\"recommended_hero_cmd\":{},\"recommended_flow_spec\":{},",
                 "\"recommended_flow_cmd\":{},\"recommended_bench_cmd\":{},",
-                "\"transformed_readme\":{},\"audit_before\":{},\"audit_after\":{},",
+                "\"transformed_readme\":{},\"walkthrough_html\":{},\"audit_before\":{},\"audit_after\":{},",
                 "\"scaffold\":{},\"notes\":[{}]}}"
             ),
             self.metadata.to_json(),
@@ -579,6 +589,7 @@ impl TransformResult {
             escape_json_str(&self.recommended_flow_cmd),
             escape_json_str(&self.recommended_bench_cmd),
             escape_json_str(&self.transformed_readme),
+            escape_json_str(&self.walkthrough_html),
             audit_before_json,
             self.audit_after.to_json(),
             self.scaffold.to_json(),

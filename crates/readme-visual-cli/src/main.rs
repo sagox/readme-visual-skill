@@ -45,7 +45,7 @@ fn print_help() {
            readme-visual-skill flow [--spec STR | --from DIR | --file PATH | -] [--title STR] [--theme ...] [--mode dark|light|both] [--out PATH]\n  \
            readme-visual-skill bench-card --title STR --metric STR --rows \"name:val:unit,...\" [--theme ...] [--mode dark|light|both] [--out PATH] [--footer STR]\n  \
            readme-visual-skill scaffold [PATH] [--theme ...] [--out docs] [--write] [--format text|json]\n  \
-           readme-visual-skill transform [PATH] [--archetype cli|agent-skill|mcp-server|library-sdk|web-app|research] [--theme ...] [--write] [--in-place] [--out docs] [--format text|json]\n  \
+           readme-visual-skill transform [PATH] [--archetype cli|agent-skill|mcp-server|library-sdk|web-app|research] [--theme ...] [--write] [--in-place] [--html] [--out docs] [--format text|json]\n  \
            readme-visual-skill mcp\n  \
            readme-visual-skill completion <bash|zsh|fish>\n\n\
          EXIT CODES:\n  \
@@ -806,6 +806,7 @@ fn run_transform(args: &[String]) -> Result<i32, String> {
     let mut out_dir = "docs".to_string();
     let mut write = false;
     let mut in_place = false;
+    let mut write_html = false;
     let mut format = OutputFormat::Text;
     let mut saw_path = false;
 
@@ -830,6 +831,7 @@ fn run_transform(args: &[String]) -> Result<i32, String> {
             }
             "--write" => write = true,
             "--in-place" => in_place = true,
+            "--html" => write_html = true,
             "--format" | "-f" => {
                 i += 1;
                 let v = args.get(i).ok_or("--format requires a value")?;
@@ -879,23 +881,29 @@ fn run_transform(args: &[String]) -> Result<i32, String> {
         root.join("README.transformed.md")
     };
 
-    if should_write {
+    if should_write || write_html {
         let dest = root.join(&out_dir);
         fs::create_dir_all(&dest)
             .map_err(|e| format!("failed to create '{}': {e}", dest.display()))?;
-        fs::write(dest.join("hero-dark.svg"), &res.scaffold.hero_dark_svg)
-            .map_err(|e| format!("failed to write hero-dark.svg: {e}"))?;
-        fs::write(dest.join("hero-light.svg"), &res.scaffold.hero_light_svg)
-            .map_err(|e| format!("failed to write hero-light.svg: {e}"))?;
-        fs::write(
-            dest.join("architecture.svg"),
-            &res.scaffold.architecture_svg,
-        )
-        .map_err(|e| format!("failed to write architecture.svg: {e}"))?;
-        fs::write(dest.join("bench-card.svg"), &res.scaffold.bench_card_svg)
-            .map_err(|e| format!("failed to write bench-card.svg: {e}"))?;
-        fs::write(&readme_target, &res.transformed_readme)
-            .map_err(|e| format!("failed to write '{}': {e}", readme_target.display()))?;
+        if write_html || should_write {
+            fs::write(dest.join("walkthrough.html"), &res.walkthrough_html)
+                .map_err(|e| format!("failed to write walkthrough.html: {e}"))?;
+        }
+        if should_write {
+            fs::write(dest.join("hero-dark.svg"), &res.scaffold.hero_dark_svg)
+                .map_err(|e| format!("failed to write hero-dark.svg: {e}"))?;
+            fs::write(dest.join("hero-light.svg"), &res.scaffold.hero_light_svg)
+                .map_err(|e| format!("failed to write hero-light.svg: {e}"))?;
+            fs::write(
+                dest.join("architecture.svg"),
+                &res.scaffold.architecture_svg,
+            )
+            .map_err(|e| format!("failed to write architecture.svg: {e}"))?;
+            fs::write(dest.join("bench-card.svg"), &res.scaffold.bench_card_svg)
+                .map_err(|e| format!("failed to write bench-card.svg: {e}"))?;
+            fs::write(&readme_target, &res.transformed_readme)
+                .map_err(|e| format!("failed to write '{}': {e}", readme_target.display()))?;
+        }
     }
 
     match format {
@@ -934,13 +942,18 @@ fn run_transform(args: &[String]) -> Result<i32, String> {
             );
             if should_write {
                 println!(
-                    "Wrote {} and 4 SVGs in {}/",
+                    "Wrote {}, 4 SVGs, and walkthrough.html in {}/",
                     readme_target.display(),
+                    out_dir.trim_end_matches('/')
+                );
+            } else if write_html {
+                println!(
+                    "Wrote {}/walkthrough.html (dry-run README; pass --write for SVGs + README.transformed.md)",
                     out_dir.trim_end_matches('/')
                 );
             } else {
                 println!(
-                    "Dry-run (pass --write to create README.transformed.md + {}/ SVGs, or --in-place to update README.md)",
+                    "Dry-run (pass --write to create README.transformed.md + {}/ SVGs + walkthrough.html, --html for HTML only, or --in-place to update README.md)",
                     out_dir.trim_end_matches('/')
                 );
             }

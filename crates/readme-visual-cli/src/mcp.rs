@@ -107,17 +107,28 @@ pub fn handle_rpc_message(raw: &str) -> Option<String> {
     }
 
     match method {
-        "initialize" => Some(format!(
-            concat!(
-                "{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{{",
-                "\"protocolVersion\":\"2024-11-05\",",
-                "\"capabilities\":{{\"tools\":{{}}}},",
-                "\"serverInfo\":{{\"name\":\"readme-visual-skill\",\"version\":\"{}\"}}",
-                "}}}}"
-            ),
-            id_str,
-            env!("CARGO_PKG_VERSION")
-        )),
+        "initialize" => {
+            let client_ver = val
+                .get("params")
+                .and_then(|p| p.get_str("protocolVersion"))
+                .unwrap_or("2024-11-05");
+            let negotiated = match client_ver {
+                "2025-11-25" | "2025-06-18" | "2025-03-26" | "2024-11-05" => client_ver,
+                _ => "2025-11-25",
+            };
+            Some(format!(
+                concat!(
+                    "{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{{",
+                    "\"protocolVersion\":{},",
+                    "\"capabilities\":{{\"tools\":{{}}}},",
+                    "\"serverInfo\":{{\"name\":\"readme-visual-skill\",\"version\":\"{}\"}}",
+                    "}}}}"
+                ),
+                id_str,
+                escape_json_str(negotiated),
+                env!("CARGO_PKG_VERSION")
+            ))
+        }
         "ping" => Some(format!(
             "{{\"jsonrpc\":\"2.0\",\"id\":{},\"result\":{{}}}}",
             id_str
@@ -145,12 +156,12 @@ pub fn handle_rpc_message(raw: &str) -> Option<String> {
 
 fn tools_schema() -> &'static str {
     concat!(
-        r#"{"name":"audit_readme","description":"Score a README.md (0-100) across 10 visual & anti-slop checks plus Agent & License Readiness diagnostics (AGENTS.md, CLAUDE.md, AI.md, DESIGN.md, .claude-plugin, .mcp.json, server.json, SKILL.md, MIT/Apache-2.0/MITNC-1.0).","inputSchema":{"type":"object","properties":{"readme":{"type":"string","description":"Raw README.md markdown content"},"repo_files":{"type":"array","items":{"type":"string"},"description":"Optional list of relative repository file paths for local link checking"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]},"description":"Optional list of {path, content} repository files (e.g. LICENSE, AGENTS.md, AI.md, DESIGN.md, server.json)"}},"required":["readme"]}},"#,
+        r#"{"name":"audit_readme","description":"Score a README.md (0-100) across 10 visual & anti-slop checks plus Agent, Design, Security & License Readiness diagnostics (AGENTS.md, CLAUDE.md, AI.md, DESIGN.md, guides/index.json, .claude-plugin, .mcp.json, server.json, .vscode/tasks.json safety, SKILL.md, MIT/Apache-2.0/MITNC-1.0).","inputSchema":{"type":"object","properties":{"readme":{"type":"string","description":"Raw README.md markdown content"},"repo_files":{"type":"array","items":{"type":"string"},"description":"Optional list of relative repository file paths for local link checking"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]},"description":"Optional list of {path, content} repository files (e.g. LICENSE, AGENTS.md, AI.md, DESIGN.md, guides/index.json, server.json)"}},"required":["readme"]}},"#,
         r#"{"name":"generate_hero_svg","description":"Generate crisp 1200x400 dark/light hero banner SVGs and adaptive <picture> Markdown.","inputSchema":{"type":"object","properties":{"title":{"type":"string","description":"Project or feature title"},"subtitle":{"type":"string","description":"1-line metric-led subtitle"},"metrics":{"type":"array","items":{"type":"string"},"description":"Up to 4 metric pill labels"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"mode":{"type":"string","description":"dark | light | both"}},"required":["title"]}},"#,
-        r#"{"name":"generate_flow_svg","description":"Generate balanced dark/light architecture flow SVGs with 45+ tech-stack icon pills from a pipeline spec OR zero-DSL repo scan (repo_path / files).","inputSchema":{"type":"object","properties":{"spec":{"type":"string","description":"Optional pipeline spec (A -> B -> C, fan-out A -> B, C, labeled edges A -[parse]-> B, stack tags Node [rust])"},"repo_path":{"type":"string","description":"Optional local repository directory path to auto-scan and synthesize an architecture diagram"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]},"description":"Optional list of {path, content} manifests for zero-DSL synthesis"},"title":{"type":"string","description":"Diagram title"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"mode":{"type":"string","description":"dark | light"}}}},"#,
+        r#"{"name":"generate_flow_svg","description":"Generate balanced dark/light architecture flow SVGs with 48 brand vector icons and [group:Label] cluster containers from a pipeline spec OR zero-DSL repo scan (repo_path / files).","inputSchema":{"type":"object","properties":{"spec":{"type":"string","description":"Optional pipeline spec (A -> B -> C, fan-out A -> B, C, labeled edges A -[parse]-> B, brand tags Node [rust], cluster groups [group:Edge])"},"repo_path":{"type":"string","description":"Optional local repository directory path to auto-scan and synthesize a clustered architecture diagram"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]},"description":"Optional list of {path, content} manifests for zero-DSL synthesis"},"title":{"type":"string","description":"Diagram title"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"mode":{"type":"string","description":"dark | light"}}}},"#,
         r#"{"name":"generate_bench_card","description":"Generate horizontal bar comparison SVG card with auto-scaling, speedup pills, and methodology footer.","inputSchema":{"type":"object","properties":{"title":{"type":"string","description":"Benchmark card title"},"metric":{"type":"string","description":"Metric label (e.g. Latency (ms))"},"rows":{"type":"string","description":"Comma-separated rows formatted as name:value:unit"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"mode":{"type":"string","description":"dark | light"}},"required":["title","metric","rows"]}},"#,
         r#"{"name":"scaffold_visual_kit","description":"Auto-inspect project metadata files (Cargo.toml, package.json, go.mod, pyproject.toml, SKILL.md, LICENSE) and generate a complete visual kit (hero-dark.svg, hero-light.svg, architecture.svg, bench-card.svg, and copy-paste Markdown).","inputSchema":{"type":"object","properties":{"project_name":{"type":"string","description":"Fallback project name"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]},"description":"List of {path, content} project manifest files"},"readme":{"type":"string","description":"Optional existing README.md to audit"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"out_dir":{"type":"string","description":"Output directory prefix (default docs)"}},"required":["project_name"]}},"#,
-        r#"{"name":"transform_readme","description":"Inspect repo manifests (Cargo.toml, go.mod, package.json, pyproject.toml, SKILL.md, .mcp.json, server.json, AGENTS.md, CLAUDE.md, AI.md, DESIGN.md, LICENSE), classify into 6 archetypes (cli, agent-skill, mcp-server, library-sdk, web-app, research), and return an outcome-first README blueprint + stack-tagged SVGs + before/after audit scores.","inputSchema":{"type":"object","properties":{"project_name":{"type":"string","description":"Fallback project name"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]},"description":"List of {path, content} project files"},"readme":{"type":"string","description":"Optional existing README.md to audit before/after"},"archetype":{"type":"string","description":"Optional override: auto | cli | agent-skill | mcp-server | library-sdk | web-app | research"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"out_dir":{"type":"string","description":"Output directory prefix (default docs)"}}}}"#
+        r#"{"name":"transform_readme","description":"Inspect repo manifests (Cargo.toml, go.mod, package.json, pyproject.toml, SKILL.md, .mcp.json, server.json, AGENTS.md, CLAUDE.md, AI.md, DESIGN.md, guides/index.json, LICENSE), classify into 6 archetypes, extract real commands, and return an outcome-first README blueprint + walkthrough_html + clustered SVGs.","inputSchema":{"type":"object","properties":{"project_name":{"type":"string","description":"Fallback project name"},"files":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]},"description":"List of {path, content} project files"},"readme":{"type":"string","description":"Optional existing README.md to audit and extract commands from"},"archetype":{"type":"string","description":"Optional override: auto | cli | agent-skill | mcp-server | library-sdk | web-app | research"},"theme":{"type":"string","description":"swiss | obsidian | editorial | terminal"},"out_dir":{"type":"string","description":"Output directory prefix (default docs)"}}}}"#
     )
 }
 

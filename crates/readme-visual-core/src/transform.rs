@@ -145,6 +145,9 @@ pub fn extract_stack_tags(
         if lower_p.starts_with("dags/") && lower_p.ends_with(".py") {
             add_unique(&mut tags, &mut seen, "airflow");
         }
+        if lower_p == "blood.toml" || lower_p.ends_with(".blood") {
+            add_unique(&mut tags, &mut seen, "blood");
+        }
     }
 
     if let Some(readme) = readme_opt {
@@ -532,20 +535,54 @@ pub fn synthesize_flow_spec(
         _ => "dispatch",
     };
 
+    let with_group = |node: &str, grp: &str| -> String { format!("{node}[group:{grp}]") };
+    let grouped_interfaces: Vec<String> = interfaces
+        .iter()
+        .map(|n| with_group(n, "Client & Interface"))
+        .collect();
+    let grouped_core = with_group(&core_node, "Core Runtime");
+
     let mut lines = Vec::new();
     lines.push(format!(
-        "{} -[{in_edge}]-> {core_node}",
-        interfaces.join(", ")
+        "{} -[{in_edge}]-> {grouped_core}",
+        grouped_interfaces.join(", ")
     ));
 
     if !outputs.is_empty() && !runtime.is_empty() {
-        // Connect core -> services/stores and core -> runtime/infra cleanly
-        lines.push(format!("{core_node} -[data]-> {}", outputs.join(", ")));
-        lines.push(format!("{core_node} -[runtime]-> {}", runtime.join(", ")));
+        let grouped_out: Vec<String> = outputs
+            .iter()
+            .map(|n| with_group(n, "Data & Output"))
+            .collect();
+        let grouped_rt: Vec<String> = runtime
+            .iter()
+            .map(|n| with_group(n, "Runtime & CI"))
+            .collect();
+        lines.push(format!(
+            "{grouped_core} -[data]-> {}",
+            grouped_out.join(", ")
+        ));
+        lines.push(format!(
+            "{grouped_core} -[runtime]-> {}",
+            grouped_rt.join(", ")
+        ));
     } else if !outputs.is_empty() {
-        lines.push(format!("{core_node} -[emit]-> {}", outputs.join(", ")));
+        let grouped_out: Vec<String> = outputs
+            .iter()
+            .map(|n| with_group(n, "Data & Output"))
+            .collect();
+        lines.push(format!(
+            "{grouped_core} -[emit]-> {}",
+            grouped_out.join(", ")
+        ));
     } else {
-        lines.push(format!("{core_node} -[deploy]-> {}", runtime.join(", ")));
+        let grouped_rt: Vec<String> = runtime
+            .iter()
+            .map(|n| with_group(n, "Runtime & CI"))
+            .collect();
+        lines.push(format!(
+            "{grouped_core} -[deploy]-> {}",
+            grouped_rt.join(", ")
+        ));
     }
 
     lines.join("\n")
@@ -588,6 +625,186 @@ pub fn flow_from_path(root: &std::path::Path, opts: &FlowOptions) -> Result<Stri
     flow_from_files(&files, &fallback_name, opts)
 }
 
+struct ReadmeHighlights {
+    tagline: Option<String>,
+    install_lines: Vec<String>,
+    usage_lines: Vec<String>,
+}
+
+fn extract_readme_highlights(readme_opt: Option<&str>) -> ReadmeHighlights {
+    let mut out = ReadmeHighlights {
+        tagline: None,
+        install_lines: Vec::new(),
+        usage_lines: Vec::new(),
+    };
+    let Some(raw) = readme_opt else {
+        return out;
+    };
+
+    let mut in_fence = false;
+    let mut fence_lang = String::new();
+    let mut pending_cmd = String::new();
+    for line in raw.lines() {
+        let t = line.trim();
+        if t.starts_with("```") {
+            if in_fence && !pending_cmd.is_empty() {
+                let cmd = pending_cmd.trim().to_string();
+                if out.usage_lines.len() < 4 && !out.usage_lines.iter().any(|x| x == &cmd) {
+                    out.usage_lines.push(cmd);
+                }
+                pending_cmd.clear();
+            }
+            if !in_fence {
+                in_fence = true;
+                fence_lang = t.trim_start_matches('`').trim().to_ascii_lowercase();
+            } else {
+                in_fence = false;
+                fence_lang.clear();
+            }
+            continue;
+        }
+        if !in_fence {
+            if out.tagline.is_none()
+                && !t.is_empty()
+                && !t.starts_with('#')
+                && !t.starts_with("![")
+                && !t.starts_with("[![")
+                && !t.starts_with('[')
+                && !t.starts_with('<')
+                && !t.starts_with('>')
+                && !t.starts_with("EN |")
+                && t.len() >= 18
+                && t.len() <= 320
+            {
+                let clean = t.trim_matches('*').trim();
+                if !clean.is_empty() {
+                    out.tagline = Some(clean.to_string());
+                }
+            }
+            continue;
+        }
+        if matches!(fence_lang.as_str(), "" | "bash" | "sh" | "console" | "zsh")
+            && !t.is_empty()
+            && !t.starts_with('#')
+            && !t.contains("+---")
+            && !t.contains("---")
+        {
+            if let Some(stripped) = t.strip_suffix('\\') {
+                if !pending_cmd.is_empty() {
+                    pending_cmd.push(' ');
+                }
+                pending_cmd.push_str(stripped.trim());
+                continue;
+            }
+            let full_cmd = if pending_cmd.is_empty() {
+                t.to_string()
+            } else {
+                let combined = format!("{} {}", pending_cmd.trim(), t);
+                pending_cmd.clear();
+                combined
+            };
+            let lower = full_cmd.to_ascii_lowercase();
+            if lower.starts_with("npx ")
+                || lower.starts_with("brew install ")
+                || lower.starts_with("cargo install ")
+                || lower.starts_with("go install ")
+                || lower.starts_with("pip install ")
+                || lower.starts_with("uvx ")
+                || lower.starts_with("curl ")
+            {
+                if out.install_lines.len() < 3 && !out.install_lines.iter().any(|x| x == &full_cmd)
+                {
+                    out.install_lines.push(full_cmd);
+                }
+            } else if out.usage_lines.len() < 4 && !out.usage_lines.iter().any(|x| x == &full_cmd) {
+                out.usage_lines.push(full_cmd);
+            }
+        }
+    }
+    out
+}
+
+fn escape_html(s: &str) -> String {
+    crate::svg::escape_xml(s)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_walkthrough_html(
+    meta: &ProjectMetadata,
+    archetype: Archetype,
+    stack_tags: &[String],
+    hero_dark_svg: &str,
+    arch_svg: &str,
+    bench_svg: &str,
+    install_block: &str,
+    readiness: &crate::model::AgentLicenseReadiness,
+    notes: &[String],
+) -> String {
+    let tags_html: String = stack_tags
+        .iter()
+        .map(|t| format!("<span class=\"tag\">{}</span>", escape_html(t)))
+        .collect::<Vec<_>>()
+        .join("");
+    let notes_html: String = notes
+        .iter()
+        .map(|n| format!("<li>{}</li>", escape_html(n)))
+        .collect::<Vec<_>>()
+        .join("");
+    let clean_install = install_block
+        .replace("```bash\n", "")
+        .replace("```json\n", "")
+        .replace("\n```", "");
+
+    format!(
+        concat!(
+            "<!doctype html>\n<html lang=\"en\" data-theme=\"dark\">\n<head>\n",
+            "<meta charset=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"/>\n",
+            "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; connect-src 'none';\"/>\n",
+            "<title>{title} — Interactive Architecture Walkthrough</title>\n",
+            "<style>",
+            ":root{{--bg:#0b0f17;--card:#131a26;--fg:#eef2ff;--muted:#94a3b8;--bd:#283246;--acc:#38bdf8}}" ,
+            "html[data-theme='light']{{--bg:#f8fafc;--card:#ffffff;--fg:#0f172a;--muted:#475569;--bd:#cbd5e1;--acc:#0284c7}}" ,
+            "*{{box-sizing:border-box}}body{{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--fg);line-height:1.5}}" ,
+            ".wrap{{max-width:1080px;margin:0 auto;padding:24px}}.top{{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}}" ,
+            ".tabs{{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}}.btn{{border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600}}" ,
+            ".btn.active{{border-color:var(--acc);color:var(--acc)}}.panel{{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px}}" ,
+            ".panel.hidden{{display:none}}.svg-box svg{{width:100%;height:auto;display:block;border-radius:8px}}.tag{{display:inline-block;padding:3px 9px;margin:3px;border-radius:999px;border:1px solid var(--bd);font-size:12px}}" ,
+            "pre{{background:rgba(0,0,0,.22);padding:12px;border-radius:8px;overflow:auto;font-family:ui-monospace,SFMono-Regular,monospace;font-size:13px}}",
+            "</style>\n</head>\n<body>\n<div class=\"wrap\">\n",
+            "<div class=\"top\"><div><h1 style=\"margin:0\">{title}</h1><div style=\"color:var(--muted)\">{lang} v{ver} · {arch} · {lic}</div></div>",
+            "<button class=\"btn\" id=\"mode-btn\" type=\"button\">Toggle Light/Dark</button></div>\n",
+            "<div class=\"tabs\" role=\"tablist\">",
+            "<button class=\"btn active\" data-step=\"0\" type=\"button\">1. Overview</button>",
+            "<button class=\"btn\" data-step=\"1\" type=\"button\">2. Architecture</button>",
+            "<button class=\"btn\" data-step=\"2\" type=\"button\">3. Quickstart &amp; Bench</button>",
+            "<button class=\"btn\" data-step=\"3\" type=\"button\">4. Readiness</button>",
+            "</div>\n",
+            "<section class=\"panel\" data-panel=\"0\"><div class=\"svg-box\">{hero}</div><p>{desc}</p><div>{tags}</div></section>\n",
+            "<section class=\"panel hidden\" data-panel=\"1\"><div class=\"svg-box\">{arch_svg}</div></section>\n",
+            "<section class=\"panel hidden\" data-panel=\"2\"><pre>{install}</pre><div class=\"svg-box\">{bench}</div></section>\n",
+            "<section class=\"panel hidden\" data-panel=\"3\"><p><strong>Readiness:</strong> {readiness}</p><ul>{notes}</ul></section>\n",
+            "</div>\n<script>",
+            "const bs=document.querySelectorAll('[data-step]'),ps=document.querySelectorAll('[data-panel]');",
+            "bs.forEach(b=>b.addEventListener('click',()=>{{const s=b.dataset.step;bs.forEach(x=>x.classList.toggle('active',x.dataset.step===s));ps.forEach(p=>p.classList.toggle('hidden',p.dataset.panel!==s));}}));",
+            "document.getElementById('mode-btn').addEventListener('click',()=>{{const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';}});",
+            "</script>\n</body>\n</html>\n"
+        ),
+        title = escape_html(&meta.name),
+        lang = escape_html(&meta.language),
+        ver = escape_html(&meta.version),
+        arch = escape_html(archetype.label()),
+        lic = escape_html(&readiness.license_type),
+        hero = hero_dark_svg,
+        desc = escape_html(&meta.description),
+        tags = tags_html,
+        arch_svg = arch_svg,
+        install = escape_html(&clean_install),
+        bench = bench_svg,
+        readiness = escape_html(&readiness.readiness_summary),
+        notes = notes_html,
+    )
+}
+
 fn build_transformed_readme(
     meta: &ProjectMetadata,
     archetype: Archetype,
@@ -595,6 +812,7 @@ fn build_transformed_readme(
     flow_spec: &str,
     out_dir: &str,
     files_with_content: &[(String, String)],
+    highlights: &ReadmeHighlights,
 ) -> String {
     let clean_out = out_dir.trim_end_matches('/');
     let dark_hero = format!("{clean_out}/hero-dark.svg");
@@ -670,6 +888,9 @@ fn build_transformed_readme(
     if readiness.has_design_md {
         readiness_badges.push("`DESIGN.md`");
     }
+    if readiness.has_guides_index {
+        readiness_badges.push("`guides/index.json`");
+    }
     if readiness.has_server_json {
         readiness_badges.push("`server.json`");
     }
@@ -688,35 +909,52 @@ fn build_transformed_readme(
         stack_tags.join(" · ")
     };
 
+    let lead_summary = highlights
+        .tagline
+        .as_deref()
+        .filter(|s| s.len() > meta.description.len().min(20))
+        .unwrap_or(&meta.description);
+
+    let extracted_install = if highlights.install_lines.is_empty() {
+        meta.install_cmd.clone()
+    } else {
+        highlights.install_lines.join("\n")
+    };
+
+    let extracted_usage = if highlights.usage_lines.is_empty() {
+        format!("{} --help", meta.name)
+    } else {
+        highlights.usage_lines.join("\n")
+    };
+
     let picture_block = render_picture_snippet(&dark_hero, &light_hero, &meta.name);
 
     let (install_block, usage_block, limitations_block) = match archetype {
         Archetype::Cli => (
+            format!("```bash\n{extracted_install}\n```"),
             format!(
-                "```bash\n{}\n```",
-                meta.install_cmd
-            ),
-            format!(
-                "## Quickstart\n\n```bash\n# Run primary command locally (0 external cloud calls)\n{} --help\n\n# Auto-generate architecture diagram from repo\nreadme-visual-skill flow --from . --out {arch_svg}\n```",
-                meta.name
+                "## Quickstart\n\n```bash\n# Extracted project commands (0 external cloud calls)\n{extracted_usage}\n\n# Auto-generate architecture diagram from repo\nreadme-visual-skill flow --from . --out {arch_svg}\n```"
             ),
             "- **Local-first scope:** Runs deterministically offline without remote API calls.\n- **Platform targets:** Prebuilt binaries target Linux and macOS; build from source for custom targets.".to_string(),
         ),
         Archetype::AgentSkill => (
             format!(
-                "```bash\n# Install across Claude Code, Codex, Cursor, OpenCode, and Antigravity\nnpx skills add <owner>/{}\n```",
-                meta.name
+                "```bash\n# Install across Claude Code, Codex, Cursor, OpenCode, and Antigravity\n{}\n```",
+                if highlights.install_lines.is_empty() {
+                    format!("npx skills add <owner>/{}", meta.name)
+                } else {
+                    extracted_install.clone()
+                }
             ),
             format!(
-                "## Skill Workflow & Trigger\n\n- **Archetype:** Agent Skill (`{tags_line}`)\n- **Agent & Spec Readiness:** {readiness_note}\n- **Discovery:** {skill_ref}\n\n```bash\n{}\n```",
-                meta.install_cmd
+                "## Skill Workflow & Trigger\n\n- **Archetype:** Agent Skill (`{tags_line}`)\n- **Agent & Spec Readiness:** {readiness_note}\n- **Discovery:** {skill_ref}\n\n```bash\n{extracted_usage}\n```"
             ),
             "- **Deterministic helper boundary:** Companion CLI/MCP tools run locally; model judgment remains with the host coding agent.\n- **Host prerequisites:** Requires a compatible agent harness (Claude Code, Codex, Cursor, or Antigravity).".to_string(),
         ),
         Archetype::McpServer => (
             format!(
-                "```bash\n{}\n```\n\nAdd to `.mcp.json`:\n\n```json\n{{\n  \"mcpServers\": {{\n    \"{}\": {{ \"command\": \"{}\", \"args\": [\"mcp\"] }}\n  }}\n}}\n```",
-                meta.install_cmd, meta.name, meta.name
+                "```bash\n{extracted_install}\n```\n\nAdd to `.mcp.json`:\n\n```json\n{{\n  \"mcpServers\": {{\n    \"{}\": {{ \"command\": \"{}\", \"args\": [\"mcp\"] }}\n  }}\n}}\n```",
+                meta.name, meta.name
             ),
             format!(
                 "## Exposed MCP Tools\n\n- **Transport:** `stdio` (supports `Content-Length` and newline-delimited JSON-RPC 2.0)\n- **Registry & Agent Readiness:** {readiness_note}\n- **Stack:** `{tags_line}`\n- **Discovery:** {skill_ref}"
@@ -724,7 +962,7 @@ fn build_transformed_readme(
             "- **Transport scope:** Designed for local `stdio` MCP sessions; does not expose an unauthenticated remote HTTP server.\n- **Offline guarantee:** Operates purely on local inputs without uploading workspace data.".to_string(),
         ),
         Archetype::LibrarySdk => (
-            format!("```bash\n{}\n```", meta.install_cmd),
+            format!("```bash\n{extracted_install}\n```"),
             format!(
                 "## API Example\n\n- **Archetype:** Library / SDK (`{tags_line}`)\n- **Agent Integration:** {skill_ref}\n\n```text\n// Minimal deterministic call path\nInput -> {} -> Structured Output\n```",
                 meta.name
@@ -732,14 +970,14 @@ fn build_transformed_readme(
             "- **API stability:** Pre-1.0 minor releases may refine typed interfaces.\n- **Scope boundary:** Focuses on deterministic core primitives rather than opinionated UI frameworks.".to_string(),
         ),
         Archetype::WebApp => (
-            format!("```bash\n{}\n```", meta.install_cmd),
+            format!("```bash\n{extracted_install}\n```"),
             format!(
                 "## Architecture & CSP Guarantees\n\n- **Archetype:** Web App / Browser Studio (`{tags_line}`)\n- **Design & Agent Spec Readiness:** {readiness_note}\n- **Security:** Enforces strict Content-Security-Policy (`connect-src 'self'`; zero remote telemetry).\n- **Agent Integration:** {skill_ref}"
             ),
             "- **Client-side execution:** Runs in browser memory without persistent server-side storage.\n- **Browser support:** Requires modern WebAssembly and ES2020 support.".to_string(),
         ),
         Archetype::Research => (
-            format!("```bash\n{}\n```", meta.install_cmd),
+            format!("```bash\n{extracted_install}\n```"),
             format!(
                 "## Reproducible Evaluation\n\n- **Archetype:** Research & Benchmark (`{tags_line}`)\n- **Pipeline:** `{flow_spec}`\n- **Agent Integration:** {skill_ref}"
             ),
@@ -764,7 +1002,7 @@ fn build_transformed_readme(
          ## License\n\n\
          {license_line}\n",
         meta.name,
-        meta.description,
+        lead_summary,
         archetype.label(),
         archetype.as_str(),
     )
@@ -784,6 +1022,7 @@ pub fn transform_project(
     let stack_tags = extract_stack_tags(files_with_content, &meta, readme_opt);
     let flow_spec = synthesize_flow_spec(files_with_content, &meta, archetype, &stack_tags);
     let clean_out = out_dir.trim_end_matches('/');
+    let highlights = extract_readme_highlights(readme_opt);
 
     let mut metrics = vec![
         format!("{} · v{}", meta.language, meta.version),
@@ -870,10 +1109,10 @@ pub fn transform_project(
 
     let scaffold = ScaffoldBundle {
         metadata: meta.clone(),
-        hero_dark_svg,
+        hero_dark_svg: hero_dark_svg.clone(),
         hero_light_svg,
-        architecture_svg,
-        bench_card_svg,
+        architecture_svg: architecture_svg.clone(),
+        bench_card_svg: bench_card_svg.clone(),
         picture_markdown,
         gallery_markdown,
         audit_before: audit_before.clone(),
@@ -886,6 +1125,7 @@ pub fn transform_project(
         &flow_spec,
         clean_out,
         files_with_content,
+        &highlights,
     );
 
     let mut after_files = files_with_content.to_vec();
@@ -933,6 +1173,13 @@ pub fn transform_project(
             audit_after.score, audit_after.grade
         ));
     }
+    if !highlights.install_lines.is_empty() || !highlights.usage_lines.is_empty() {
+        notes.push(format!(
+            "Preserved {} install and {} usage command(s) from existing README.md.",
+            highlights.install_lines.len(),
+            highlights.usage_lines.len()
+        ));
+    }
     if !audit_after.agent_license_readiness.has_agents_md
         && !audit_after.agent_license_readiness.has_ai_md
     {
@@ -949,6 +1196,9 @@ pub fn transform_project(
     if archetype == Archetype::McpServer && !audit_after.agent_license_readiness.has_server_json {
         notes.push("Consider adding server.json for MCP registry discoverability.".to_string());
     }
+    for warn in &audit_after.agent_license_readiness.security_warnings {
+        notes.push(format!("Security readiness warning: {warn}"));
+    }
     if audit_after.agent_license_readiness.license_type == "missing" {
         notes.push("Missing LICENSE file — add MIT, Apache-2.0, or MITNC-1.0.".to_string());
     }
@@ -962,6 +1212,23 @@ pub fn transform_project(
         );
     }
 
+    let install_snippet = if highlights.install_lines.is_empty() {
+        meta.install_cmd.clone()
+    } else {
+        highlights.install_lines.join("\n")
+    };
+    let walkthrough_html = render_walkthrough_html(
+        &meta,
+        archetype,
+        &stack_tags,
+        &hero_dark_svg,
+        &architecture_svg,
+        &bench_card_svg,
+        &install_snippet,
+        &audit_after.agent_license_readiness,
+        &notes,
+    );
+
     TransformResult {
         metadata: meta,
         archetype,
@@ -971,6 +1238,7 @@ pub fn transform_project(
         recommended_flow_cmd,
         recommended_bench_cmd,
         transformed_readme,
+        walkthrough_html,
         audit_before,
         audit_after,
         scaffold,

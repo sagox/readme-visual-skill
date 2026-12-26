@@ -432,16 +432,37 @@ fn render_hero_right_card(svg: &mut String, opts: &HeroOptions, p: &Palette) {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum StackGlyph {
-    Hex,
-    Circle,
-    Diamond,
-    Square,
-    Database,
-    Spark,
-    Triangle,
-    Bars,
-    Link,
+enum BrandMark {
+    RustGear,
+    GoWave,
+    PythonSnake,
+    CodeSquare,
+    ReactAtom,
+    NextCircleN,
+    SvelteRibbon,
+    VueChevron,
+    TailwindWind,
+    LightningBolt,
+    TerminalPrompt,
+    DockerContainers,
+    K8sHelm,
+    TerraformCubes,
+    CloudArch,
+    PrismDelta,
+    DbCylinder,
+    RedisLayers,
+    KeyRing,
+    SignalBars,
+    Pinwheel,
+    GraphMesh,
+    WasmBlock,
+    ClaudeBurst,
+    OpenAiKnot,
+    GeminiAstroid,
+    CursorPointer,
+    McpBridge,
+    GitBranch,
+    BloodDrop,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -449,199 +470,242 @@ struct StackBadge {
     code: String,
     bg: &'static str,
     fg: &'static str,
-    glyph: StackGlyph,
+    mark: BrandMark,
 }
 
-const BADGE_TABLE: &[(&str, &str, &str, &str, StackGlyph)] = &[
-    ("rust|rs|cargo", "RS", "#ea580c", "#ffffff", StackGlyph::Hex),
-    ("go|golang", "GO", "#0891b2", "#ffffff", StackGlyph::Circle),
+const BADGE_TABLE: &[(&str, &str, &str, &str, BrandMark)] = &[
+    (
+        "rust|rs|cargo",
+        "RS",
+        "#ea580c",
+        "#ffffff",
+        BrandMark::RustGear,
+    ),
+    ("go|golang", "GO", "#0891b2", "#ffffff", BrandMark::GoWave),
     (
         "python|py|pyproject",
         "PY",
         "#eab308",
         "#0f172a",
-        StackGlyph::Diamond,
+        BrandMark::PythonSnake,
     ),
     (
         "ts|typescript",
         "TS",
         "#2563eb",
         "#ffffff",
-        StackGlyph::Square,
+        BrandMark::CodeSquare,
     ),
     (
         "js|javascript|node|nodejs|node.js",
         "JS",
         "#facc15",
         "#0f172a",
-        StackGlyph::Square,
+        BrandMark::CodeSquare,
     ),
     (
         "react|jsx|tsx",
         "RE",
         "#06b6d4",
         "#0f172a",
-        StackGlyph::Circle,
+        BrandMark::ReactAtom,
     ),
     (
         "nextjs|next.js|next",
         "NX",
         "#18181b",
         "#ffffff",
-        StackGlyph::Triangle,
+        BrandMark::NextCircleN,
     ),
     (
         "svelte|sveltekit",
         "SV",
         "#ff3e00",
         "#ffffff",
-        StackGlyph::Diamond,
+        BrandMark::SvelteRibbon,
     ),
     (
         "vue|vuejs|nuxt",
         "VU",
         "#42b883",
         "#0f172a",
-        StackGlyph::Triangle,
+        BrandMark::VueChevron,
     ),
     (
         "tailwind|tailwindcss",
         "TW",
         "#06b6d4",
         "#0f172a",
-        StackGlyph::Bars,
+        BrandMark::TailwindWind,
     ),
     (
         "vite|vitejs",
         "VT",
         "#646cff",
         "#ffffff",
-        StackGlyph::Triangle,
+        BrandMark::LightningBolt,
     ),
-    ("bun", "BN", "#fbf0df", "#0f172a", StackGlyph::Circle),
-    ("deno", "DN", "#111827", "#ffffff", StackGlyph::Circle),
+    ("bun", "BN", "#fbf0df", "#0f172a", BrandMark::TerminalPrompt),
+    (
+        "deno",
+        "DN",
+        "#111827",
+        "#ffffff",
+        BrandMark::TerminalPrompt,
+    ),
     (
         "docker|container|dockerfile",
         "DK",
         "#0284c7",
         "#ffffff",
-        StackGlyph::Bars,
+        BrandMark::DockerContainers,
     ),
     (
         "kubernetes|k8s",
         "K8",
         "#326ce5",
         "#ffffff",
-        StackGlyph::Hex,
+        BrandMark::K8sHelm,
     ),
-    ("helm", "HM", "#0f1689", "#ffffff", StackGlyph::Hex),
+    ("helm", "HM", "#0f1689", "#ffffff", BrandMark::K8sHelm),
     (
         "argo|argocd",
         "AR",
         "#ef7b4d",
         "#ffffff",
-        StackGlyph::Triangle,
+        BrandMark::PrismDelta,
     ),
     (
         "terraform|tf|opentofu",
         "TF",
         "#7b42bc",
         "#ffffff",
-        StackGlyph::Square,
+        BrandMark::TerraformCubes,
     ),
-    ("aws", "AW", "#ff9900", "#0f172a", StackGlyph::Bars),
-    ("gcp", "GC", "#4285f4", "#ffffff", StackGlyph::Hex),
-    ("vercel", "VC", "#18181b", "#ffffff", StackGlyph::Triangle),
+    ("aws", "AW", "#ff9900", "#0f172a", BrandMark::CloudArch),
+    ("gcp", "GC", "#4285f4", "#ffffff", BrandMark::CloudArch),
+    ("vercel", "VC", "#18181b", "#ffffff", BrandMark::PrismDelta),
     (
         "cloudflare|cf|workers|wrangler",
         "CF",
         "#f38020",
         "#ffffff",
-        StackGlyph::Spark,
+        BrandMark::CloudArch,
     ),
     (
         "postgres|postgresql|psql|pg",
         "PG",
         "#336791",
         "#ffffff",
-        StackGlyph::Database,
+        BrandMark::DbCylinder,
     ),
-    ("neon", "NE", "#00e599", "#0f172a", StackGlyph::Database),
+    ("neon", "NE", "#00e599", "#0f172a", BrandMark::LightningBolt),
     (
         "supabase|supa",
         "SB",
         "#16a34a",
         "#ffffff",
-        StackGlyph::Database,
+        BrandMark::LightningBolt,
     ),
-    ("sqlite", "SQ", "#0f766e", "#ffffff", StackGlyph::Database),
-    ("duckdb", "DD", "#f59e0b", "#0f172a", StackGlyph::Database),
-    ("redis", "RD", "#dc2626", "#ffffff", StackGlyph::Diamond),
-    ("drizzle", "DZ", "#84cc16", "#0f172a", StackGlyph::Database),
-    ("prisma", "PR", "#0c344b", "#ffffff", StackGlyph::Triangle),
-    ("clerk", "CK", "#6c47ff", "#ffffff", StackGlyph::Circle),
-    ("stripe", "ST", "#635bff", "#ffffff", StackGlyph::Bars),
-    ("airflow", "AF", "#017cee", "#ffffff", StackGlyph::Spark),
+    ("sqlite", "SQ", "#0f766e", "#ffffff", BrandMark::DbCylinder),
+    ("duckdb", "DD", "#f59e0b", "#0f172a", BrandMark::DbCylinder),
+    ("redis", "RD", "#dc2626", "#ffffff", BrandMark::RedisLayers),
+    ("drizzle", "DZ", "#84cc16", "#0f172a", BrandMark::DbCylinder),
+    ("prisma", "PR", "#0c344b", "#ffffff", BrandMark::PrismDelta),
+    ("clerk", "CK", "#6c47ff", "#ffffff", BrandMark::KeyRing),
+    ("stripe", "ST", "#635bff", "#ffffff", BrandMark::SignalBars),
+    ("airflow", "AF", "#017cee", "#ffffff", BrandMark::Pinwheel),
     (
         "spark|pyspark",
         "SP",
         "#e25a1c",
         "#ffffff",
-        StackGlyph::Spark,
+        BrandMark::ClaudeBurst,
     ),
-    ("kafka", "KF", "#231f20", "#ffffff", StackGlyph::Link),
-    ("graphql|gql", "GQ", "#e10098", "#ffffff", StackGlyph::Hex),
-    ("grpc", "GR", "#244c5a", "#ffffff", StackGlyph::Link),
+    ("kafka", "KF", "#231f20", "#ffffff", BrandMark::GraphMesh),
+    (
+        "graphql|gql",
+        "GQ",
+        "#e10098",
+        "#ffffff",
+        BrandMark::GraphMesh,
+    ),
+    ("grpc", "GR", "#244c5a", "#ffffff", BrandMark::McpBridge),
     (
         "wasm|webassembly",
         "WA",
         "#7c3aed",
         "#ffffff",
-        StackGlyph::Hex,
+        BrandMark::WasmBlock,
     ),
     (
         "claude|claude-code",
         "CL",
         "#d97706",
         "#ffffff",
-        StackGlyph::Spark,
+        BrandMark::ClaudeBurst,
     ),
-    ("anthropic", "AN", "#d97706", "#ffffff", StackGlyph::Spark),
-    ("codex", "CX", "#10b981", "#0f172a", StackGlyph::Spark),
-    ("openai", "OA", "#10a37f", "#ffffff", StackGlyph::Spark),
-    ("gemini", "GM", "#4285f4", "#ffffff", StackGlyph::Diamond),
-    ("cursor", "CR", "#4f46e5", "#ffffff", StackGlyph::Triangle),
+    (
+        "anthropic",
+        "AN",
+        "#d97706",
+        "#ffffff",
+        BrandMark::ClaudeBurst,
+    ),
+    ("codex", "CX", "#10b981", "#0f172a", BrandMark::OpenAiKnot),
+    ("openai", "OA", "#10a37f", "#ffffff", BrandMark::OpenAiKnot),
+    (
+        "gemini",
+        "GM",
+        "#4285f4",
+        "#ffffff",
+        BrandMark::GeminiAstroid,
+    ),
+    (
+        "cursor",
+        "CR",
+        "#4f46e5",
+        "#ffffff",
+        BrandMark::CursorPointer,
+    ),
     (
         "mcp|model-context-protocol",
         "MC",
         "#8b5cf6",
         "#ffffff",
-        StackGlyph::Link,
+        BrandMark::McpBridge,
     ),
     (
         "github|gh|actions",
         "GH",
         "#334155",
         "#ffffff",
-        StackGlyph::Circle,
+        BrandMark::GitBranch,
     ),
     (
         "linux|ubuntu|debian|bash|shell",
         "LX",
         "#475569",
         "#ffffff",
-        StackGlyph::Square,
+        BrandMark::TerminalPrompt,
+    ),
+    (
+        "blood|bloodlang",
+        "BL",
+        "#dc2626",
+        "#ffffff",
+        BrandMark::BloodDrop,
     ),
 ];
 
 fn lookup_builtin_badge(token: &str) -> Option<StackBadge> {
-    for &(keys, code, bg, fg, glyph) in BADGE_TABLE {
+    for &(keys, code, bg, fg, mark) in BADGE_TABLE {
         if keys.split('|').any(|k| k == token) {
             return Some(StackBadge {
                 code: code.to_string(),
                 bg,
                 fg,
-                glyph,
+                mark,
             });
         }
     }
@@ -670,7 +734,7 @@ fn resolve_stack_badge(label: &str, explicit_tag: Option<&str>) -> Option<StackB
             code,
             bg: "#475569",
             fg: "#ffffff",
-            glyph: StackGlyph::Diamond,
+            mark: BrandMark::CodeSquare,
         });
     }
 
@@ -700,139 +764,355 @@ fn resolve_stack_badge(label: &str, explicit_tag: Option<&str>) -> Option<StackB
     None
 }
 
-fn parse_node_label_and_tag(raw: &str) -> (String, Option<String>) {
-    let trimmed = raw.trim();
-    if let Some(open) = trimmed.find('[') {
-        if let Some(close_rel) = trimmed[open + 1..].find(']') {
+fn parse_node_annotations(raw: &str) -> (String, Option<String>, Option<String>) {
+    let mut clean_parts: Vec<&str> = Vec::new();
+    let mut tag_opt: Option<String> = None;
+    let mut group_opt: Option<String> = None;
+    let mut rest = raw.trim();
+
+    while let Some(open) = rest.find('[') {
+        let before = rest[..open].trim();
+        if !before.is_empty() {
+            clean_parts.push(before);
+        }
+        if let Some(close_rel) = rest[open + 1..].find(']') {
             let close = open + 1 + close_rel;
-            let tag = trimmed[open + 1..close].trim().to_string();
-            let before = trimmed[..open].trim();
-            let after = trimmed[close + 1..].trim();
-            let label = match (before.is_empty(), after.is_empty()) {
-                (false, false) => format!("{before} {after}"),
-                (false, true) => before.to_string(),
-                (true, false) => after.to_string(),
-                (true, true) => tag.clone(),
-            };
-            let tag_opt = if tag.is_empty() { None } else { Some(tag) };
-            return (label, tag_opt);
+            let inner = rest[open + 1..close].trim();
+            if let Some(grp) = inner
+                .strip_prefix("group:")
+                .or_else(|| inner.strip_prefix("GROUP:"))
+                .or_else(|| inner.strip_prefix("cluster:"))
+            {
+                let g = grp.trim();
+                if !g.is_empty() {
+                    group_opt = Some(g.to_string());
+                }
+            } else if !inner.is_empty() && tag_opt.is_none() {
+                tag_opt = Some(inner.to_string());
+            }
+            rest = rest[close + 1..].trim();
+        } else {
+            clean_parts.push(rest[open..].trim());
+            rest = "";
+            break;
         }
     }
-    (trimmed.to_string(), None)
+    if !rest.is_empty() {
+        clean_parts.push(rest);
+    }
+
+    let label = if clean_parts.is_empty() {
+        tag_opt.clone().unwrap_or_default()
+    } else {
+        clean_parts.join(" ")
+    };
+    (label, tag_opt, group_opt)
 }
 
-fn render_badge_glyph(svg: &mut String, glyph: StackGlyph, cx: f64, cy: f64, fg: &str) {
-    match glyph {
-        StackGlyph::Circle => {
+fn render_brand_mark(svg: &mut String, mark: BrandMark, cx: f64, cy: f64, fg: &str) {
+    match mark {
+        BrandMark::RustGear => {
             svg.push_str(&format!(
-                "  <circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"3.2\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.5\" opacity=\"0.92\"/>\n"
+                "  <circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"3.4\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.6\" stroke-dasharray=\"1.8 1.2\" opacity=\"0.96\"/>\n"
+            ));
+            svg.push_str(&format!(
+                "  <circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"1.4\" fill=\"{fg}\" opacity=\"0.96\"/>\n"
             ));
         }
-        StackGlyph::Square => {
+        BrandMark::GoWave => {
             svg.push_str(&format!(
-                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"6.4\" height=\"6.4\" rx=\"1.3\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.4\" opacity=\"0.92\"/>\n",
-                cx - 3.2,
-                cy - 3.2
+                "  <path d=\"M {:.1} {:.1} L {:.1} {:.1} M {:.1} {cy:.1} L {:.1} {cy:.1} M {:.1} {:.1} A 2.6 2.6 0 1 1 {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.4\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+                cx - 4.2, cy - 2.0, cx - 1.4, cy - 2.0,
+                cx - 4.8, cx - 1.8,
+                cx + 0.6, cy - 2.2, cx + 0.6, cy + 2.2
             ));
         }
-        StackGlyph::Diamond => {
+        BrandMark::PythonSnake => {
             svg.push_str(&format!(
-                "  <polygon points=\"{cx:.1},{:.1} {:.1},{cy:.1} {cx:.1},{:.1} {:.1},{cy:.1}\" fill=\"{fg}\" opacity=\"0.92\"/>\n",
-                cy - 3.6,
-                cx + 3.6,
-                cy + 3.6,
-                cx - 3.6
+                "  <path d=\"M {:.1} {:.1} h 3.2 v 2.6 h -3.2 z M {:.1} {:.1} h 3.2 v 2.6 h -3.2 z\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.3\" stroke-linejoin=\"round\" opacity=\"0.95\"/>\n",
+                cx - 3.2, cy - 3.4,
+                cx - 0.2, cy + 0.6
             ));
         }
-        StackGlyph::Hex => {
+        BrandMark::CodeSquare => {
             svg.push_str(&format!(
-                "  <polygon points=\"{:.1},{:.1} {:.1},{:.1} {:.1},{cy:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{cy:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.4\" opacity=\"0.92\"/>\n",
-                cx - 1.9,
-                cy - 3.3,
-                cx + 1.9,
-                cy - 3.3,
+                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"8.2\" height=\"8.2\" rx=\"1.6\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.3\" opacity=\"0.92\"/>\n",
+                cx - 4.1, cy - 4.1
+            ));
+            svg.push_str(&format!(
+                "  <path d=\"M {:.1} {:.1} L {:.1} {cy:.1} L {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.92\"/>\n",
+                cx - 1.4, cy - 1.7, cx + 1.4, cx - 1.4, cy + 1.7
+            ));
+        }
+        BrandMark::ReactAtom => {
+            svg.push_str(&format!(
+                "  <ellipse cx=\"{cx:.1}\" cy=\"{cy:.1}\" rx=\"4.6\" ry=\"1.9\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.1\" opacity=\"0.92\"/>\n"
+            ));
+            svg.push_str(&format!(
+                "  <ellipse cx=\"{cx:.1}\" cy=\"{cy:.1}\" rx=\"4.6\" ry=\"1.9\" transform=\"rotate(60 {cx:.1} {cy:.1})\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.1\" opacity=\"0.92\"/>\n"
+            ));
+            svg.push_str(&format!(
+                "  <ellipse cx=\"{cx:.1}\" cy=\"{cy:.1}\" rx=\"4.6\" ry=\"1.9\" transform=\"rotate(120 {cx:.1} {cy:.1})\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.1\" opacity=\"0.92\"/>\n"
+            ));
+            svg.push_str(&format!(
+                "  <circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"1.1\" fill=\"{fg}\"/>\n"
+            ));
+        }
+        BrandMark::NextCircleN => {
+            svg.push_str(&format!(
+                "  <circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"4.3\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.3\" opacity=\"0.95\"/>\n"
+            ));
+            svg.push_str(&format!(
+                "  <path d=\"M {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} M {:.1} {:.1} L {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.25\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+                cx - 1.8, cy + 2.0, cx - 1.8, cy - 2.0, cx + 2.4, cy + 2.8,
+                cx + 1.8, cy - 2.0, cx + 1.8, cy + 0.5
+            ));
+        }
+        BrandMark::SvelteRibbon => {
+            svg.push_str(&format!(
+                "  <path d=\"M {:.1} {:.1} C {:.1} {:.1}, {:.1} {:.1}, {:.1} {cy:.1} C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.6\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+                cx + 2.4, cy - 3.2, cx - 3.2, cy - 3.6, cx - 3.0, cy - 0.5, cx,
+                cx + 3.0, cy + 0.5, cx + 3.2, cy + 3.6, cx - 2.4, cy + 3.2
+            ));
+        }
+        BrandMark::VueChevron => {
+            svg.push_str(&format!(
+                "  <path d=\"M {:.1} {:.1} L {cx:.1} {:.1} L {:.1} {:.1} M {:.1} {:.1} L {cx:.1} {:.1} L {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.95\"/>\n",
+                cx - 4.0, cy - 3.0, cy + 3.8, cx + 4.0, cy - 3.0,
+                cx - 2.0, cy - 3.0, cy + 1.0, cx + 2.0, cy - 3.0
+            ));
+        }
+        BrandMark::TailwindWind => {
+            svg.push_str(&format!(
+                "  <path d=\"M {:.1} {:.1} Q {:.1} {:.1} {cx:.1} {:.1} T {:.1} {:.1} M {:.1} {:.1} Q {:.1} {:.1} {cx:.1} {:.1} T {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.35\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+                cx - 4.2, cy - 1.4, cx - 2.1, cy - 3.6, cy - 1.4, cx + 4.2, cy - 1.4,
+                cx - 4.2, cy + 1.9, cx - 2.1, cy - 0.3, cy + 1.9, cx + 4.2, cy + 1.9
+            ));
+        }
+        BrandMark::LightningBolt => {
+            svg.push_str(&format!(
+                "  <polygon points=\"{:.1},{:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"{fg}\" opacity=\"0.96\"/>\n",
+                cx + 0.6, cy - 4.4,
+                cx - 3.2, cy + 0.4,
+                cx - 0.3, cy + 0.4,
+                cx - 0.9, cy + 4.4,
+                cx + 3.2, cy - 0.4,
+                cx + 0.3, cy - 0.4
+            ));
+        }
+        BrandMark::TerminalPrompt => {
+            svg.push_str(&format!(
+                "  <path d=\"M {:.1} {:.1} L {:.1} {cy:.1} L {:.1} {:.1} M {:.1} {:.1} L {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.45\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.95\"/>\n",
+                cx - 3.6, cy - 2.4, cx - 1.0, cx - 3.6, cy + 2.4,
+                cx + 0.2, cy + 2.4, cx + 3.6, cy + 2.4
+            ));
+        }
+        BrandMark::DockerContainers => {
+            svg.push_str(&format!(
+                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"2.3\" height=\"2.0\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cx - 3.8, cy - 2.8
+            ));
+            svg.push_str(&format!(
+                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"2.3\" height=\"2.0\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cx - 1.0, cy - 2.8
+            ));
+            svg.push_str(&format!(
+                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"2.3\" height=\"2.0\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cx - 1.0, cy - 0.3
+            ));
+            svg.push_str(&format!(
+                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"2.3\" height=\"2.0\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cx + 1.8, cy - 0.3
+            ));
+            svg.push_str(&format!(
+                "  <path d=\"M {:.1} {:.1} Q {cx:.1} {:.1} {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.4\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+                cx - 4.3, cy + 2.6, cy + 4.2, cx + 4.3, cy + 2.6
+            ));
+        }
+        BrandMark::K8sHelm => {
+            svg.push_str(&format!(
+                "  <polygon points=\"{cx:.1},{:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.25\" opacity=\"0.95\"/>\n",
+                cy - 4.1,
+                cx + 3.2, cy - 2.5,
+                cx + 4.0, cy + 1.0,
+                cx + 1.8, cy + 3.8,
+                cx - 1.8, cy + 3.8,
+                cx - 4.0, cy + 1.0,
+                cx - 3.2, cy - 2.5
+            ));
+            svg.push_str(&format!(
+                "  <circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"1.5\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.2\" opacity=\"0.95\"/>\n"
+            ));
+        }
+        BrandMark::TerraformCubes => {
+            svg.push_str(&format!(
+                "  <polygon points=\"{:.1},{:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cx - 3.8, cy - 3.6, cx - 1.2, cy - 2.2, cx - 1.2, cy + 0.6, cx - 3.8, cy - 0.8
+            ));
+            svg.push_str(&format!(
+                "  <polygon points=\"{:.1},{:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cx - 0.5, cy - 2.0, cx + 2.1, cy - 0.6, cx + 2.1, cy + 2.2, cx - 0.5, cy + 0.8
+            ));
+            svg.push_str(&format!(
+                "  <polygon points=\"{:.1},{:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"{fg}\" opacity=\"0.78\"/>\n",
+                cx - 0.5, cy + 1.4, cx + 2.1, cy + 2.8, cx + 2.1, cy + 4.4, cx - 0.5, cy + 3.0
+            ));
+        }
+        BrandMark::CloudArch => {
+            svg.push_str(&format!(
+                "  <path d=\"M {:.1} {:.1} A 2.2 2.2 0 0 1 {:.1} {:.1} A 2.6 2.6 0 0 1 {:.1} {:.1} A 2.0 2.0 0 0 1 {:.1} {:.1} Z\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.3\" stroke-linejoin=\"round\" opacity=\"0.95\"/>\n",
+                cx - 3.6, cy + 2.4,
+                cx - 2.2, cy - 1.6,
+                cx + 2.4, cy - 1.2,
+                cx + 3.6, cy + 2.4
+            ));
+        }
+        BrandMark::PrismDelta => {
+            svg.push_str(&format!(
+                "  <polygon points=\"{cx:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cy - 3.9,
+                cx + 4.1,
+                cy + 3.3,
+                cx - 4.1,
+                cy + 3.3
+            ));
+        }
+        BrandMark::DbCylinder => {
+            svg.push_str(&format!(
+                "  <ellipse cx=\"{cx:.1}\" cy=\"{:.1}\" rx=\"3.8\" ry=\"1.7\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.3\" opacity=\"0.95\"/>\n",
+                cy - 2.4
+            ));
+            svg.push_str(&format!(
+                "  <path d=\"M {:.1} {:.1} L {:.1} {:.1} A 3.8 1.7 0 0 0 {:.1} {:.1} L {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.3\" opacity=\"0.95\"/>\n",
+                cx - 3.8,
+                cy - 2.4,
+                cx - 3.8,
+                cy + 2.4,
                 cx + 3.8,
-                cx + 1.9,
-                cy + 3.3,
-                cx - 1.9,
-                cy + 3.3,
-                cx - 3.8
+                cy + 2.4,
+                cx + 3.8,
+                cy - 2.4
             ));
         }
-        StackGlyph::Database => {
+        BrandMark::RedisLayers => {
             svg.push_str(&format!(
-                "  <ellipse cx=\"{cx:.1}\" cy=\"{:.1}\" rx=\"3.4\" ry=\"1.6\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.3\" opacity=\"0.92\"/>\n",
-                cy - 2.2
+                "  <polygon points=\"{cx:.1},{:.1} {:.1},{:.1} {cx:.1},{:.1} {:.1},{:.1}\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cy - 4.0, cx + 4.0, cy - 2.3, cy - 0.6, cx - 4.0, cy - 2.3
             ));
             svg.push_str(&format!(
-                "  <path d=\"M {:.1} {:.1} L {:.1} {:.1} A 3.4 1.6 0 0 0 {:.1} {:.1} L {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.3\" opacity=\"0.92\"/>\n",
-                cx - 3.4,
-                cy - 2.2,
-                cx - 3.4,
-                cy + 2.2,
-                cx + 3.4,
-                cy + 2.2,
-                cx + 3.4,
-                cy - 2.2
+                "  <path d=\"M {:.1} {:.1} L {cx:.1} {:.1} L {:.1} {:.1} M {:.1} {:.1} L {cx:.1} {:.1} L {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.2\" opacity=\"0.9\"/>\n",
+                cx - 3.8, cy + 0.6, cy + 2.4, cx + 3.8, cy + 0.6,
+                cx - 3.8, cy + 2.4, cy + 4.2, cx + 3.8, cy + 2.4
             ));
         }
-        StackGlyph::Spark => {
+        BrandMark::KeyRing => {
             svg.push_str(&format!(
-                "  <path d=\"M {cx:.1} {:.1} L {:.1} {:.1} L {:.1} {cy:.1} L {:.1} {:.1} L {cx:.1} {:.1} L {:.1} {:.1} L {:.1} {cy:.1} L {:.1} {:.1} Z\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
-                cy - 4.0,
-                cx + 1.1,
-                cy - 1.1,
-                cx + 4.0,
-                cx + 1.1,
-                cy + 1.1,
-                cy + 4.0,
-                cx - 1.1,
-                cy + 1.1,
-                cx - 4.0,
-                cx - 1.1,
-                cy - 1.1
+                "  <circle cx=\"{:.1}\" cy=\"{cy:.1}\" r=\"2.3\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.35\" opacity=\"0.95\"/>\n",
+                cx - 1.5
+            ));
+            svg.push_str(&format!(
+                "  <path d=\"M {:.1} {cy:.1} L {:.1} {cy:.1} L {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.35\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+                cx + 0.8, cx + 4.0, cx + 4.0, cy + 1.8
             ));
         }
-        StackGlyph::Triangle => {
+        BrandMark::SignalBars => {
             svg.push_str(&format!(
-                "  <polygon points=\"{cx:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.4\" opacity=\"0.92\"/>\n",
-                cy - 3.4,
-                cx + 3.5,
-                cy + 3.0,
-                cx - 3.5,
-                cy + 3.0
+                "  <path d=\"M {:.1} {:.1} L {:.1} {:.1} M {:.1} {cy:.1} L {:.1} {:.1} M {:.1} {:.1} L {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.6\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+                cx - 3.0, cy - 2.6, cx + 3.0, cy - 3.6,
+                cx - 3.0, cx + 3.0, cy - 1.0,
+                cx - 3.0, cy + 2.8, cx + 3.0, cy + 1.8
             ));
         }
-        StackGlyph::Bars => {
+        BrandMark::Pinwheel => {
             svg.push_str(&format!(
-                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"2.6\" height=\"2.6\" fill=\"{fg}\" opacity=\"0.92\"/>\n",
-                cx - 3.2,
-                cy - 3.0
-            ));
-            svg.push_str(&format!(
-                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"2.6\" height=\"2.6\" fill=\"{fg}\" opacity=\"0.92\"/>\n",
-                cx + 0.4,
-                cy - 3.0
-            ));
-            svg.push_str(&format!(
-                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"6.2\" height=\"2.6\" fill=\"{fg}\" opacity=\"0.92\"/>\n",
-                cx - 3.2,
-                cy + 0.6
+                "  <path d=\"M {cx:.1} {cy:.1} L {cx:.1} {:.1} A 2.0 2.0 0 0 1 {:.1} {:.1} Z M {cx:.1} {cy:.1} L {:.1} {cy:.1} A 2.0 2.0 0 0 1 {:.1} {:.1} Z M {cx:.1} {cy:.1} L {cx:.1} {:.1} A 2.0 2.0 0 0 1 {:.1} {:.1} Z\" fill=\"{fg}\" opacity=\"0.92\"/>\n",
+                cy - 4.0, cx + 2.8, cy - 2.0,
+                cx + 4.0, cx + 2.0, cy + 2.8,
+                cy + 4.0, cx - 2.8, cy + 2.0
             ));
         }
-        StackGlyph::Link => {
+        BrandMark::GraphMesh => {
             svg.push_str(&format!(
-                "  <circle cx=\"{:.1}\" cy=\"{cy:.1}\" r=\"1.8\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
-                cx - 2.2
+                "  <polygon points=\"{cx:.1},{:.1} {:.1},{:.1} {:.1},{:.1} {cx:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.2\" opacity=\"0.92\"/>\n",
+                cy - 3.8, cx + 3.4, cy - 1.8, cx + 3.4, cy + 1.8,
+                cy + 3.8, cx - 3.4, cy + 1.8, cx - 3.4, cy - 1.8
             ));
             svg.push_str(&format!(
-                "  <circle cx=\"{:.1}\" cy=\"{cy:.1}\" r=\"1.8\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
-                cx + 2.2
+                "  <circle cx=\"{cx:.1}\" cy=\"{:.1}\" r=\"1.2\" fill=\"{fg}\"/><circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"1.2\" fill=\"{fg}\"/><circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"1.2\" fill=\"{fg}\"/>\n",
+                cy - 3.8, cx + 3.4, cy + 1.8, cx - 3.4, cy + 1.8
+            ));
+        }
+        BrandMark::WasmBlock => {
+            svg.push_str(&format!(
+                "  <path d=\"M {:.1} {:.1} L {:.1} {:.1} A 1.3 1.3 0 0 0 {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} L {:.1} {:.1} Z\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.35\" stroke-linejoin=\"round\" opacity=\"0.95\"/>\n",
+                cx - 3.8, cy - 3.4,
+                cx - 1.2, cy - 3.4,
+                cx + 1.2, cy - 3.4,
+                cx + 3.8, cy - 3.4,
+                cx + 3.8, cy + 3.6,
+                cx - 3.8, cy + 3.6
+            ));
+        }
+        BrandMark::ClaudeBurst => {
+            svg.push_str(&format!(
+                "  <path d=\"M {cx:.1} {:.1} L {cx:.1} {:.1} M {:.1} {cy:.1} L {:.1} {cy:.1} M {:.1} {:.1} L {:.1} {:.1} M {:.1} {:.1} L {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.4\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+                cy - 4.2, cy + 4.2,
+                cx - 4.2, cx + 4.2,
+                cx - 2.9, cy - 2.9, cx + 2.9, cy + 2.9,
+                cx - 2.9, cy + 2.9, cx + 2.9, cy - 2.9
+            ));
+        }
+        BrandMark::OpenAiKnot => {
+            svg.push_str(&format!(
+                "  <circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"3.7\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.3\" stroke-dasharray=\"2.6 1.3\" opacity=\"0.95\"/>\n"
             ));
             svg.push_str(&format!(
-                "  <line x1=\"{:.1}\" y1=\"{cy:.1}\" x2=\"{:.1}\" y2=\"{cy:.1}\" stroke=\"{fg}\" stroke-width=\"1.3\" opacity=\"0.92\"/>\n",
-                cx - 1.2,
-                cx + 1.2
+                "  <polygon points=\"{cx:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.1\" opacity=\"0.95\"/>\n",
+                cy - 1.8, cx + 1.7, cy + 1.2, cx - 1.7, cy + 1.2
+            ));
+        }
+        BrandMark::GeminiAstroid => {
+            svg.push_str(&format!(
+                "  <path d=\"M {cx:.1} {:.1} Q {cx:.1} {cy:.1} {:.1} {cy:.1} Q {cx:.1} {cy:.1} {cx:.1} {:.1} Q {cx:.1} {cy:.1} {:.1} {cy:.1} Q {cx:.1} {cy:.1} {cx:.1} {:.1} Z\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cy - 4.3, cx + 4.3, cy + 4.3, cx - 4.3, cy - 4.3
+            ));
+        }
+        BrandMark::CursorPointer => {
+            svg.push_str(&format!(
+                "  <polygon points=\"{:.1},{:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cx - 3.0, cy - 3.6, cx + 3.6, cy + 0.2, cx - 0.2, cy + 1.0, cx - 2.0, cy + 3.8
+            ));
+        }
+        BrandMark::McpBridge => {
+            svg.push_str(&format!(
+                "  <circle cx=\"{:.1}\" cy=\"{cy:.1}\" r=\"2.0\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cx - 2.5
+            ));
+            svg.push_str(&format!(
+                "  <circle cx=\"{:.1}\" cy=\"{cy:.1}\" r=\"2.0\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cx + 2.5
+            ));
+            svg.push_str(&format!(
+                "  <line x1=\"{:.1}\" y1=\"{cy:.1}\" x2=\"{:.1}\" y2=\"{cy:.1}\" stroke=\"{fg}\" stroke-width=\"1.4\" opacity=\"0.95\"/>\n",
+                cx - 1.2, cx + 1.2
+            ));
+        }
+        BrandMark::GitBranch => {
+            svg.push_str(&format!(
+                "  <circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"1.3\" fill=\"{fg}\"/><circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"1.3\" fill=\"{fg}\"/><circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"1.3\" fill=\"{fg}\"/>\n",
+                cx - 2.2, cy - 2.6, cx - 2.2, cy + 2.6, cx + 2.4, cy - 0.4
+            ));
+            svg.push_str(&format!(
+                "  <path d=\"M {:.1} {:.1} L {:.1} {:.1} M {:.1} {:.1} Q {cx:.1} {cy:.1} {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.25\" opacity=\"0.95\"/>\n",
+                cx - 2.2, cy - 2.0, cx - 2.2, cy + 2.0,
+                cx - 2.2, cy + 1.0, cx + 2.0, cy - 0.2
+            ));
+        }
+        BrandMark::BloodDrop => {
+            svg.push_str(&format!(
+                "  <path d=\"M {cx:.1} {:.1} C {:.1} {:.1}, {:.1} {:.1}, {cx:.1} {:.1} C {:.1} {:.1}, {:.1} {:.1}, {cx:.1} {:.1} Z\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
+                cy - 4.1, cx + 3.6, cy + 0.5, cx + 3.2, cy + 3.9, cy + 3.9,
+                cx - 3.2, cy + 3.9, cx - 3.6, cy + 0.5, cy - 4.1
             ));
         }
     }
@@ -849,22 +1129,32 @@ struct ParsedFlow {
     nodes: Vec<String>,
     edges: Vec<FlowEdge>,
     badges: BTreeMap<String, StackBadge>,
+    groups: BTreeMap<String, String>,
+    group_order: Vec<String>,
 }
 
 fn parse_flow_spec(spec: &str) -> Result<ParsedFlow, String> {
     let mut nodes: Vec<String> = Vec::new();
     let mut node_set: BTreeSet<String> = BTreeSet::new();
     let mut explicit_tags: BTreeMap<String, String> = BTreeMap::new();
+    let mut groups: BTreeMap<String, String> = BTreeMap::new();
+    let mut group_order: Vec<String> = Vec::new();
     let mut edges: Vec<FlowEdge> = Vec::new();
 
     let mut add_node = |raw_name: &str| -> String {
-        let (label, tag_opt) = parse_node_label_and_tag(raw_name);
+        let (label, tag_opt, group_opt) = parse_node_annotations(raw_name);
         if !label.is_empty() {
             if node_set.insert(label.clone()) {
                 nodes.push(label.clone());
             }
             if let Some(tag) = tag_opt {
                 explicit_tags.entry(label.clone()).or_insert(tag);
+            }
+            if let Some(grp) = group_opt {
+                if !group_order.iter().any(|g| g == &grp) {
+                    group_order.push(grp.clone());
+                }
+                groups.entry(label.clone()).or_insert(grp);
             }
         }
         label
@@ -930,6 +1220,8 @@ fn parse_flow_spec(spec: &str) -> Result<ParsedFlow, String> {
         nodes,
         edges,
         badges,
+        groups,
+        group_order,
     })
 }
 
@@ -993,7 +1285,7 @@ fn find_next_arrow(s: &str) -> Option<(&str, Option<String>, &str)> {
 }
 
 fn badge_pill_width(badge: &StackBadge) -> f64 {
-    (16.0 + approx_text_width(&badge.code, 10.5, true) + 9.0).max(38.0)
+    (20.0 + approx_text_width(&badge.code, 10.5, true) + 9.0).max(42.0)
 }
 
 pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String> {
@@ -1001,8 +1293,11 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
         nodes,
         edges,
         badges,
+        groups,
+        group_order,
     } = parse_flow_spec(spec)?;
     let p = palette_for(opts.theme, opts.mode);
+    let has_groups = !group_order.is_empty();
 
     // Assign topological layer (longest path from roots, cycle-safe capped at nodes.len())
     let mut layer: BTreeMap<String, usize> = nodes.iter().map(|n| (n.clone(), 0)).collect();
@@ -1028,7 +1323,20 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
         columns[col].push(n.clone());
     }
 
-    // Compute per-column widths accounting for optional stack badge pills so labels never clip or overlap
+    // Keep nodes of the same group contiguous within each column so cluster boxes stay tight
+    if has_groups {
+        let grp_rank = |n: &str| -> usize {
+            groups
+                .get(n)
+                .and_then(|g| group_order.iter().position(|x| x == g))
+                .unwrap_or(usize::MAX)
+        };
+        for col in &mut columns {
+            col.sort_by_key(|n| grp_rank(n));
+        }
+    }
+
+    // Compute per-column widths accounting for brand vector badge pills so labels never clip or overlap
     let col_widths: Vec<f64> = columns
         .iter()
         .map(|col| {
@@ -1041,22 +1349,48 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
                         text_w + 44.0
                     }
                 })
-                .fold(160.0_f64, f64::max)
-                .min(380.0)
+                .fold(168.0_f64, f64::max)
+                .min(390.0)
         })
         .collect();
 
     let has_edge_labels = edges.iter().any(|e| e.label.is_some());
-    let col_gap = if has_edge_labels { 96.0_f64 } else { 68.0_f64 };
-    let pad_x = 52.0_f64;
-    let top_y = 86.0_f64;
-    let bottom_pad = 48.0_f64;
+    let col_gap = if has_groups {
+        if has_edge_labels {
+            116.0_f64
+        } else {
+            88.0_f64
+        }
+    } else if has_edge_labels {
+        96.0_f64
+    } else {
+        68.0_f64
+    };
+    let pad_x = if has_groups { 58.0_f64 } else { 52.0_f64 };
+    let top_y = if has_groups { 108.0_f64 } else { 86.0_f64 };
+    let bottom_pad = if has_groups { 54.0_f64 } else { 48.0_f64 };
     let node_h = 56.0_f64;
     let row_gap = 28.0_f64;
+    let group_gap = 54.0_f64;
 
-    let max_rows = columns.iter().map(|c| c.len()).max().unwrap_or(1).max(1);
-    let lanes_h = (max_rows as f64) * node_h + ((max_rows.saturating_sub(1)) as f64) * row_gap;
-    let height = (top_y + lanes_h + bottom_pad).max(320.0);
+    let col_height = |col: &[String]| -> f64 {
+        if col.is_empty() {
+            return 0.0;
+        }
+        let mut h = (col.len() as f64) * node_h;
+        for pair in col.windows(2) {
+            let same_grp = groups.get(&pair[0]) == groups.get(&pair[1]);
+            h += if has_groups && !same_grp {
+                group_gap
+            } else {
+                row_gap
+            };
+        }
+        h
+    };
+
+    let max_col_h = columns.iter().map(|c| col_height(c)).fold(node_h, f64::max);
+    let height = (top_y + max_col_h + bottom_pad).max(340.0);
 
     let content_w: f64 =
         col_widths.iter().sum::<f64>() + ((columns.len().saturating_sub(1)) as f64) * col_gap;
@@ -1075,17 +1409,114 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
     let mut coords: BTreeMap<String, (f64, f64, f64, f64)> = BTreeMap::new();
     let avail_h = height - top_y - bottom_pad;
     for (ci, col) in columns.iter().enumerate() {
-        let col_h = (col.len() as f64) * node_h + ((col.len().saturating_sub(1)) as f64) * row_gap;
-        let start_y = top_y + ((avail_h - col_h) / 2.0).max(0.0);
+        let ch = col_height(col);
+        let mut ny = top_y + ((avail_h - ch) / 2.0).max(0.0);
         let nw = col_widths[ci];
         let nx = col_x[ci];
         for (ri, name) in col.iter().enumerate() {
-            let ny = start_y + (ri as f64) * (node_h + row_gap);
+            if ri > 0 {
+                let same_grp = groups.get(&col[ri - 1]) == groups.get(name);
+                ny += node_h
+                    + if has_groups && !same_grp {
+                        group_gap
+                    } else {
+                        row_gap
+                    };
+            }
             coords.insert(name.clone(), (nx, ny, nw, node_h));
         }
     }
 
-    let mut svg = String::with_capacity(6144);
+    // Align single-node or group-sharing downstream nodes with their group's upstream y-center
+    // and ensure no two distinct cluster boxes ever overlap in 2D.
+    if has_groups {
+        for ci in 1..columns.len() {
+            if columns[ci].len() == 1 {
+                let name = &columns[ci][0];
+                if let Some(grp) = groups.get(name) {
+                    let prev_ys: Vec<f64> = columns[..ci]
+                        .iter()
+                        .flatten()
+                        .filter(|n| groups.get(*n) == Some(grp))
+                        .filter_map(|n| coords.get(n).map(|c| c.1))
+                        .collect();
+                    if !prev_ys.is_empty() {
+                        let avg_y = prev_ys.iter().sum::<f64>() / (prev_ys.len() as f64);
+                        if let Some(entry) = coords.get_mut(name) {
+                            entry.1 = avg_y.clamp(top_y, height - bottom_pad - node_h);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Iteratively push down any lower group whose bounding box intersects an earlier group
+        for _ in 0..group_order.len() {
+            let mut boxes: Vec<(String, f64, f64, f64, f64)> = Vec::new();
+            for grp_name in &group_order {
+                let mut min_x = f64::INFINITY;
+                let mut min_y = f64::INFINITY;
+                let mut max_x = f64::NEG_INFINITY;
+                let mut max_y = f64::NEG_INFINITY;
+                for (node_name, node_grp) in &groups {
+                    if node_grp == grp_name {
+                        if let Some(&(nx, ny, nw, nh)) = coords.get(node_name) {
+                            min_x = min_x.min(nx);
+                            min_y = min_y.min(ny);
+                            max_x = max_x.max(nx + nw);
+                            max_y = max_y.max(ny + nh);
+                        }
+                    }
+                }
+                if min_x.is_finite() {
+                    boxes.push((
+                        grp_name.clone(),
+                        min_x - 14.0,
+                        min_y - 30.0,
+                        (max_x - min_x) + 28.0,
+                        (max_y - min_y) + 44.0,
+                    ));
+                }
+            }
+            let mut shifted = false;
+            for i in 0..boxes.len() {
+                for j in (i + 1)..boxes.len() {
+                    let (_, ax, ay, aw, ah) = boxes[i];
+                    let (ref b_name, bx, by, bw, bh) = boxes[j];
+                    let overlap_x = ax < bx + bw && ax + aw > bx;
+                    let overlap_y = ay < by + bh + 12.0 && ay + ah + 12.0 > by;
+                    if overlap_x && overlap_y {
+                        let dy = (ay + ah + 20.0) - by;
+                        if dy > 0.5 {
+                            for (node_name, node_grp) in &groups {
+                                if node_grp == b_name {
+                                    if let Some(c) = coords.get_mut(node_name) {
+                                        c.1 += dy;
+                                    }
+                                }
+                            }
+                            shifted = true;
+                            break;
+                        }
+                    }
+                }
+                if shifted {
+                    break;
+                }
+            }
+            if !shifted {
+                break;
+            }
+        }
+    }
+
+    let max_node_bottom = coords
+        .values()
+        .map(|&(_, ny, _, nh)| ny + nh)
+        .fold(0.0_f64, f64::max);
+    let height = height.max(max_node_bottom + bottom_pad);
+
+    let mut svg = String::with_capacity(8192);
     svg.push_str(&format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width:.0} {height:.0}\" width=\"{width:.0}\" height=\"{height:.0}\" role=\"img\" aria-label=\"{}\">\n",
         escape_xml(&opts.title)
@@ -1113,13 +1544,22 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
         p.font_display,
         escape_xml(&opts.title)
     ));
+    let meta_summary = if has_groups {
+        format!(
+            "{} nodes · {} edges · {} clusters",
+            nodes.len(),
+            edges.len(),
+            group_order.len()
+        )
+    } else {
+        format!("{} nodes · {} edges", nodes.len(), edges.len())
+    };
     svg.push_str(&format!(
-        "  <text x=\"{:.0}\" y=\"42\" text-anchor=\"end\" fill=\"{}\" font-family=\"{}\" font-size=\"12\">{} nodes · {} edges</text>\n",
+        "  <text x=\"{:.0}\" y=\"42\" text-anchor=\"end\" fill=\"{}\" font-family=\"{}\" font-size=\"12\">{}</text>\n",
         width - pad_x,
         p.muted,
         p.font_mono,
-        nodes.len(),
-        edges.len()
+        escape_xml(&meta_summary)
     ));
     svg.push_str(&format!(
         "  <line x1=\"{pad_x:.0}\" y1=\"58\" x2=\"{:.0}\" y2=\"58\" stroke=\"{}\" stroke-width=\"1\"/>\n",
@@ -1127,11 +1567,69 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
         p.border
     ));
 
-    // Render edges first
+    // Render clustered group containers behind edges and nodes
+    for (gi, grp_name) in group_order.iter().enumerate() {
+        let mut min_x = f64::INFINITY;
+        let mut min_y = f64::INFINITY;
+        let mut max_x = f64::NEG_INFINITY;
+        let mut max_y = f64::NEG_INFINITY;
+        for (node_name, node_grp) in &groups {
+            if node_grp == grp_name {
+                if let Some(&(nx, ny, nw, nh)) = coords.get(node_name) {
+                    min_x = min_x.min(nx);
+                    min_y = min_y.min(ny);
+                    max_x = max_x.max(nx + nw);
+                    max_y = max_y.max(ny + nh);
+                }
+            }
+        }
+        if min_x.is_finite() {
+            let gx = min_x - 14.0;
+            let gy = min_y - 30.0;
+            let gw = (max_x - min_x) + 28.0;
+            let gh = (max_y - min_y) + 44.0;
+            let accent = match gi % 3 {
+                0 => p.accent,
+                1 => p.accent2,
+                _ => p.good,
+            };
+            svg.push_str(&format!(
+                "  <rect x=\"{gx:.1}\" y=\"{gy:.1}\" width=\"{gw:.1}\" height=\"{gh:.1}\" rx=\"12\" fill=\"{}\" fill-opacity=\"0.38\" stroke=\"{}\" stroke-width=\"1.2\" stroke-dasharray=\"5 4\"/>\n",
+                p.surface_alt, p.border
+            ));
+            let label_upper = grp_name.to_ascii_uppercase();
+            let lbl_w = (approx_text_width(&label_upper, 10.0, true) + 18.0).min(gw - 16.0);
+            svg.push_str(&format!(
+                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"{lbl_w:.1}\" height=\"18\" rx=\"9\" fill=\"{}\" stroke=\"{accent}\" stroke-opacity=\"0.6\" stroke-width=\"1\"/>\n",
+                gx + 10.0,
+                gy - 9.0,
+                p.badge_bg
+            ));
+            svg.push_str(&format!(
+                "  <text x=\"{:.1}\" y=\"{:.1}\" fill=\"{accent}\" font-family=\"{}\" font-size=\"10\" font-weight=\"700\" letter-spacing=\"0.04em\">{}</text>\n",
+                gx + 19.0,
+                gy + 3.5,
+                p.font_mono,
+                escape_xml(&label_upper)
+            ));
+        }
+    }
+
+    // Count outgoing edges per source so multi-fanout edge labels stagger cleanly toward targets
+    let mut out_degree: BTreeMap<&str, usize> = BTreeMap::new();
     for e in &edges {
+        *out_degree.entry(e.from.as_str()).or_insert(0) += 1;
+    }
+
+    // Render edges (arc around intermediate nodes when spanning > 1 column)
+    for (ei, e) in edges.iter().enumerate() {
         if let (Some(&(x1, y1, w1, h1)), Some(&(x2, y2, w2, h2))) =
             (coords.get(&e.from), coords.get(&e.to))
         {
+            let l_from = *layer.get(&e.from).unwrap_or(&0);
+            let l_to = *layer.get(&e.to).unwrap_or(&0);
+            let spans_multiple = l_to > l_from + 1;
+
             let (sx, sy, tx, ty) = if x1 + w1 <= x2 {
                 (x1 + w1, y1 + h1 / 2.0, x2 - 2.0, y2 + h2 / 2.0)
             } else if x2 + w2 <= x1 {
@@ -1139,17 +1637,42 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
             } else {
                 (x1 + w1 / 2.0, y1 + h1, x2 + w2 / 2.0, y2 - 2.0)
             };
-            let dx = (tx - sx) * 0.48;
-            let cx1 = sx + dx;
-            let cx2 = tx - dx;
+
+            let fanout = *out_degree.get(e.from.as_str()).unwrap_or(&1);
+            let (path_d, mx, my) = if spans_multiple && (sy - ty).abs() < node_h * 0.6 {
+                let arc_dir = if ei % 2 == 0 { -44.0 } else { 44.0 };
+                let mid_x = (sx + tx) / 2.0;
+                let mid_y = ((sy + ty) / 2.0 + arc_dir).clamp(top_y - 14.0, height - 24.0);
+                (
+                    format!("M {sx:.1} {sy:.1} Q {mid_x:.1} {mid_y:.1}, {tx:.1} {ty:.1}"),
+                    mid_x,
+                    (sy + ty) / 2.0 + arc_dir * 0.5,
+                )
+            } else {
+                let dx = (tx - sx) * 0.48;
+                let cx1 = sx + dx;
+                let cx2 = tx - dx;
+                let t = if fanout >= 3 { 0.68 } else { 0.5 };
+                let u = 1.0 - t;
+                let bx =
+                    u * u * u * sx + 3.0 * u * u * t * cx1 + 3.0 * u * t * t * cx2 + t * t * t * tx;
+                let by =
+                    u * u * u * sy + 3.0 * u * u * t * sy + 3.0 * u * t * t * ty + t * t * t * ty;
+                (
+                    format!(
+                        "M {sx:.1} {sy:.1} C {cx1:.1} {sy:.1}, {cx2:.1} {ty:.1}, {tx:.1} {ty:.1}"
+                    ),
+                    bx,
+                    by,
+                )
+            };
+
             svg.push_str(&format!(
-                "  <path d=\"M {sx:.1} {sy:.1} C {cx1:.1} {sy:.1}, {cx2:.1} {ty:.1}, {tx:.1} {ty:.1}\" fill=\"none\" stroke=\"{}\" stroke-width=\"2\" marker-end=\"url(#rv-arrow)\"/>\n",
+                "  <path d=\"{path_d}\" fill=\"none\" stroke=\"{}\" stroke-width=\"2\" marker-end=\"url(#rv-arrow)\"/>\n",
                 p.accent2
             ));
 
             if let Some(lbl) = &e.label {
-                let mx = (sx + tx) / 2.0;
-                let my = (sy + ty) / 2.0;
                 let lw = (approx_text_width(lbl, 11.0, true) + 16.0).max(46.0);
                 svg.push_str(&format!(
                     "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"{lw:.1}\" height=\"20\" rx=\"10\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>\n",
@@ -1169,8 +1692,8 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
         }
     }
 
-    // Render nodes (with optional crisp tech-stack badge pill)
-    for (idx, name) in nodes.iter().enumerate() {
+    // Render nodes (with crisp brand vector icon tile + compact stack tag)
+    for name in &nodes {
         if let Some(&(nx, ny, nw, nh)) = coords.get(name) {
             let col = *layer.get(name).unwrap_or(&0);
             let stripe = match col % 3 {
@@ -1196,10 +1719,10 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
                     "  <rect x=\"{bx:.1}\" y=\"{by:.1}\" width=\"{bw:.1}\" height=\"{bh:.1}\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-opacity=\"0.25\" stroke-width=\"1\"/>\n",
                     badge.bg, p.text
                 ));
-                render_badge_glyph(&mut svg, badge.glyph, bx + 9.5, cy, badge.fg);
+                render_brand_mark(&mut svg, badge.mark, bx + 11.0, cy, badge.fg);
                 svg.push_str(&format!(
                     "  <text x=\"{:.1}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"10.5\" font-weight=\"700\">{}</text>\n",
-                    bx + 16.5,
+                    bx + 20.5,
                     cy + 3.8,
                     badge.fg,
                     p.font_mono,
@@ -1233,7 +1756,6 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
                     escape_xml(&display_name)
                 ));
             }
-            let _ = idx;
         }
     }
 
