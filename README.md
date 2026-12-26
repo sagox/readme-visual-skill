@@ -3,20 +3,20 @@ EN | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) · [![skills.sh
 
 # readme-visual-skill
 
-**Stop shipping ugly, broken READMEs. Zero-DSL `flow --from .` architecture diagrams across 47 stack icons, 6-archetype `transform`, 10-check `audit` + `AGENTS.md`/`AI.md`/`DESIGN.md`/`server.json`/`MITNC-1.0` readiness in ~3 ms offline.**
+**Stop shipping ugly, broken READMEs. Clustered `flow --from .` architecture diagrams across 48 brand vector icons, interactive HTML walkthroughs (`transform --html`), 6-archetype README rewriting, and 10-check `audit` + `AGENTS.md`/`AI.md`/`DESIGN.md`/`guides/index.json`/`server.json`/safety readiness in ~2 ms offline.**
 
-![README transformation from 20/100 to 100/100 with stack-icon dark/light SVGs](docs/screenshots/hero.gif)
+![README transformation from 20/100 to 100/100 with clustered 48-icon SVGs and HTML walkthrough](docs/screenshots/hero.gif)
 
 ```bash
 # Agent Skill (Claude Code, Codex, Cursor, OpenCode, Antigravity)
 npx skills add sagox/readme-visual-skill
 ```
 
-[Live Rust-WASM Studio](https://sagox.github.io/readme-visual-skill/) · [Agent Skill](skills/readme-visual-skill/SKILL.md) · [Benchmark Script](bench/run_bench.sh) · [Changelog](CHANGELOG.md)
+[Live Rust-WASM Studio](https://sagox.github.io/readme-visual-skill/) · [Visual Showcase Gallery](SHOWCASE.md) · [Agent Skill](skills/readme-visual-skill/SKILL.md) · [Benchmark Script](bench/run_bench.sh) · [Changelog](CHANGELOG.md)
 
 ### Live Browser WASM Studio (Zero Uploads)
 
-![Live Rust-WASM Studio rendering 47-icon Full-Stack AI flow offline in browser](docs/screenshots/studio-live.png)
+![Live Rust-WASM Studio rendering 48-icon Full-Stack AI flow offline in browser](docs/screenshots/studio-live.png)
 
 ### Visual Output Gallery (Generated Offline by `readme-visual-skill`)
 
@@ -26,20 +26,22 @@ npx skills add sagox/readme-visual-skill
   <img alt="readme-visual-skill adaptive dark/light hero SVG" src="docs/hero-dark.svg" width="100%" />
 </picture>
 
-| Zero-DSL Auto-Flow (`readme-visual-skill flow --from .`) | Benchmark Card (`readme-visual-skill bench-card`) |
+| Clustered Auto-Flow (`readme-visual-skill flow --from .`) | Benchmark Card (`readme-visual-skill bench-card`) |
 |---|---|
-| ![Auto-Scanned Flow Preview](docs/flow-preview.svg) | ![Benchmark Card Preview](docs/bench-preview.svg) |
+| ![Auto-Scanned Clustered Flow Preview](docs/flow-preview.svg) | ![Benchmark Card Preview](docs/bench-preview.svg) |
+
+See **[SHOWCASE.md](SHOWCASE.md)** for Full-Stack AI SaaS, Local MCP Server, and Blood Toolchain clustered diagrams + [`docs/walkthrough.html`](docs/walkthrough.html).
 
 ### Measured Performance (`./bench/run_bench.sh`)
 
-| Workload | `readme-visual-skill` (593.4 KB binary) | Throughput | Python3 Stdlib Baseline | External Deps |
+| Workload | `readme-visual-skill` (634.5 KB binary) | Throughput | Python3 Stdlib Baseline | External Deps |
 |---|---:|---:|---:|---:|
-| `audit` (414-line README + local link & readiness check) | **5.60 ms** | **178 ops/s** | 41.73 ms (**7.45x** faster) | **0 crates** |
-| `hero` (`1200x400` dark + light SVG pair) | **3.07 ms** | **325 ops/s** | 36.70 ms (**11.94x** faster) | **0 crates** |
-| `flow` (multi-lane DAG SVG + stack pills) | **3.02 ms** | **332 ops/s** | 21.70 ms (**7.19x** faster) | **0 crates** |
-| `bench-card` (auto-scaled SVG bar card) | **2.82 ms** | **354 ops/s** | — | **0 crates** |
+| `audit` (414-line README + local link & readiness check) | **2.61 ms** | **383 ops/s** | 22.85 ms (**8.75x** faster) | **0 crates** |
+| `hero` (`1200x400` dark + light SVG pair) | **1.81 ms** | **552 ops/s** | 22.30 ms (**12.31x** faster) | **0 crates** |
+| `flow` (clustered DAG SVG + 48 brand marks) | **1.75 ms** | **573 ops/s** | 13.11 ms (**7.51x** faster) | **0 crates** |
+| `bench-card` (auto-scaled SVG bar card) | **1.64 ms** | **609 ops/s** | — | **0 crates** |
 
-*Methodology: Median of 15 runs on Linux x86_64 (`bench/run_bench.sh`). `readme-visual-skill` performs full 10-check auditing, `AGENTS.md`/`AI.md`/`DESIGN.md`/`server.json`/`LICENSE` readiness checks, XML-escaped typography sizing, and curved DAG layout; the Python3 baseline only runs minimal regex/template emission.*
+*Methodology: Median of 15 runs on Linux x86_64 (`bench/run_bench.sh`). `readme-visual-skill` performs full 10-check auditing, `AGENTS.md`/`AI.md`/`DESIGN.md`/`guides/index.json`/`server.json`/`.vscode/tasks.json` readiness checks, XML-escaped typography sizing, and clustered DAG layout; the Python3 baseline only runs minimal regex/template emission.*
 
 ---
 
@@ -64,19 +66,20 @@ cargo install --git https://github.com/sagox/readme-visual-skill
 ## CLI Usage
 
 ```bash
-# Zero-DSL Auto-Architecture: scan any repo & synthesize a stack-tagged SVG automatically
+# Zero-DSL Auto-Architecture: scan any repo & synthesize a clustered brand-icon SVG automatically
 readme-visual-skill flow --from . --theme obsidian --mode dark --out docs/flow.svg
 
-# Or pass an explicit pipeline DSL with [tag] & auto-matched tech-stack icon pills (47 ecosystems)
+# Or pass an explicit clustered pipeline DSL with [tag] brand marks & [group:Label] containers (48 ecosystems)
 readme-visual-skill flow \
-  --spec "Next.js UI [nextjs] -[edge]-> Vercel [vercel], Clerk [clerk]; Vercel [vercel] -[query]-> Drizzle [drizzle] -> Neon [neon]" \
+  --spec "Next.js UI [nextjs][group:Client & Edge] -[edge]-> Vercel [vercel][group:Client & Edge], Clerk [clerk][group:Client & Edge]; Vercel [vercel][group:Client & Edge] -[query]-> Drizzle [drizzle][group:Data] -> Neon [neon][group:Data]" \
   --title "System Architecture" --theme obsidian --mode dark --out docs/flow.svg
 
-# Transform any repo into an outcome-first README blueprint + docs/ SVG kit (dry-run by default)
+# Transform any repo into an outcome-first README blueprint (preserving real commands) + interactive HTML walkthrough
 readme-visual-skill transform . --theme swiss --out docs
+readme-visual-skill transform . --html --theme obsidian --out docs
 readme-visual-skill transform . --archetype mcp-server --theme obsidian --write
 
-# Audit README (0-100 across 10 checks) + Agent, Design & MCP Readiness; fail CI below 85
+# Audit README (0-100 across 10 checks) + Agent, Design, Security & MCP Readiness; fail CI below 85
 readme-visual-skill audit . --format text --strict --min-score 85
 
 # Auto-inspect manifests & write 4-SVG visual kit
@@ -86,39 +89,32 @@ readme-visual-skill scaffold . --theme swiss --out docs --write
 readme-visual-skill hero \
   --title "my-project" \
   --subtitle "Fast offline developer CLI" \
-  --metrics "593 KB binary,MIT License,MCP Ready" \
+  --metrics "634 KB binary,MIT License,MCP Ready" \
   --theme obsidian --mode both --out docs/hero.svg --picture
 
 # Render reproducible benchmark comparison SVG card
 readme-visual-skill bench-card \
   --title "Cold-Start Latency" --metric "Latency (ms)" \
-  --rows "my-project:3.1:ms,Python Baseline:36.7:ms" \
+  --rows "my-project:1.8:ms,Python Baseline:22.3:ms" \
   --theme terminal --mode dark --out docs/bench.svg
 
 # Shell completions
 readme-visual-skill completion bash
 ```
 
-### Zero-DSL Repo Architecture (`flow --from <dir>`) & 47 Stack Icons
+### Clustered Architecture (`[group:Label]`) & 48 Brand Vector Icons
 
-Pass `--from <dir>` to `readme-visual-skill flow` (or `repo_path` to MCP `generate_flow_svg`) to scan `Cargo.toml`, `go.mod`, `package.json`, `pyproject.toml`, `Dockerfile`, `docker-compose.yml`, `.github/workflows/`, `.mcp.json`, `server.json`, `SKILL.md`, `AGENTS.md`, `AI.md`, `DESIGN.md`, `prisma/`, `drizzle.config.*`, `vercel.json`, `wrangler.toml`, `Chart.yaml`, and `*.tf` — automatically synthesizing a multi-lane `Interface -> Core -> Storage / Runtime / CI` SVG with zero hand-written DSL.
+Pass `--from <dir>` to `readme-visual-skill flow` (or `repo_path` to MCP `generate_flow_svg`) to scan `Cargo.toml`, `go.mod`, `package.json`, `pyproject.toml`, `Blood.toml`, `Dockerfile`, `docker-compose.yml`, `.github/workflows/`, `.mcp.json`, `server.json`, `SKILL.md`, `AGENTS.md`, `AI.md`, `DESIGN.md`, `guides/index.json`, `prisma/`, `drizzle.config.*`, `vercel.json`, `wrangler.toml`, `Chart.yaml`, and `*.tf` — automatically synthesizing a multi-cluster `Client & Interface -> Core Runtime -> Data & Output / Runtime & CI` SVG with zero hand-written DSL.
 
-Explicit `[tag]` syntax (`Next.js [nextjs]`, `Drizzle [drizzle]`, `Neon [neon]`) and automatic keyword/alias matching (`k8s` -> `kubernetes`, `cf` -> `cloudflare`, `pg` -> `postgres`, `tf` -> `terraform`) span **47 ecosystems**: `rust`, `go`, `python`, `ts`/`typescript`, `js`, `react`, `nextjs`, `svelte`, `vue`, `tailwind`, `vite`, `bun`, `deno`, `docker`, `kubernetes`/`k8s`, `helm`, `argo`, `terraform`, `aws`, `gcp`, `vercel`, `cloudflare`/`cf`, `postgres`, `neon`, `supabase`, `sqlite`, `duckdb`, `redis`, `drizzle`, `prisma`, `clerk`, `stripe`, `airflow`, `spark`, `kafka`, `graphql`, `grpc`, `wasm`, `claude`, `anthropic`, `codex`, `openai`, `gemini`, `cursor`, `mcp`, `github`, `linux`.
+Explicit `[tag]` + `[group:Label]` syntax (`Next.js [nextjs][group:Client & Edge]`, `Drizzle [drizzle][group:Data]`) and automatic keyword/alias matching (`k8s` -> `kubernetes`, `cf` -> `cloudflare`, `pg` -> `postgres`, `tf` -> `terraform`) span **48 ecosystems** with distinct geometric brand vector marks: `rust`, `go`, `python`, `ts`/`typescript`, `js`, `react`, `nextjs`, `svelte`, `vue`, `tailwind`, `vite`, `bun`, `deno`, `docker`, `kubernetes`/`k8s`, `helm`, `argo`, `terraform`, `aws`, `gcp`, `vercel`, `cloudflare`/`cf`, `postgres`, `neon`, `supabase`, `sqlite`, `duckdb`, `redis`, `drizzle`, `prisma`, `clerk`, `stripe`, `airflow`, `spark`, `kafka`, `graphql`, `grpc`, `wasm`, `claude`, `anthropic`, `codex`, `openai`, `gemini`, `cursor`, `mcp`, `github`, `linux`, and `blood`.
 
-### Project-Native README Transformation (`transform`)
+### Project-Native README Transformation & Interactive HTML Walkthrough (`transform --html`)
 
-`readme-visual-skill transform` inspects `Cargo.toml`, `go.mod`, `package.json`, `pyproject.toml`, `SKILL.md`, `.mcp.json`, `server.json`, `AGENTS.md`, `CLAUDE.md`, `AI.md`, `DESIGN.md`, and `LICENSE`, classifies the repository (or accepts `--archetype`) into **6 project-native archetypes**:
+`readme-visual-skill transform` inspects repository manifests and existing `README.md` commands, classifies the repository (or accepts `--archetype`) into **6 project-native archetypes** (`cli`, `agent-skill`, `mcp-server`, `library-sdk`, `web-app`, `research`), preserves real install/quickstart commands, and emits a self-contained, zero-egress 4-step interactive `docs/walkthrough.html` (`connect-src 'none'`, dark/light toggle, architecture SVG, and readiness audit).
 
-- `cli` — native/scripted command-line tools (`brew` / `cargo` / `curl` install, quickstart flags, bench card)
-- `agent-skill` — portable skills (`npx skills add`, host compatibility, `AI.md`/`AGENTS.md` readiness, `SKILL.md` workflow)
-- `mcp-server` — Model Context Protocol servers (`.mcp.json` snippet, `server.json` registry readiness, stdio transport, exposed tools)
-- `library-sdk` — typed crates/packages (`cargo add` / `npm` / `pip`, minimal API path, overhead)
-- `web-app` — browser/WASM apps (`DESIGN.md` spec readiness, `connect-src 'self'` CSP guarantees, bundle & render metrics)
-- `research` — papers, evals, and benchmarks (reproducible pipeline, dataset/metric tables)
+By default, `transform` prints the blueprint without touching existing files; `--html` writes `docs/walkthrough.html`, `--write` emits `README.transformed.md` + `docs/walkthrough.html` + `docs/{hero-dark,hero-light,architecture,bench-card}.svg`, and `--in-place` updates `README.md` directly.
 
-By default, `transform` prints the blueprint without touching existing files; `--write` emits `README.transformed.md` + `docs/{hero-dark,hero-light,architecture,bench-card}.svg`, and `--in-place` updates `README.md` directly.
-
-### 10 Audit Checks (10 pts each = 100 pts) + Agent, Design & MCP Readiness
+### 10 Audit Checks (10 pts each = 100 pts) + Agent, Design, Security & MCP Readiness
 
 1. `visual_above_fold` — image, `<picture>`, or `.svg`/`.gif` reference in top 40 lines
 2. `adaptive_picture` — `<picture>` with `(prefers-color-scheme: dark)` and `(prefers-color-scheme: light)` sources
@@ -131,15 +127,15 @@ By default, `transform` prints the blueprint without touching existing files; `-
 9. `language_switcher` — multilingual switcher in top 25 lines
 10. `license_and_skill` — `LICENSE` reference plus `SKILL.md` / `.mcp.json` / `server.json` / `npx skills add` discoverability
 
-`audit` also reports an **Agent & License Readiness** diagnostic summary detecting `AGENTS.md`, `CLAUDE.md`, `AI.md`, `DESIGN.md`, `.claude-plugin/plugin.json`, `.mcp.json`, `server.json`, `skills/*/SKILL.md`, and `LICENSE` type (`MIT`, `Apache-2.0`, `MITNC-1.0`, `LicenseRef-MITNC-1.0`, or `missing`) without breaking 0–100 score compatibility.
+`audit` also reports an **Agent, Security & License Readiness** diagnostic summary detecting `AGENTS.md`, `CLAUDE.md`, `AI.md`, `DESIGN.md`, `guides/index.json`, `.claude-plugin/plugin.json`, `.mcp.json`, `server.json`, `.vscode/tasks.json` (`runOn: folderOpen`) / MCP shell-pipe warnings, `skills/*/SKILL.md`, and `LICENSE` type (`MIT`, `Apache-2.0`, `MITNC-1.0`, `LicenseRef-MITNC-1.0`, or `missing`) without breaking 0–100 score compatibility.
 
 ---
 
 ## Four Surfaces, One Pure-Rust `std` Core
 
-1. **Native CLI (`readme-visual-skill`)**: 593.4 KB stripped binary compiled offline with zero third-party crates.
-2. **Strict-CSP WASM Studio ([GitHub Pages](https://sagox.github.io/readme-visual-skill/))**: 273.5 KB Rust-WASM bundle running in browser RAM (`connect-src 'self'`, zero uploads) with live theme switching, **Flow: Full-Stack AI (47 Icons)** preset, **Transform** archetype blueprint inspector, 1-click `.svg` download, `<picture>` copy, and `#preset=` URL sharing.
-3. **Dual-Framed MCP Server (`readme-visual-skill mcp`)**: Exposes 6 tools (`audit_readme`, `generate_hero_svg`, `generate_flow_svg` with `spec` or `repo_path`, `generate_bench_card`, `scaffold_visual_kit`, `transform_readme`) over `Content-Length` and newline-delimited JSON-RPC 2.0, packaged for Claude Code (`.claude-plugin/plugin.json`), Codex (`.codex-plugin/plugin.json`), Cursor (`.cursor-plugin/plugin.json`), and Antigravity (`mcp_config.json`, `.agents/skills/`).
+1. **Native CLI (`readme-visual-skill`)**: 634.5 KB stripped binary compiled offline with zero third-party crates.
+2. **Strict-CSP WASM Studio ([GitHub Pages](https://sagox.github.io/readme-visual-skill/))**: `< 300 KB` Rust-WASM bundle running in browser RAM (`connect-src 'self'`, zero uploads) with live theme switching, **Flow: Clustered Full-Stack (48 Icons)** preset, **Transform** archetype blueprint inspector with 1-click `walkthrough.html` download, `.svg` download, `<picture>` copy, and `#preset=` URL sharing.
+3. **Dual-Framed MCP 2.x Server (`readme-visual-skill mcp`)**: Negotiates `2025-11-25` & `2024-11-05` and exposes 6 tools (`audit_readme`, `generate_hero_svg`, `generate_flow_svg` with `spec` or `repo_path`, `generate_bench_card`, `scaffold_visual_kit`, `transform_readme` with `walkthrough_html`) over `Content-Length` and newline-delimited JSON-RPC 2.0, packaged for Claude Code (`.claude-plugin/plugin.json`), Codex (`.codex-plugin/plugin.json`), Cursor (`.cursor-plugin/plugin.json`), and Antigravity (`mcp_config.json`, `.agents/skills/`).
    ```json
    {
      "mcpServers": {
@@ -157,7 +153,7 @@ By default, `transform` prints the blueprint without touching existing files; `-
    ```
 4. **GitHub Actions Gate (`action.yml`)**:
    ```yaml
-   - uses: sagox/readme-visual-skill@v0.3.0
+   - uses: sagox/readme-visual-skill@v0.4.0
      with:
        path: "."
        min-score: "85"
@@ -169,7 +165,7 @@ By default, `transform` prints the blueprint without touching existing files; `-
 ## Limitations & Non-Goals
 
 - **Heuristic text width estimation:** Pure-Rust `std` SVG layout estimates character widths deterministically without loading system TrueType fonts or headless Chromium; extreme CJK/monospace edge cases may wrap conservatively.
-- **Static SVG output only:** Generates clean vector SVGs (`hero`, `flow`, `bench-card`); does not capture interactive screenshots of live GUIs or render arbitrary Graphviz/Mermaid grammars.
+- **Static SVG & self-contained HTML output:** Generates clean vector SVGs (`hero`, `flow`, `bench-card`) and offline `walkthrough.html` pages; does not capture interactive screenshots of live GUIs or render arbitrary Graphviz/Mermaid grammars.
 - **Offline link scope:** `audit` verifies local relative paths inside the repository tree and intentionally skips remote HTTP/HTTPS URL checks to stay 100% offline.
 
 ## License
@@ -178,4 +174,4 @@ MIT — see [LICENSE](LICENSE).
 
 ---
 
-**Related Local-First Tools:** [devpad](https://github.com/sagox/devpad) (offline Rust dev scratchpad & MCP/JWT inspector) · [thinkxray](https://github.com/sagox/thinkxray) (local coding-agent session & token-burn X-Ray) · [planpeek](https://github.com/sagox/planpeek) (offline Postgres `EXPLAIN` plan diff & MCP analyzer)
+**Related Local-First Tools:** [devpad](https://github.com/sagox/devpad) (offline Rust/Go dev scratchpad & MCP/JWT inspector) · [thinkxray](https://github.com/sagox/thinkxray) (local coding-agent session & token-burn X-Ray) · [planpeek](https://github.com/sagox/planpeek) (offline Postgres `EXPLAIN` plan diff & MCP analyzer)

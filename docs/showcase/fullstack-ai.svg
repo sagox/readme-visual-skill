@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1142 506" width="1142" height="506" role="img" aria-label="Full-Stack AI SaaS — Clustered Architecture">
+  <defs>
+    <linearGradient id="flow-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090a10"/>
+      <stop offset="100%" stop-color="#131625"/>
+    </linearGradient>
+    <marker id="rv-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+  <rect width="1142" height="506" rx="14" fill="url(#flow-bg)" stroke="#2f3756" stroke-width="1.5"/>
+  <text x="58" y="42" fill="#eef2ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="700">Full-Stack AI SaaS — Clustered Architecture</text>
+  <text x="1084" y="42" text-anchor="end" fill="#9ca3af" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">8 nodes · 7 edges · 3 clusters</text>
+  <line x1="58" y1="58" x2="1084" y2="58" stroke="#2f3756" stroke-width="1"/>
+  <rect x="44.0" y="175.0" width="480.0" height="184.0" rx="12" fill="#1e243a" fill-opacity="0.38" stroke="#2f3756" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <rect x="54.0" y="166.0" width="98.6" height="18" rx="9" fill="#1b2136" stroke="#60a5fa" stroke-opacity="0.6" stroke-width="1"/>
+  <text x="63.0" y="178.5" fill="#60a5fa" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="700" letter-spacing="0.04em">CLIENT &amp; EDGE</text>
+  <rect x="612.0" y="78.0" width="486.1" height="100.0" rx="12" fill="#1e243a" fill-opacity="0.38" stroke="#2f3756" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <rect x="622.0" y="69.0" width="104.8" height="18" rx="9" fill="#1b2136" stroke="#a78bfa" stroke-opacity="0.6" stroke-width="1"/>
+  <text x="631.0" y="81.5" fill="#a78bfa" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="700" letter-spacing="0.04em">DATA &amp; STORAGE</text>
+  <rect x="612.0" y="198.0" width="202.1" height="268.0" rx="12" fill="#1e243a" fill-opacity="0.38" stroke="#2f3756" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <rect x="622.0" y="189.0" width="92.4" height="18" rx="9" fill="#1b2136" stroke="#34d399" stroke-opacity="0.6" stroke-width="1"/>
+  <text x="631.0" y="201.5" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="700" letter-spacing="0.04em">AI &amp; BILLING</text>
+  <path d="M 226.0 275.0 C 280.7 275.0, 285.3 233.0, 340.0 233.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="260.0" y="244.0" width="46.0" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="283.0" y="258.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">edge</text>
+  <path d="M 226.0 275.0 C 280.7 275.0, 285.3 317.0, 340.0 317.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="260.0" y="286.0" width="46.0" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="283.0" y="300.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">edge</text>
+  <path d="M 510.0 233.0 C 564.7 233.0, 569.3 136.0, 624.0 136.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="558.5" y="149.4" width="50.1" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="583.6" y="163.4" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">query</text>
+  <path d="M 800.1 136.0 C 854.8 136.0, 859.4 136.0, 914.1 136.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <path d="M 510.0 233.0 C 564.7 233.0, 569.3 256.0, 624.0 256.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="555.1" y="240.4" width="56.9" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="583.6" y="254.4" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">agents</text>
+  <path d="M 510.0 233.0 C 564.7 233.0, 569.3 340.0, 624.0 340.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="555.1" y="304.1" width="56.9" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="583.6" y="318.1" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">agents</text>
+  <path d="M 510.0 233.0 C 564.7 233.0, 569.3 424.0, 624.0 424.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="555.1" y="367.8" width="56.9" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="583.6" y="381.8" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">agents</text>
+  <rect x="58.0" y="247.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="58.0" y="247.0" width="168.0" height="4" rx="2" fill="#60a5fa"/>
+  <rect x="70.0" y="265.0" width="42.0" height="24.0" rx="6" fill="#18181b" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <circle cx="81.0" cy="277.0" r="4.3" fill="none" stroke="#ffffff" stroke-width="1.3" opacity="0.95"/>
+  <path d="M 79.2 279.0 L 79.2 275.0 L 83.4 279.8 M 82.8 275.0 L 82.8 277.5" fill="none" stroke="#ffffff" stroke-width="1.25" stroke-linecap="round" opacity="0.95"/>
+  <text x="90.5" y="280.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">NX</text>
+  <text x="122.0" y="281.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Next.js UI</text>
+  <rect x="342.0" y="205.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="342.0" y="205.0" width="168.0" height="4" rx="2" fill="#a78bfa"/>
+  <rect x="354.0" y="223.0" width="42.0" height="24.0" rx="6" fill="#18181b" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <polygon points="365.0,231.1 369.1,238.3 360.9,238.3" fill="#ffffff" opacity="0.95"/>
+  <text x="374.5" y="238.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">VC</text>
+  <text x="406.0" y="239.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Vercel</text>
+  <rect x="342.0" y="289.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="342.0" y="289.0" width="168.0" height="4" rx="2" fill="#a78bfa"/>
+  <rect x="354.0" y="307.0" width="42.0" height="24.0" rx="6" fill="#6c47ff" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <circle cx="363.5" cy="319.0" r="2.3" fill="none" stroke="#ffffff" stroke-width="1.35" opacity="0.95"/>
+  <path d="M 365.8 319.0 L 369.0 319.0 L 369.0 320.8" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" opacity="0.95"/>
+  <text x="374.5" y="322.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">CK</text>
+  <text x="406.0" y="323.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Clerk</text>
+  <rect x="626.0" y="108.0" width="174.1" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="626.0" y="108.0" width="174.1" height="4" rx="2" fill="#34d399"/>
+  <rect x="638.0" y="126.0" width="42.0" height="24.0" rx="6" fill="#84cc16" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <ellipse cx="649.0" cy="135.6" rx="3.8" ry="1.7" fill="none" stroke="#0f172a" stroke-width="1.3" opacity="0.95"/>
+  <path d="M 645.2 135.6 L 645.2 140.4 A 3.8 1.7 0 0 0 652.8 140.4 L 652.8 135.6" fill="none" stroke="#0f172a" stroke-width="1.3" opacity="0.95"/>
+  <text x="658.5" y="141.8" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">DZ</text>
+  <text x="690.0" y="142.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Drizzle ORM</text>
+  <rect x="916.1" y="108.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="916.1" y="108.0" width="168.0" height="4" rx="2" fill="#60a5fa"/>
+  <rect x="928.1" y="126.0" width="42.0" height="24.0" rx="6" fill="#00e599" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <polygon points="939.7,133.6 935.9,138.4 938.8,138.4 938.2,142.4 942.3,137.6 939.4,137.6" fill="#0f172a" opacity="0.96"/>
+  <text x="948.6" y="141.8" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">NE</text>
+  <text x="980.1" y="142.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Neon DB</text>
+  <rect x="626.0" y="228.0" width="174.1" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="626.0" y="228.0" width="174.1" height="4" rx="2" fill="#34d399"/>
+  <rect x="638.0" y="246.0" width="42.0" height="24.0" rx="6" fill="#d97706" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <path d="M 649.0 253.8 L 649.0 262.2 M 644.8 258.0 L 653.2 258.0 M 646.1 255.1 L 651.9 260.9 M 646.1 260.9 L 651.9 255.1" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.95"/>
+  <text x="658.5" y="261.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">AN</text>
+  <text x="690.0" y="262.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Claude</text>
+  <rect x="626.0" y="312.0" width="174.1" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="626.0" y="312.0" width="174.1" height="4" rx="2" fill="#34d399"/>
+  <rect x="638.0" y="330.0" width="42.0" height="24.0" rx="6" fill="#635bff" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <path d="M 646.0 339.4 L 652.0 338.4 M 646.0 342.0 L 652.0 341.0 M 646.0 344.8 L 652.0 343.8" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.95"/>
+  <text x="658.5" y="345.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">ST</text>
+  <text x="690.0" y="346.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Stripe</text>
+  <rect x="626.0" y="396.0" width="174.1" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="626.0" y="396.0" width="174.1" height="4" rx="2" fill="#34d399"/>
+  <rect x="638.0" y="414.0" width="42.0" height="24.0" rx="6" fill="#8b5cf6" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <circle cx="646.5" cy="426.0" r="2.0" fill="#ffffff" opacity="0.95"/>
+  <circle cx="651.5" cy="426.0" r="2.0" fill="#ffffff" opacity="0.95"/>
+  <line x1="647.8" y1="426.0" x2="650.2" y2="426.0" stroke="#ffffff" stroke-width="1.4" opacity="0.95"/>
+  <text x="658.5" y="429.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">MC</text>
+  <text x="690.0" y="430.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">MCP</text>
+</svg>

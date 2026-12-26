@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; connect-src 'none';"/>
+<title>readme-visual-skill — Interactive Architecture Walkthrough</title>
+<style>:root{--bg:#0b0f17;--card:#131a26;--fg:#eef2ff;--muted:#94a3b8;--bd:#283246;--acc:#38bdf8}html[data-theme='light']{--bg:#f8fafc;--card:#ffffff;--fg:#0f172a;--muted:#475569;--bd:#cbd5e1;--acc:#0284c7}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--fg);line-height:1.5}.wrap{max-width:1080px;margin:0 auto;padding:24px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.btn{border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600}.btn.active{border-color:var(--acc);color:var(--acc)}.panel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px}.panel.hidden{display:none}.svg-box svg{width:100%;height:auto;display:block;border-radius:8px}.tag{display:inline-block;padding:3px 9px;margin:3px;border-radius:999px;border:1px solid var(--bd);font-size:12px}pre{background:rgba(0,0,0,.22);padding:12px;border-radius:8px;overflow:auto;font-family:ui-monospace,SFMono-Regular,monospace;font-size:13px}</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><div><h1 style="margin:0">readme-visual-skill</h1><div style="color:var(--muted)">Rust v0.4.0 · Agent Skill · MIT</div></div><button class="btn" id="mode-btn" type="button">Toggle Light/Dark</button></div>
+<div class="tabs" role="tablist"><button class="btn active" data-step="0" type="button">1. Overview</button><button class="btn" data-step="1" type="button">2. Architecture</button><button class="btn" data-step="2" type="button">3. Quickstart &amp; Bench</button><button class="btn" data-step="3" type="button">4. Readiness</button></div>
+<section class="panel" data-panel="0"><div class="svg-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-label="readme-visual-skill">
+  <defs>
+    <linearGradient id="hero-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090a10"/>
+      <stop offset="100%" stop-color="#131625"/>
+    </linearGradient>
+    <linearGradient id="hero-accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+    <pattern id="hero-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1c2238" stroke-width="1" opacity="0.55"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="400" rx="16" fill="url(#hero-bg)"/>
+  <rect x="1" y="1" width="1198" height="398" rx="15" fill="url(#hero-grid)"/>
+  <rect x="1" y="1" width="1198" height="398" rx="15" fill="none" stroke="#2f3756" stroke-width="1.5"/>
+  <circle cx="980" cy="110" r="210" fill="#60a5fa" opacity="0.08"/>
+  <circle cx="1060" cy="260" r="160" fill="#a78bfa" opacity="0.08"/>
+  <rect x="0" y="0" width="1200" height="4" rx="2" fill="url(#hero-accent)"/>
+  <rect x="64" y="48" width="196.9" height="28" rx="14" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <circle cx="79.0" cy="62" r="4" fill="#60a5fa"/>
+  <text x="90.0" y="66" fill="#9ca3af" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="600" letter-spacing="0.06em">RUST · AGENT-SKILL</text>
+  <text x="64" y="128.0" fill="#eef2ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="48" font-weight="700" letter-spacing="-0.02em">readme-visual-skill</text>
+  <text x="64" y="166.0" fill="#9ca3af" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="400">CLI and dual-framed MCP server for README visual auditing and SVG</text>
+  <text x="64" y="194.0" fill="#9ca3af" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="400">generation</text>
+  <rect x="816" y="48" width="320" height="232" rx="12" fill="#161a2b" stroke="#2f3756" stroke-width="1.2"/>
+  <text x="834" y="74" fill="#9ca3af" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="0.08em">OBSIDIAN · DARK</text>
+  <line x1="832" y1="86" x2="1120" y2="86" stroke="#2f3756" stroke-width="1"/>
+  <rect x="834" y="108" width="78" height="32" rx="6" fill="#1e243a" stroke="#2f3756" stroke-width="1"/>
+  <text x="873" y="128" text-anchor="middle" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">INPUT</text>
+  <line x1="912" y1="124" x2="932" y2="124" stroke="#a78bfa" stroke-width="1.5"/>
+  <rect x="932" y="108" width="78" height="32" rx="6" fill="#1e243a" stroke="#2f3756" stroke-width="1"/>
+  <text x="971" y="128" text-anchor="middle" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">CORE</text>
+  <line x1="1010" y1="124" x2="1030" y2="124" stroke="#a78bfa" stroke-width="1.5"/>
+  <rect x="1030" y="108" width="78" height="32" rx="6" fill="#1e243a" stroke="#60a5fa" stroke-width="1"/>
+  <text x="1069" y="128" text-anchor="middle" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">SVG</text>
+  <rect x="834" y="172" width="284" height="12" rx="6" fill="#1e243a"/>
+  <rect x="834" y="172" width="261.3" height="12" rx="6" fill="#34d399"/>
+  <rect x="834" y="200" width="284" height="12" rx="6" fill="#1e243a"/>
+  <rect x="834" y="200" width="181.8" height="12" rx="6" fill="#a78bfa"/>
+  <rect x="834" y="228" width="284" height="12" rx="6" fill="#1e243a"/>
+  <rect x="834" y="228" width="102.2" height="12" rx="6" fill="#60a5fa"/>
+  <text x="834" y="262" fill="#9ca3af" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">prefers-color-scheme: dark</text>
+  <rect x="64.0" y="316.0" width="148.8" height="34.0" rx="8" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <circle cx="79.0" cy="333.0" r="4" fill="#34d399"/>
+  <text x="90.0" y="337.5" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">Rust · v0.4.0</text>
+  <rect x="224.8" y="316.0" width="132.7" height="34.0" rx="8" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <circle cx="239.8" cy="333.0" r="4" fill="#a78bfa"/>
+  <text x="250.8" y="337.5" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">Agent Skill</text>
+  <rect x="369.4" y="316.0" width="132.7" height="34.0" rx="8" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <circle cx="384.4" cy="333.0" r="4" fill="#60a5fa"/>
+  <text x="395.4" y="337.5" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">OSS License</text>
+  <rect x="514.1" y="316.0" width="181.0" height="34.0" rx="8" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <circle cx="529.1" cy="333.0" r="4" fill="#34d399"/>
+  <text x="540.1" y="337.5" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">Agent + MCP Ready</text>
+</svg>
+</div><p>CLI and dual-framed MCP server for README visual auditing and SVG generation</p><div><span class="tag">rust</span><span class="tag">claude</span><span class="tag">codex</span><span class="tag">cursor</span><span class="tag">github</span><span class="tag">mcp</span><span class="tag">docker</span><span class="tag">wasm</span></div></section>
+<section class="panel hidden" data-panel="1"><div class="svg-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 967 386" width="967" height="386" role="img" aria-label="readme-visual-skill — Architecture">
+  <defs>
+    <linearGradient id="flow-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090a10"/>
+      <stop offset="100%" stop-color="#131625"/>
+    </linearGradient>
+    <marker id="rv-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+  <rect width="967" height="386" rx="14" fill="url(#flow-bg)" stroke="#2f3756" stroke-width="1.5"/>
+  <text x="58" y="42" fill="#eef2ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="700">readme-visual-skill — Architecture</text>
+  <text x="909" y="42" text-anchor="end" fill="#9ca3af" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">7 nodes · 6 edges · 3 clusters</text>
+  <line x1="58" y1="58" x2="909" y2="58" stroke="#2f3756" stroke-width="1"/>
+  <rect x="44.0" y="78.0" width="196.0" height="268.0" rx="12" fill="#1e243a" fill-opacity="0.38" stroke="#2f3756" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <rect x="54.0" y="69.0" width="129.6" height="18" rx="9" fill="#1b2136" stroke="#60a5fa" stroke-opacity="0.6" stroke-width="1"/>
+  <text x="63.0" y="81.5" fill="#60a5fa" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="700" letter-spacing="0.04em">CLIENT &amp; INTERFACE</text>
+  <rect x="328.0" y="162.0" width="310.9" height="100.0" rx="12" fill="#1e243a" fill-opacity="0.38" stroke="#2f3756" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <rect x="338.0" y="153.0" width="92.4" height="18" rx="9" fill="#1b2136" stroke="#a78bfa" stroke-opacity="0.6" stroke-width="1"/>
+  <text x="347.0" y="165.5" fill="#a78bfa" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="700" letter-spacing="0.04em">CORE RUNTIME</text>
+  <rect x="726.9" y="78.0" width="196.0" height="268.0" rx="12" fill="#1e243a" fill-opacity="0.38" stroke="#2f3756" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <rect x="736.9" y="69.0" width="92.4" height="18" rx="9" fill="#1b2136" stroke="#34d399" stroke-opacity="0.6" stroke-width="1"/>
+  <text x="745.9" y="81.5" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="700" letter-spacing="0.04em">RUNTIME &amp; CI</text>
+  <path d="M 226.0 136.0 C 280.7 136.0, 285.3 220.0, 340.0 220.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="254.5" y="168.0" width="56.9" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="283.0" y="182.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">invoke</text>
+  <path d="M 226.0 220.0 C 280.7 220.0, 285.3 220.0, 340.0 220.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="254.5" y="210.0" width="56.9" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="283.0" y="224.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">invoke</text>
+  <path d="M 226.0 304.0 C 280.7 304.0, 285.3 220.0, 340.0 220.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="254.5" y="252.0" width="56.9" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="283.0" y="266.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">invoke</text>
+  <path d="M 624.9 220.0 C 679.6 220.0, 684.2 136.0, 738.9 136.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="670.0" y="146.3" width="56.9" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="698.5" y="160.3" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">deploy</text>
+  <path d="M 624.9 220.0 C 679.6 220.0, 684.2 220.0, 738.9 220.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="670.0" y="210.0" width="56.9" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="698.5" y="224.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">deploy</text>
+  <path d="M 624.9 220.0 C 679.6 220.0, 684.2 304.0, 738.9 304.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  <rect x="670.0" y="273.7" width="56.9" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="698.5" y="287.7" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">deploy</text>
+  <rect x="58.0" y="108.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="58.0" y="108.0" width="168.0" height="4" rx="2" fill="#60a5fa"/>
+  <rect x="70.0" y="126.0" width="42.0" height="24.0" rx="6" fill="#ea580c" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <circle cx="81.0" cy="138.0" r="3.4" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="1.8 1.2" opacity="0.96"/>
+  <circle cx="81.0" cy="138.0" r="1.4" fill="#ffffff" opacity="0.96"/>
+  <text x="90.5" y="141.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">RS</text>
+  <text x="122.0" y="142.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">CLI</text>
+  <rect x="58.0" y="192.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="58.0" y="192.0" width="168.0" height="4" rx="2" fill="#60a5fa"/>
+  <rect x="70.0" y="210.0" width="42.0" height="24.0" rx="6" fill="#d97706" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <path d="M 81.0 217.8 L 81.0 226.2 M 76.8 222.0 L 85.2 222.0 M 78.1 219.1 L 83.9 224.9 M 78.1 224.9 L 83.9 219.1" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.95"/>
+  <text x="90.5" y="225.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">CL</text>
+  <text x="122.0" y="226.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">SKILL.md</text>
+  <rect x="58.0" y="276.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="58.0" y="276.0" width="168.0" height="4" rx="2" fill="#60a5fa"/>
+  <rect x="70.0" y="294.0" width="42.0" height="24.0" rx="6" fill="#8b5cf6" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <circle cx="78.5" cy="306.0" r="2.0" fill="#ffffff" opacity="0.95"/>
+  <circle cx="83.5" cy="306.0" r="2.0" fill="#ffffff" opacity="0.95"/>
+  <line x1="79.8" y1="306.0" x2="82.2" y2="306.0" stroke="#ffffff" stroke-width="1.4" opacity="0.95"/>
+  <text x="90.5" y="309.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">MC</text>
+  <text x="122.0" y="310.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">MCP Server</text>
+  <rect x="342.0" y="192.0" width="282.9" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="342.0" y="192.0" width="282.9" height="4" rx="2" fill="#a78bfa"/>
+  <rect x="354.0" y="210.0" width="42.0" height="24.0" rx="6" fill="#ea580c" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <circle cx="365.0" cy="222.0" r="3.4" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="1.8 1.2" opacity="0.96"/>
+  <circle cx="365.0" cy="222.0" r="1.4" fill="#ffffff" opacity="0.96"/>
+  <text x="374.5" y="225.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">RS</text>
+  <text x="406.0" y="226.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">readme-visual-skill Core</text>
+  <rect x="740.9" y="108.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="740.9" y="108.0" width="168.0" height="4" rx="2" fill="#34d399"/>
+  <rect x="752.9" y="126.0" width="42.0" height="24.0" rx="6" fill="#7c3aed" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <path d="M 760.1 134.6 L 762.7 134.6 A 1.3 1.3 0 0 0 765.1 134.6 L 767.7 134.6 L 767.7 141.6 L 760.1 141.6 Z" fill="none" stroke="#ffffff" stroke-width="1.35" stroke-linejoin="round" opacity="0.95"/>
+  <text x="773.4" y="141.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">WA</text>
+  <text x="804.9" y="142.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">WASM</text>
+  <rect x="740.9" y="192.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="740.9" y="192.0" width="168.0" height="4" rx="2" fill="#34d399"/>
+  <rect x="752.9" y="210.0" width="42.0" height="24.0" rx="6" fill="#0284c7" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <rect x="760.1" y="219.2" width="2.3" height="2.0" fill="#ffffff" opacity="0.95"/>
+  <rect x="762.9" y="219.2" width="2.3" height="2.0" fill="#ffffff" opacity="0.95"/>
+  <rect x="762.9" y="221.7" width="2.3" height="2.0" fill="#ffffff" opacity="0.95"/>
+  <rect x="765.7" y="221.7" width="2.3" height="2.0" fill="#ffffff" opacity="0.95"/>
+  <path d="M 759.6 224.6 Q 763.9 226.2 768.2 224.6" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.95"/>
+  <text x="773.4" y="225.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">DK</text>
+  <text x="804.9" y="226.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Docker</text>
+  <rect x="740.9" y="276.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+  <rect x="740.9" y="276.0" width="168.0" height="4" rx="2" fill="#34d399"/>
+  <rect x="752.9" y="294.0" width="42.0" height="24.0" rx="6" fill="#334155" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <circle cx="761.7" cy="303.4" r="1.3" fill="#ffffff"/><circle cx="761.7" cy="308.6" r="1.3" fill="#ffffff"/><circle cx="766.3" cy="305.6" r="1.3" fill="#ffffff"/>
+  <path d="M 761.7 304.0 L 761.7 308.0 M 761.7 307.0 Q 763.9 306.0 765.9 305.8" fill="none" stroke="#ffffff" stroke-width="1.25" opacity="0.95"/>
+  <text x="773.4" y="309.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">GH</text>
+  <text x="804.9" y="310.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">GitHub CI</text>
+</svg>
+</div></section>
+<section class="panel hidden" data-panel="2"><pre>npx skills add sagox/readme-visual-skill
+brew install sagox/tap/readme-visual-skill
+curl -fsSL https://raw.githubusercontent.com/sagox/readme-visual-skill/main/install.sh | sh</pre><div class="svg-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 242" width="960" height="242" role="img" aria-label="readme-visual-skill — Cold-Start Latency">
+  <defs>
+    <linearGradient id="bench-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090a10"/>
+      <stop offset="100%" stop-color="#131625"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="242" rx="14" fill="url(#bench-bg)" stroke="#2f3756" stroke-width="1.5"/>
+  <text x="40" y="40" fill="#eef2ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="700">readme-visual-skill — Cold-Start Latency</text>
+  <rect x="672.8" y="20" width="247.2" height="26" rx="13" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="796.4" y="37" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="600">Latency (ms) (lower is better)</text>
+  <line x1="40" y1="64" x2="920" y2="64" stroke="#2f3756" stroke-width="1"/>
+  <line x1="385.0" y1="78.0" x2="385.0" y2="186.0" stroke="#1c2238" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="490.0" y1="78.0" x2="490.0" y2="186.0" stroke="#1c2238" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="595.0" y1="78.0" x2="595.0" y2="186.0" stroke="#1c2238" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="700.0" y1="78.0" x2="700.0" y2="186.0" stroke="#1c2238" stroke-width="1" stroke-dasharray="3 4"/>
+  <text x="40" y="116.0" fill="#eef2ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="14" font-weight="700">readme-visual-skill</text>
+  <rect x="280.0" y="100.0" width="420.0" height="22.0" rx="6" fill="#1e243a"/>
+  <rect x="280.0" y="100.0" width="27.6" height="22.0" rx="6" fill="#34d399"/>
+  <text x="714.0" y="116.0" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="700">2.5 ms</text>
+  <rect x="816.4" y="100.0" width="103.6" height="22" rx="11" fill="#1b2136" stroke="#34d399" stroke-width="1"/>
+  <text x="868.2" y="115.0" text-anchor="middle" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">15.2x faster</text>
+  <text x="40" y="170.0" fill="#eef2ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="14" font-weight="500">Scripted Baseline</text>
+  <rect x="280.0" y="154.0" width="420.0" height="22.0" rx="6" fill="#1e243a"/>
+  <rect x="280.0" y="154.0" width="420.0" height="22.0" rx="6" fill="#a78bfa"/>
+  <text x="714.0" y="170.0" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="700">38 ms</text>
+  <rect x="845.0" y="154.0" width="75.0" height="22" rx="11" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+  <text x="882.5" y="169.0" text-anchor="middle" fill="#9ca3af" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600">baseline</text>
+  <line x1="40" y1="200.0" x2="920" y2="200.0" stroke="#2f3756" stroke-width="1"/>
+  <text x="40" y="226.0" fill="#9ca3af" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">Template benchmark — replace with measured bench/run_bench.sh numbers</text>
+</svg>
+</div></section>
+<section class="panel hidden" data-panel="3"><p><strong>Readiness:</strong> AGENTS.md: missing | CLAUDE.md: missing | AI.md: missing | DESIGN.md: missing | guides/index.json: missing | .claude-plugin: present | .mcp.json: present | server.json: missing | Skills: 3 (.agents/skills/readme-visual-skill/SKILL.md, SKILL.md, skills/readme-visual-skill/SKILL.md) | LICENSE: MIT</p><ul><li>Audit projection: 100/100 (A) -&gt; 100/100 (A).</li><li>Preserved 3 install and 4 usage command(s) from existing README.md.</li><li>Consider adding AGENTS.md / AI.md / CLAUDE.md for coding-agent repo orientation.</li></ul></section>
+</div>
+<script>const bs=document.querySelectorAll('[data-step]'),ps=document.querySelectorAll('[data-panel]');bs.forEach(b=>b.addEventListener('click',()=>{const s=b.dataset.step;bs.forEach(x=>x.classList.toggle('active',x.dataset.step===s));ps.forEach(p=>p.classList.toggle('hidden',p.dataset.panel!==s));}));document.getElementById('mode-btn').addEventListener('click',()=>{const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';});</script>
+</body>
+</html>

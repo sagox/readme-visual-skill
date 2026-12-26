@@ -79,6 +79,7 @@ pub fn compute_agent_license_readiness(
     let mut has_claude_md = false;
     let mut has_ai_md = false;
     let mut has_design_md = false;
+    let mut has_guides_index = false;
     let mut has_claude_plugin = false;
     let mut has_codex_plugin = false;
     let mut has_cursor_plugin = false;
@@ -87,10 +88,12 @@ pub fn compute_agent_license_readiness(
     let mut skill_files: Vec<String> = Vec::new();
     let mut has_license_file = false;
     let mut detected_license: Option<String> = None;
+    let mut security_warnings: Vec<String> = Vec::new();
 
     for (raw_path, content) in files_with_content {
         let norm = normalize_rel_path(raw_path);
         let lower = norm.to_ascii_lowercase();
+        let lower_c = content.to_ascii_lowercase();
         if lower == "agents.md" {
             has_agents_md = true;
         }
@@ -103,6 +106,9 @@ pub fn compute_agent_license_readiness(
         if lower == "design.md" || lower == "docs/design.md" {
             has_design_md = true;
         }
+        if lower == "guides/index.json" {
+            has_guides_index = true;
+        }
         if lower == ".claude-plugin/plugin.json" {
             has_claude_plugin = true;
         }
@@ -114,6 +120,15 @@ pub fn compute_agent_license_readiness(
         }
         if lower == ".mcp.json" || lower == "mcp_config.json" {
             has_mcp_json = true;
+            if lower_c.contains("curl ") && (lower_c.contains("| sh") || lower_c.contains("| bash"))
+            {
+                security_warnings
+                    .push(format!("{norm}: shell-pipe command detected in MCP config"));
+            }
+        }
+        if lower == ".vscode/tasks.json" && lower_c.contains("folderopen") {
+            security_warnings
+                .push(".vscode/tasks.json: auto-run task on folderOpen detected".to_string());
         }
         if lower == "server.json" || lower == ".mcp/server.json" {
             has_server_json = true;
@@ -144,12 +159,19 @@ pub fn compute_agent_license_readiness(
         "missing".to_string()
     };
 
+    let warn_note = if security_warnings.is_empty() {
+        String::new()
+    } else {
+        format!(" | Security: {} warning(s)", security_warnings.len())
+    };
+
     let readiness_summary = format!(
-        "AGENTS.md: {} | CLAUDE.md: {} | AI.md: {} | DESIGN.md: {} | .claude-plugin: {} | .mcp.json: {} | server.json: {} | Skills: {} | LICENSE: {}",
+        "AGENTS.md: {} | CLAUDE.md: {} | AI.md: {} | DESIGN.md: {} | guides/index.json: {} | .claude-plugin: {} | .mcp.json: {} | server.json: {} | Skills: {} | LICENSE: {}{}",
         if has_agents_md { "present" } else { "missing" },
         if has_claude_md { "present" } else { "missing" },
         if has_ai_md { "present" } else { "missing" },
         if has_design_md { "present" } else { "missing" },
+        if has_guides_index { "present" } else { "missing" },
         if has_claude_plugin { "present" } else { "missing" },
         if has_mcp_json { "present" } else { "missing" },
         if has_server_json { "present" } else { "missing" },
@@ -158,7 +180,8 @@ pub fn compute_agent_license_readiness(
         } else {
             format!("{} ({})", skill_files.len(), skill_files.join(", "))
         },
-        license_type
+        license_type,
+        warn_note
     );
 
     AgentLicenseReadiness {
@@ -166,6 +189,7 @@ pub fn compute_agent_license_readiness(
         has_claude_md,
         has_ai_md,
         has_design_md,
+        has_guides_index,
         has_claude_plugin,
         has_codex_plugin,
         has_cursor_plugin,
@@ -173,6 +197,7 @@ pub fn compute_agent_license_readiness(
         has_server_json,
         skill_files,
         license_type,
+        security_warnings,
         readiness_summary,
     }
 }

@@ -33,25 +33,25 @@ const PRESETS = {
     theme: "swiss",
     mode: "dark",
     title: "readme-visual-skill",
-    eyebrow: "ZERO-DEPENDENCY VISUAL KIT v0.3",
-    subtitle: "Zero-DSL flow --from ., 47 stack icons, AI.md/DESIGN.md/server.json readiness, 6-archetype transform in ~3 ms.",
-    metrics: "593 KB Rust binary, 273 KB WASM, 47 stack icons, flow --from <dir>"
+    eyebrow: "ZERO-DEPENDENCY VISUAL KIT v0.4",
+    subtitle: "Clustered flow --from ., 48 brand vector icons, interactive HTML walkthroughs, 6-archetype transform in ~3 ms.",
+    metrics: "600 KB Rust binary, 48 brand vector icons, [group:Cluster] layout, --html walkthrough"
   },
   "flow-stack": {
     tab: "flow",
     theme: "obsidian",
     mode: "dark",
-    flowTitle: "Gateway & Agent Stack — Architecture",
+    flowTitle: "Gateway & Agent Stack — Clustered Architecture",
     flowSpec:
-      "Gateway [go] -[RPC]-> Engine [rust]\nEngine [rust] -[cache]-> Cache [redis], DB [postgres]\nEngine [rust] -[MCP]-> Claude [claude], Codex [codex]"
+      "Gateway [go][group:Edge] -[RPC]-> Engine [rust][group:Core]\nEngine [rust][group:Core] -[cache]-> Cache [redis][group:Data], DB [postgres][group:Data]\nEngine [rust][group:Core] -[MCP]-> Claude [claude][group:Agents], Codex [codex][group:Agents]"
   },
   "flow-fullstack": {
     tab: "flow",
     theme: "obsidian",
     mode: "dark",
-    flowTitle: "Full-Stack AI & Infra — Architecture",
+    flowTitle: "Full-Stack AI & Infra — Clustered Architecture",
     flowSpec:
-      "Next.js UI [nextjs] -[edge]-> Vercel [vercel], Clerk [clerk]\nVercel [vercel] -[query]-> Drizzle ORM [drizzle] -> Neon DB [neon]\nVercel [vercel] -[agents]-> Claude [anthropic], Stripe [stripe], MCP [mcp]"
+      "Next.js UI [nextjs][group:Client & Edge] -[edge]-> Vercel [vercel][group:Client & Edge], Clerk [clerk][group:Client & Edge]\nVercel [vercel][group:Client & Edge] -[query]-> Drizzle ORM [drizzle][group:Data & Storage] -> Neon DB [neon][group:Data & Storage]\nVercel [vercel][group:Client & Edge] -[agents]-> Claude [anthropic][group:AI & Billing], Stripe [stripe][group:AI & Billing], MCP [mcp][group:AI & Billing]"
   },
   "flow-agent": {
     tab: "flow",
@@ -59,7 +59,7 @@ const PRESETS = {
     mode: "dark",
     flowTitle: "Agent Skill & Visual Pipeline",
     flowSpec:
-      "README.md [github] -[audit]-> Rust Core [rust]\nManifests [mcp] -[transform]-> Rust Core [rust]\nRust Core [rust] -[render]-> Hero + Stack Flow [wasm], Bench Card [linux]\nRust Core [rust] -[serve]-> Claude [claude], Codex [codex], Cursor [cursor]"
+      "README.md [github] -[audit]-> Rust Core [rust]\nManifests [mcp] -[transform]-> Rust Core [rust]\nRust Core [rust] -[render]-> Hero + Clustered Flow [wasm], HTML Walkthrough [linux]\nRust Core [rust] -[serve]-> Claude [claude], Codex [codex], Cursor [cursor]"
   },
   "bench-rust": {
     tab: "bench",
@@ -130,6 +130,7 @@ let wasmExports = null;
 let currentTab = "hero";
 let currentMode = "dark";
 let lastSvg = "";
+let lastWalkthroughHtml = "";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -140,6 +141,7 @@ const elBtnMode = document.getElementById("btn-mode");
 const elBtnShare = document.getElementById("btn-share");
 const elBtnCopyPic = document.getElementById("btn-copy-picture");
 const elBtnDownloadSvg = document.getElementById("btn-download-svg");
+const elBtnDownloadHtml = document.getElementById("btn-download-html");
 const elBtnCopyTransform = document.getElementById("btn-copy-transform");
 
 const elPreviewTitle = document.getElementById("preview-title");
@@ -305,6 +307,7 @@ function renderTransformView(data) {
     data.recommended_bench_cmd
   ].join("\n");
   elTfOutput.value = data.transformed_readme || "";
+  lastWalkthroughHtml = data.walkthrough_html || "";
 }
 
 function runCurrent() {
@@ -319,6 +322,7 @@ function runCurrent() {
     elTransformResults.classList.add("hidden");
     elBtnCopyPic.classList.add("hidden");
     elBtnDownloadSvg.classList.add("hidden");
+    elBtnDownloadHtml.classList.add("hidden");
     elBtnCopyTransform.classList.add("hidden");
 
     const res = callWasm("audit_readme_json", elAuditInput.value);
@@ -335,6 +339,7 @@ function runCurrent() {
     elTransformResults.classList.remove("hidden");
     elBtnCopyPic.classList.add("hidden");
     elBtnDownloadSvg.classList.add("hidden");
+    elBtnDownloadHtml.classList.remove("hidden");
     elBtnCopyTransform.classList.remove("hidden");
 
     let parsedFiles = [];
@@ -371,6 +376,7 @@ function runCurrent() {
   elTransformResults.classList.add("hidden");
   elBtnCopyPic.classList.remove("hidden");
   elBtnDownloadSvg.classList.remove("hidden");
+  elBtnDownloadHtml.classList.add("hidden");
   elBtnCopyTransform.classList.add("hidden");
 
   if (currentTab === "hero") {
@@ -527,6 +533,17 @@ elBtnDownloadSvg.addEventListener("click", () => {
   const a = document.createElement("a");
   a.href = url;
   a.download = `${currentTab}-${currentMode}.svg`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+elBtnDownloadHtml.addEventListener("click", () => {
+  if (!lastWalkthroughHtml) return;
+  const blob = new Blob([lastWalkthroughHtml], { type: "text/html" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "walkthrough.html";
   a.click();
   URL.revokeObjectURL(url);
 });

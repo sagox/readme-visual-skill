@@ -1,7 +1,7 @@
 {
   "name": "readme-visual-skill",
-  "version": "0.3.0",
-  "description": "Zero-dependency README visual auditor (0-100) and deterministic dark/light SVG generator for hero banners, architecture flows, benchmark cards, and adaptive <picture> kits.",
+  "version": "0.4.0",
+  "description": "Zero-dependency README transformer (6 archetypes + interactive HTML walkthroughs), visual auditor (0-100 + AGENTS.md/AI.md/DESIGN.md/guides/index.json/server.json/safety readiness), and clustered 48-icon dark/light SVG generator.",
   "author": "sagox",
   "repository": "https://github.com/sagox/readme-visual-skill",
   "license": "MIT",

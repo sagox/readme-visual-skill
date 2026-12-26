@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write;
 
 use crate::model::{palette_for, BenchOptions, BenchRow, FlowOptions, HeroOptions, Palette, Theme};
 
@@ -162,34 +162,39 @@ pub fn render_hero_svg(opts: &HeroOptions) -> String {
     let sub_lines = wrap_lines(&opts.subtitle, max_text_w, sub_size, false, 2);
 
     let mut svg = String::with_capacity(6144);
-    svg.push_str(&format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1200 400\" width=\"1200\" height=\"400\" role=\"img\" aria-label=\"{}\">\n",
+    let _ = writeln!(
+        svg,
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1200 400\" width=\"1200\" height=\"400\" role=\"img\" aria-label=\"{}\">",
         escape_xml(&opts.title)
-    ));
+    );
     svg.push_str("  <defs>\n");
-    svg.push_str(&format!(
+    let _ = write!(
+        svg,
         "    <linearGradient id=\"hero-bg\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n      <stop offset=\"0%\" stop-color=\"{}\"/>\n      <stop offset=\"100%\" stop-color=\"{}\"/>\n    </linearGradient>\n",
         p.bg_start, p.bg_end
-    ));
-    svg.push_str(&format!(
+    );
+    let _ = write!(
+        svg,
         "    <linearGradient id=\"hero-accent\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">\n      <stop offset=\"0%\" stop-color=\"{}\"/>\n      <stop offset=\"100%\" stop-color=\"{}\"/>\n    </linearGradient>\n",
         p.accent, p.accent2
-    ));
+    );
     svg.push_str("    <pattern id=\"hero-grid\" width=\"40\" height=\"40\" patternUnits=\"userSpaceOnUse\">\n");
-    svg.push_str(&format!(
-        "      <path d=\"M 40 0 L 0 0 0 40\" fill=\"none\" stroke=\"{}\" stroke-width=\"1\" opacity=\"0.55\"/>\n",
+    let _ = writeln!(
+        svg,
+        "      <path d=\"M 40 0 L 0 0 0 40\" fill=\"none\" stroke=\"{}\" stroke-width=\"1\" opacity=\"0.55\"/>",
         p.grid
-    ));
+    );
     svg.push_str("    </pattern>\n");
     svg.push_str("  </defs>\n");
 
     // Background + grid
     svg.push_str("  <rect width=\"1200\" height=\"400\" rx=\"16\" fill=\"url(#hero-bg)\"/>\n");
     svg.push_str("  <rect x=\"1\" y=\"1\" width=\"1198\" height=\"398\" rx=\"15\" fill=\"url(#hero-grid)\"/>\n");
-    svg.push_str(&format!(
-        "  <rect x=\"1\" y=\"1\" width=\"1198\" height=\"398\" rx=\"15\" fill=\"none\" stroke=\"{}\" stroke-width=\"1.5\"/>\n",
+    let _ = writeln!(
+        svg,
+        "  <rect x=\"1\" y=\"1\" width=\"1198\" height=\"398\" rx=\"15\" fill=\"none\" stroke=\"{}\" stroke-width=\"1.5\"/>",
         p.border
-    ));
+    );
 
     // Theme-specific accent decoration
     render_theme_decor(&mut svg, opts.theme, &p);
@@ -198,45 +203,50 @@ pub fn render_hero_svg(opts: &HeroOptions) -> String {
     let ey_tracking = eyebrow.chars().count().saturating_sub(1) as f64 * (12.0 * 0.06);
     let ey_text_w = approx_text_width(eyebrow, 12.0, true) * 1.05 + ey_tracking;
     let ey_w = (26.0 + ey_text_w + 18.0).clamp(110.0, 720.0);
-    svg.push_str(&format!(
-        "  <rect x=\"{left_x}\" y=\"48\" width=\"{ey_w:.1}\" height=\"28\" rx=\"14\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>\n",
+    let _ = writeln!(
+        svg,
+        "  <rect x=\"{left_x}\" y=\"48\" width=\"{ey_w:.1}\" height=\"28\" rx=\"14\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
         p.badge_bg, p.border
-    ));
-    svg.push_str(&format!(
-        "  <circle cx=\"{:.1}\" cy=\"62\" r=\"4\" fill=\"{}\"/>\n",
+    );
+    let _ = writeln!(
+        svg,
+        "  <circle cx=\"{:.1}\" cy=\"62\" r=\"4\" fill=\"{}\"/>",
         left_x + 15.0,
         p.accent
-    ));
-    svg.push_str(&format!(
-        "  <text x=\"{:.1}\" y=\"66\" fill=\"{}\" font-family=\"{}\" font-size=\"12\" font-weight=\"600\" letter-spacing=\"0.06em\">{}</text>\n",
+    );
+    let _ = writeln!(
+        svg,
+        "  <text x=\"{:.1}\" y=\"66\" fill=\"{}\" font-family=\"{}\" font-size=\"12\" font-weight=\"600\" letter-spacing=\"0.06em\">{}</text>",
         left_x + 26.0,
         p.muted,
         p.font_mono,
         escape_xml(eyebrow)
-    ));
+    );
 
     // Title
     let mut cursor_y = 128.0_f64;
     for (idx, line) in title_lines.iter().enumerate() {
         let y = cursor_y + (idx as f64) * (title_size + 6.0);
-        svg.push_str(&format!(
-            "  <text x=\"{left_x}\" y=\"{y:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"{title_size:.0}\" font-weight=\"700\" letter-spacing=\"-0.02em\">{}</text>\n",
+        let _ = writeln!(
+            svg,
+            "  <text x=\"{left_x}\" y=\"{y:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"{title_size:.0}\" font-weight=\"700\" letter-spacing=\"-0.02em\">{}</text>",
             p.text,
             p.font_display,
             escape_xml(line)
-        ));
+        );
     }
     cursor_y += (title_lines.len().saturating_sub(1) as f64) * (title_size + 6.0) + 38.0;
 
     // Subtitle
     for (idx, line) in sub_lines.iter().enumerate() {
         let y = cursor_y + (idx as f64) * 28.0;
-        svg.push_str(&format!(
-            "  <text x=\"{left_x}\" y=\"{y:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"{sub_size:.0}\" font-weight=\"400\">{}</text>\n",
+        let _ = writeln!(
+            svg,
+            "  <text x=\"{left_x}\" y=\"{y:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"{sub_size:.0}\" font-weight=\"400\">{}</text>",
             p.muted,
             p.font_display,
             escape_xml(line)
-        ));
+        );
     }
 
     // Right preview emblem card (x=812..1140, y=46..268)
@@ -268,23 +278,26 @@ pub fn render_hero_svg(opts: &HeroOptions) -> String {
             1 => p.accent2,
             _ => p.accent,
         };
-        svg.push_str(&format!(
-            "  <rect x=\"{pill_x:.1}\" y=\"{pill_y:.1}\" width=\"{pw:.1}\" height=\"{pill_h:.1}\" rx=\"8\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>\n",
+        let _ = writeln!(
+            svg,
+            "  <rect x=\"{pill_x:.1}\" y=\"{pill_y:.1}\" width=\"{pw:.1}\" height=\"{pill_h:.1}\" rx=\"8\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
             p.badge_bg, p.border
-        ));
-        svg.push_str(&format!(
-            "  <circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"4\" fill=\"{dot_color}\"/>\n",
+        );
+        let _ = writeln!(
+            svg,
+            "  <circle cx=\"{:.1}\" cy=\"{:.1}\" r=\"4\" fill=\"{dot_color}\"/>",
             pill_x + 15.0,
             pill_y + pill_h / 2.0
-        ));
-        svg.push_str(&format!(
-            "  <text x=\"{:.1}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"13\" font-weight=\"600\">{}</text>\n",
+        );
+        let _ = writeln!(
+            svg,
+            "  <text x=\"{:.1}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"13\" font-weight=\"600\">{}</text>",
             pill_x + 26.0,
             pill_y + 21.5,
             p.badge_text,
             p.font_mono,
             escape_xml(label)
-        ));
+        );
         pill_x += pw + gap;
     }
 
@@ -298,47 +311,55 @@ fn render_theme_decor(svg: &mut String, theme: Theme, p: &Palette) {
             svg.push_str(
                 "  <rect x=\"24\" y=\"44\" width=\"6\" height=\"312\" rx=\"3\" fill=\"url(#hero-accent)\"/>\n",
             );
-            svg.push_str(&format!(
-                "  <line x1=\"64\" y1=\"286\" x2=\"760\" y2=\"286\" stroke=\"{}\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/>\n",
+            let _ = writeln!(
+                svg,
+                "  <line x1=\"64\" y1=\"286\" x2=\"760\" y2=\"286\" stroke=\"{}\" stroke-width=\"1\" stroke-dasharray=\"4 4\"/>",
                 p.border
-            ));
+            );
         }
         Theme::Obsidian => {
-            svg.push_str(&format!(
-                "  <circle cx=\"980\" cy=\"110\" r=\"210\" fill=\"{}\" opacity=\"0.08\"/>\n",
+            let _ = writeln!(
+                svg,
+                "  <circle cx=\"980\" cy=\"110\" r=\"210\" fill=\"{}\" opacity=\"0.08\"/>",
                 p.accent
-            ));
-            svg.push_str(&format!(
-                "  <circle cx=\"1060\" cy=\"260\" r=\"160\" fill=\"{}\" opacity=\"0.08\"/>\n",
+            );
+            let _ = writeln!(
+                svg,
+                "  <circle cx=\"1060\" cy=\"260\" r=\"160\" fill=\"{}\" opacity=\"0.08\"/>",
                 p.accent2
-            ));
+            );
             svg.push_str(
                 "  <rect x=\"0\" y=\"0\" width=\"1200\" height=\"4\" rx=\"2\" fill=\"url(#hero-accent)\"/>\n",
             );
         }
         Theme::Editorial => {
-            svg.push_str(&format!(
-                "  <line x1=\"40\" y1=\"24\" x2=\"1160\" y2=\"24\" stroke=\"{}\" stroke-width=\"1\"/>\n",
+            let _ = writeln!(
+                svg,
+                "  <line x1=\"40\" y1=\"24\" x2=\"1160\" y2=\"24\" stroke=\"{}\" stroke-width=\"1\"/>",
                 p.border
-            ));
-            svg.push_str(&format!(
-                "  <line x1=\"40\" y1=\"376\" x2=\"1160\" y2=\"376\" stroke=\"{}\" stroke-width=\"1\"/>\n",
+            );
+            let _ = writeln!(
+                svg,
+                "  <line x1=\"40\" y1=\"376\" x2=\"1160\" y2=\"376\" stroke=\"{}\" stroke-width=\"1\"/>",
                 p.border
-            ));
-            svg.push_str(&format!(
-                "  <rect x=\"64\" y=\"284\" width=\"120\" height=\"3\" fill=\"{}\"/>\n",
+            );
+            let _ = writeln!(
+                svg,
+                "  <rect x=\"64\" y=\"284\" width=\"120\" height=\"3\" fill=\"{}\"/>",
                 p.accent
-            ));
+            );
         }
         Theme::Terminal => {
-            svg.push_str(&format!(
-                "  <rect x=\"1\" y=\"1\" width=\"1198\" height=\"30\" rx=\"15\" fill=\"{}\"/>\n",
+            let _ = writeln!(
+                svg,
+                "  <rect x=\"1\" y=\"1\" width=\"1198\" height=\"30\" rx=\"15\" fill=\"{}\"/>",
                 p.surface_alt
-            ));
-            svg.push_str(&format!(
+            );
+            let _ = write!(
+                svg,
                 "  <circle cx=\"24\" cy=\"16\" r=\"5\" fill=\"{}\"/>\n  <circle cx=\"42\" cy=\"16\" r=\"5\" fill=\"{}\"/>\n  <circle cx=\"60\" cy=\"16\" r=\"5\" fill=\"{}\"/>\n",
                 p.warn, p.accent2, p.good
-            ));
+            );
         }
     }
 }
@@ -349,10 +370,11 @@ fn render_hero_right_card(svg: &mut String, opts: &HeroOptions, p: &Palette) {
     let w = 320.0_f64;
     let h = 232.0_f64;
 
-    svg.push_str(&format!(
-        "  <rect x=\"{x}\" y=\"{y}\" width=\"{w}\" height=\"{h}\" rx=\"12\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1.2\"/>\n",
+    let _ = writeln!(
+        svg,
+        "  <rect x=\"{x}\" y=\"{y}\" width=\"{w}\" height=\"{h}\" rx=\"12\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1.2\"/>",
         p.surface, p.border
-    ));
+    );
 
     // Top bar inside preview card
     let mode_tag = format!(
@@ -360,47 +382,52 @@ fn render_hero_right_card(svg: &mut String, opts: &HeroOptions, p: &Palette) {
         opts.theme.as_str().to_ascii_uppercase(),
         opts.mode.as_str().to_ascii_uppercase()
     );
-    svg.push_str(&format!(
-        "  <text x=\"{}\" y=\"{}\" fill=\"{}\" font-family=\"{}\" font-size=\"11\" font-weight=\"600\" letter-spacing=\"0.08em\">{}</text>\n",
+    let _ = writeln!(
+        svg,
+        "  <text x=\"{}\" y=\"{}\" fill=\"{}\" font-family=\"{}\" font-size=\"11\" font-weight=\"600\" letter-spacing=\"0.08em\">{}</text>",
         x + 18.0,
         y + 26.0,
         p.muted,
         p.font_mono,
         escape_xml(&mode_tag)
-    ));
-    svg.push_str(&format!(
-        "  <line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>\n",
+    );
+    let _ = writeln!(
+        svg,
+        "  <line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
         x + 16.0,
         y + 38.0,
         x + w - 16.0,
         y + 38.0,
         p.border
-    ));
+    );
 
     // Mini pipeline nodes inside right card
     let ny = y + 60.0;
     for (idx, lbl) in ["INPUT", "CORE", "SVG"].iter().enumerate() {
         let nx = x + 18.0 + (idx as f64) * 98.0;
-        svg.push_str(&format!(
-            "  <rect x=\"{nx}\" y=\"{ny}\" width=\"78\" height=\"32\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>\n",
+        let _ = writeln!(
+            svg,
+            "  <rect x=\"{nx}\" y=\"{ny}\" width=\"78\" height=\"32\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
             p.surface_alt,
             if idx == 2 { p.accent } else { p.border }
-        ));
-        svg.push_str(&format!(
-            "  <text x=\"{}\" y=\"{}\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"11\" font-weight=\"700\">{lbl}</text>\n",
+        );
+        let _ = writeln!(
+            svg,
+            "  <text x=\"{}\" y=\"{}\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"11\" font-weight=\"700\">{lbl}</text>",
             nx + 39.0,
             ny + 20.0,
             p.text,
             p.font_mono
-        ));
+        );
         if idx < 2 {
             let ax1 = nx + 78.0;
             let ax2 = nx + 98.0;
             let ay = ny + 16.0;
-            svg.push_str(&format!(
-                "  <line x1=\"{ax1}\" y1=\"{ay}\" x2=\"{ax2}\" y2=\"{ay}\" stroke=\"{}\" stroke-width=\"1.5\"/>\n",
+            let _ = writeln!(
+                svg,
+                "  <line x1=\"{ax1}\" y1=\"{ay}\" x2=\"{ax2}\" y2=\"{ay}\" stroke=\"{}\" stroke-width=\"1.5\"/>",
                 p.accent2
-            ));
+            );
         }
     }
 
@@ -410,38 +437,62 @@ fn render_hero_right_card(svg: &mut String, opts: &HeroOptions, p: &Palette) {
         let by = y + 124.0 + (i as f64) * 28.0;
         let track_w = w - 36.0;
         let fill_w = track_w * ratio;
-        svg.push_str(&format!(
-            "  <rect x=\"{}\" y=\"{by}\" width=\"{track_w}\" height=\"12\" rx=\"6\" fill=\"{}\"/>\n",
+        let _ = writeln!(
+            svg,
+            "  <rect x=\"{}\" y=\"{by}\" width=\"{track_w}\" height=\"12\" rx=\"6\" fill=\"{}\"/>",
             x + 18.0,
             p.surface_alt
-        ));
-        svg.push_str(&format!(
-            "  <rect x=\"{}\" y=\"{by}\" width=\"{fill_w:.1}\" height=\"12\" rx=\"6\" fill=\"{col}\"/>\n",
+        );
+        let _ = writeln!(
+            svg,
+            "  <rect x=\"{}\" y=\"{by}\" width=\"{fill_w:.1}\" height=\"12\" rx=\"6\" fill=\"{col}\"/>",
             x + 18.0
-        ));
+        );
     }
 
-    svg.push_str(&format!(
-        "  <text x=\"{}\" y=\"{}\" fill=\"{}\" font-family=\"{}\" font-size=\"11\">prefers-color-scheme: {}</text>\n",
+    let _ = writeln!(
+        svg,
+        "  <text x=\"{}\" y=\"{}\" fill=\"{}\" font-family=\"{}\" font-size=\"11\">prefers-color-scheme: {}</text>",
         x + 18.0,
         y + h - 18.0,
         p.muted,
         p.font_mono,
         opts.mode.as_str()
-    ));
+    );
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum StackGlyph {
-    Hex,
-    Circle,
-    Diamond,
-    Square,
-    Database,
-    Spark,
-    Triangle,
-    Bars,
-    Link,
+enum BrandMark {
+    RustGear,
+    GoWave,
+    PythonSnake,
+    CodeSquare,
+    ReactAtom,
+    NextCircleN,
+    SvelteRibbon,
+    VueChevron,
+    TailwindWind,
+    LightningBolt,
+    TerminalPrompt,
+    DockerContainers,
+    K8sHelm,
+    TerraformCubes,
+    CloudArch,
+    PrismDelta,
+    DbCylinder,
+    RedisLayers,
+    KeyRing,
+    SignalBars,
+    Pinwheel,
+    GraphMesh,
+    WasmBlock,
+    ClaudeBurst,
+    OpenAiKnot,
+    GeminiAstroid,
+    CursorPointer,
+    McpBridge,
+    GitBranch,
+    BloodDrop,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -449,199 +500,242 @@ struct StackBadge {
     code: String,
     bg: &'static str,
     fg: &'static str,
-    glyph: StackGlyph,
+    mark: BrandMark,
 }
 
-const BADGE_TABLE: &[(&str, &str, &str, &str, StackGlyph)] = &[
-    ("rust|rs|cargo", "RS", "#ea580c", "#ffffff", StackGlyph::Hex),
-    ("go|golang", "GO", "#0891b2", "#ffffff", StackGlyph::Circle),
+const BADGE_TABLE: &[(&str, &str, &str, &str, BrandMark)] = &[
+    (
+        "rust|rs|cargo",
+        "RS",
+        "#ea580c",
+        "#ffffff",
+        BrandMark::RustGear,
+    ),
+    ("go|golang", "GO", "#0891b2", "#ffffff", BrandMark::GoWave),
     (
         "python|py|pyproject",
         "PY",
         "#eab308",
         "#0f172a",
-        StackGlyph::Diamond,
+        BrandMark::PythonSnake,
     ),
     (
         "ts|typescript",
         "TS",
         "#2563eb",
         "#ffffff",
-        StackGlyph::Square,
+        BrandMark::CodeSquare,
     ),
     (
         "js|javascript|node|nodejs|node.js",
         "JS",
         "#facc15",
         "#0f172a",
-        StackGlyph::Square,
+        BrandMark::CodeSquare,
     ),
     (
         "react|jsx|tsx",
         "RE",
         "#06b6d4",
         "#0f172a",
-        StackGlyph::Circle,
+        BrandMark::ReactAtom,
     ),
     (
         "nextjs|next.js|next",
         "NX",
         "#18181b",
         "#ffffff",
-        StackGlyph::Triangle,
+        BrandMark::NextCircleN,
     ),
     (
         "svelte|sveltekit",
         "SV",
         "#ff3e00",
         "#ffffff",
-        StackGlyph::Diamond,
+        BrandMark::SvelteRibbon,
     ),
     (
         "vue|vuejs|nuxt",
         "VU",
         "#42b883",
         "#0f172a",
-        StackGlyph::Triangle,
+        BrandMark::VueChevron,
     ),
     (
         "tailwind|tailwindcss",
         "TW",
         "#06b6d4",
         "#0f172a",
-        StackGlyph::Bars,
+        BrandMark::TailwindWind,
     ),
     (
         "vite|vitejs",
         "VT",
         "#646cff",
         "#ffffff",
-        StackGlyph::Triangle,
+        BrandMark::LightningBolt,
     ),
-    ("bun", "BN", "#fbf0df", "#0f172a", StackGlyph::Circle),
-    ("deno", "DN", "#111827", "#ffffff", StackGlyph::Circle),
+    ("bun", "BN", "#fbf0df", "#0f172a", BrandMark::TerminalPrompt),
+    (
+        "deno",
+        "DN",
+        "#111827",
+        "#ffffff",
+        BrandMark::TerminalPrompt,
+    ),
     (
         "docker|container|dockerfile",
         "DK",
         "#0284c7",
         "#ffffff",
-        StackGlyph::Bars,
+        BrandMark::DockerContainers,
     ),
     (
         "kubernetes|k8s",
         "K8",
         "#326ce5",
         "#ffffff",
-        StackGlyph::Hex,
+        BrandMark::K8sHelm,
     ),
-    ("helm", "HM", "#0f1689", "#ffffff", StackGlyph::Hex),
+    ("helm", "HM", "#0f1689", "#ffffff", BrandMark::K8sHelm),
     (
         "argo|argocd",
         "AR",
         "#ef7b4d",
         "#ffffff",
-        StackGlyph::Triangle,
+        BrandMark::PrismDelta,
     ),
     (
         "terraform|tf|opentofu",
         "TF",
         "#7b42bc",
         "#ffffff",
-        StackGlyph::Square,
+        BrandMark::TerraformCubes,
     ),
-    ("aws", "AW", "#ff9900", "#0f172a", StackGlyph::Bars),
-    ("gcp", "GC", "#4285f4", "#ffffff", StackGlyph::Hex),
-    ("vercel", "VC", "#18181b", "#ffffff", StackGlyph::Triangle),
+    ("aws", "AW", "#ff9900", "#0f172a", BrandMark::CloudArch),
+    ("gcp", "GC", "#4285f4", "#ffffff", BrandMark::CloudArch),
+    ("vercel", "VC", "#18181b", "#ffffff", BrandMark::PrismDelta),
     (
         "cloudflare|cf|workers|wrangler",
         "CF",
         "#f38020",
         "#ffffff",
-        StackGlyph::Spark,
+        BrandMark::CloudArch,
     ),
     (
         "postgres|postgresql|psql|pg",
         "PG",
         "#336791",
         "#ffffff",
-        StackGlyph::Database,
+        BrandMark::DbCylinder,
     ),
-    ("neon", "NE", "#00e599", "#0f172a", StackGlyph::Database),
+    ("neon", "NE", "#00e599", "#0f172a", BrandMark::LightningBolt),
     (
         "supabase|supa",
         "SB",
         "#16a34a",
         "#ffffff",
-        StackGlyph::Database,
+        BrandMark::LightningBolt,
     ),
-    ("sqlite", "SQ", "#0f766e", "#ffffff", StackGlyph::Database),
-    ("duckdb", "DD", "#f59e0b", "#0f172a", StackGlyph::Database),
-    ("redis", "RD", "#dc2626", "#ffffff", StackGlyph::Diamond),
-    ("drizzle", "DZ", "#84cc16", "#0f172a", StackGlyph::Database),
-    ("prisma", "PR", "#0c344b", "#ffffff", StackGlyph::Triangle),
-    ("clerk", "CK", "#6c47ff", "#ffffff", StackGlyph::Circle),
-    ("stripe", "ST", "#635bff", "#ffffff", StackGlyph::Bars),
-    ("airflow", "AF", "#017cee", "#ffffff", StackGlyph::Spark),
+    ("sqlite", "SQ", "#0f766e", "#ffffff", BrandMark::DbCylinder),
+    ("duckdb", "DD", "#f59e0b", "#0f172a", BrandMark::DbCylinder),
+    ("redis", "RD", "#dc2626", "#ffffff", BrandMark::RedisLayers),
+    ("drizzle", "DZ", "#84cc16", "#0f172a", BrandMark::DbCylinder),
+    ("prisma", "PR", "#0c344b", "#ffffff", BrandMark::PrismDelta),
+    ("clerk", "CK", "#6c47ff", "#ffffff", BrandMark::KeyRing),
+    ("stripe", "ST", "#635bff", "#ffffff", BrandMark::SignalBars),
+    ("airflow", "AF", "#017cee", "#ffffff", BrandMark::Pinwheel),
     (
         "spark|pyspark",
         "SP",
         "#e25a1c",
         "#ffffff",
-        StackGlyph::Spark,
+        BrandMark::ClaudeBurst,
     ),
-    ("kafka", "KF", "#231f20", "#ffffff", StackGlyph::Link),
-    ("graphql|gql", "GQ", "#e10098", "#ffffff", StackGlyph::Hex),
-    ("grpc", "GR", "#244c5a", "#ffffff", StackGlyph::Link),
+    ("kafka", "KF", "#231f20", "#ffffff", BrandMark::GraphMesh),
+    (
+        "graphql|gql",
+        "GQ",
+        "#e10098",
+        "#ffffff",
+        BrandMark::GraphMesh,
+    ),
+    ("grpc", "GR", "#244c5a", "#ffffff", BrandMark::McpBridge),
     (
         "wasm|webassembly",
         "WA",
         "#7c3aed",
         "#ffffff",
-        StackGlyph::Hex,
+        BrandMark::WasmBlock,
     ),
     (
         "claude|claude-code",
         "CL",
         "#d97706",
         "#ffffff",
-        StackGlyph::Spark,
+        BrandMark::ClaudeBurst,
     ),
-    ("anthropic", "AN", "#d97706", "#ffffff", StackGlyph::Spark),
-    ("codex", "CX", "#10b981", "#0f172a", StackGlyph::Spark),
-    ("openai", "OA", "#10a37f", "#ffffff", StackGlyph::Spark),
-    ("gemini", "GM", "#4285f4", "#ffffff", StackGlyph::Diamond),
-    ("cursor", "CR", "#4f46e5", "#ffffff", StackGlyph::Triangle),
+    (
+        "anthropic",
+        "AN",
+        "#d97706",
+        "#ffffff",
+        BrandMark::ClaudeBurst,
+    ),
+    ("codex", "CX", "#10b981", "#0f172a", BrandMark::OpenAiKnot),
+    ("openai", "OA", "#10a37f", "#ffffff", BrandMark::OpenAiKnot),
+    (
+        "gemini",
+        "GM",
+        "#4285f4",
+        "#ffffff",
+        BrandMark::GeminiAstroid,
+    ),
+    (
+        "cursor",
+        "CR",
+        "#4f46e5",
+        "#ffffff",
+        BrandMark::CursorPointer,
+    ),
     (
         "mcp|model-context-protocol",
         "MC",
         "#8b5cf6",
         "#ffffff",
-        StackGlyph::Link,
+        BrandMark::McpBridge,
     ),
     (
         "github|gh|actions",
         "GH",
         "#334155",
         "#ffffff",
-        StackGlyph::Circle,
+        BrandMark::GitBranch,
     ),
     (
         "linux|ubuntu|debian|bash|shell",
         "LX",
         "#475569",
         "#ffffff",
-        StackGlyph::Square,
+        BrandMark::TerminalPrompt,
+    ),
+    (
+        "blood|bloodlang",
+        "BL",
+        "#dc2626",
+        "#ffffff",
+        BrandMark::BloodDrop,
     ),
 ];
 
 fn lookup_builtin_badge(token: &str) -> Option<StackBadge> {
-    for &(keys, code, bg, fg, glyph) in BADGE_TABLE {
+    for &(keys, code, bg, fg, mark) in BADGE_TABLE {
         if keys.split('|').any(|k| k == token) {
             return Some(StackBadge {
                 code: code.to_string(),
                 bg,
                 fg,
-                glyph,
+                mark,
             });
         }
     }
@@ -670,7 +764,7 @@ fn resolve_stack_badge(label: &str, explicit_tag: Option<&str>) -> Option<StackB
             code,
             bg: "#475569",
             fg: "#ffffff",
-            glyph: StackGlyph::Diamond,
+            mark: BrandMark::CodeSquare,
         });
     }
 
@@ -700,174 +794,191 @@ fn resolve_stack_badge(label: &str, explicit_tag: Option<&str>) -> Option<StackB
     None
 }
 
-fn parse_node_label_and_tag(raw: &str) -> (String, Option<String>) {
-    let trimmed = raw.trim();
-    if let Some(open) = trimmed.find('[') {
-        if let Some(close_rel) = trimmed[open + 1..].find(']') {
+fn parse_node_annotations(raw: &str) -> (String, Option<String>, Option<String>) {
+    let mut clean_parts: Vec<&str> = Vec::new();
+    let mut tag_opt: Option<String> = None;
+    let mut group_opt: Option<String> = None;
+    let mut rest = raw.trim();
+
+    while let Some(open) = rest.find('[') {
+        let before = rest[..open].trim();
+        if !before.is_empty() {
+            clean_parts.push(before);
+        }
+        if let Some(close_rel) = rest[open + 1..].find(']') {
             let close = open + 1 + close_rel;
-            let tag = trimmed[open + 1..close].trim().to_string();
-            let before = trimmed[..open].trim();
-            let after = trimmed[close + 1..].trim();
-            let label = match (before.is_empty(), after.is_empty()) {
-                (false, false) => format!("{before} {after}"),
-                (false, true) => before.to_string(),
-                (true, false) => after.to_string(),
-                (true, true) => tag.clone(),
-            };
-            let tag_opt = if tag.is_empty() { None } else { Some(tag) };
-            return (label, tag_opt);
+            let inner = rest[open + 1..close].trim();
+            if let Some(grp) = inner
+                .strip_prefix("group:")
+                .or_else(|| inner.strip_prefix("GROUP:"))
+                .or_else(|| inner.strip_prefix("cluster:"))
+            {
+                let g = grp.trim();
+                if !g.is_empty() {
+                    group_opt = Some(g.to_string());
+                }
+            } else if !inner.is_empty() && tag_opt.is_none() {
+                tag_opt = Some(inner.to_string());
+            }
+            rest = rest[close + 1..].trim();
+        } else {
+            clean_parts.push(rest[open..].trim());
+            rest = "";
+            break;
         }
     }
-    (trimmed.to_string(), None)
+    if !rest.is_empty() {
+        clean_parts.push(rest);
+    }
+
+    let label = if clean_parts.is_empty() {
+        tag_opt.clone().unwrap_or_default()
+    } else {
+        clean_parts.join(" ")
+    };
+    (label, tag_opt, group_opt)
 }
 
-fn render_badge_glyph(svg: &mut String, glyph: StackGlyph, cx: f64, cy: f64, fg: &str) {
-    match glyph {
-        StackGlyph::Circle => {
-            svg.push_str(&format!(
-                "  <circle cx=\"{cx:.1}\" cy=\"{cy:.1}\" r=\"3.2\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.5\" opacity=\"0.92\"/>\n"
-            ));
-        }
-        StackGlyph::Square => {
-            svg.push_str(&format!(
-                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"6.4\" height=\"6.4\" rx=\"1.3\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.4\" opacity=\"0.92\"/>\n",
-                cx - 3.2,
-                cy - 3.2
-            ));
-        }
-        StackGlyph::Diamond => {
-            svg.push_str(&format!(
-                "  <polygon points=\"{cx:.1},{:.1} {:.1},{cy:.1} {cx:.1},{:.1} {:.1},{cy:.1}\" fill=\"{fg}\" opacity=\"0.92\"/>\n",
-                cy - 3.6,
-                cx + 3.6,
-                cy + 3.6,
-                cx - 3.6
-            ));
-        }
-        StackGlyph::Hex => {
-            svg.push_str(&format!(
-                "  <polygon points=\"{:.1},{:.1} {:.1},{:.1} {:.1},{cy:.1} {:.1},{:.1} {:.1},{:.1} {:.1},{cy:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.4\" opacity=\"0.92\"/>\n",
-                cx - 1.9,
-                cy - 3.3,
-                cx + 1.9,
-                cy - 3.3,
-                cx + 3.8,
-                cx + 1.9,
-                cy + 3.3,
-                cx - 1.9,
-                cy + 3.3,
-                cx - 3.8
-            ));
-        }
-        StackGlyph::Database => {
-            svg.push_str(&format!(
-                "  <ellipse cx=\"{cx:.1}\" cy=\"{:.1}\" rx=\"3.4\" ry=\"1.6\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.3\" opacity=\"0.92\"/>\n",
-                cy - 2.2
-            ));
-            svg.push_str(&format!(
-                "  <path d=\"M {:.1} {:.1} L {:.1} {:.1} A 3.4 1.6 0 0 0 {:.1} {:.1} L {:.1} {:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.3\" opacity=\"0.92\"/>\n",
-                cx - 3.4,
-                cy - 2.2,
-                cx - 3.4,
-                cy + 2.2,
-                cx + 3.4,
-                cy + 2.2,
-                cx + 3.4,
-                cy - 2.2
-            ));
-        }
-        StackGlyph::Spark => {
-            svg.push_str(&format!(
-                "  <path d=\"M {cx:.1} {:.1} L {:.1} {:.1} L {:.1} {cy:.1} L {:.1} {:.1} L {cx:.1} {:.1} L {:.1} {:.1} L {:.1} {cy:.1} L {:.1} {:.1} Z\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
-                cy - 4.0,
-                cx + 1.1,
-                cy - 1.1,
-                cx + 4.0,
-                cx + 1.1,
-                cy + 1.1,
-                cy + 4.0,
-                cx - 1.1,
-                cy + 1.1,
-                cx - 4.0,
-                cx - 1.1,
-                cy - 1.1
-            ));
-        }
-        StackGlyph::Triangle => {
-            svg.push_str(&format!(
-                "  <polygon points=\"{cx:.1},{:.1} {:.1},{:.1} {:.1},{:.1}\" fill=\"none\" stroke=\"{fg}\" stroke-width=\"1.4\" opacity=\"0.92\"/>\n",
-                cy - 3.4,
-                cx + 3.5,
-                cy + 3.0,
-                cx - 3.5,
-                cy + 3.0
-            ));
-        }
-        StackGlyph::Bars => {
-            svg.push_str(&format!(
-                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"2.6\" height=\"2.6\" fill=\"{fg}\" opacity=\"0.92\"/>\n",
-                cx - 3.2,
-                cy - 3.0
-            ));
-            svg.push_str(&format!(
-                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"2.6\" height=\"2.6\" fill=\"{fg}\" opacity=\"0.92\"/>\n",
-                cx + 0.4,
-                cy - 3.0
-            ));
-            svg.push_str(&format!(
-                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"6.2\" height=\"2.6\" fill=\"{fg}\" opacity=\"0.92\"/>\n",
-                cx - 3.2,
-                cy + 0.6
-            ));
-        }
-        StackGlyph::Link => {
-            svg.push_str(&format!(
-                "  <circle cx=\"{:.1}\" cy=\"{cy:.1}\" r=\"1.8\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
-                cx - 2.2
-            ));
-            svg.push_str(&format!(
-                "  <circle cx=\"{:.1}\" cy=\"{cy:.1}\" r=\"1.8\" fill=\"{fg}\" opacity=\"0.95\"/>\n",
-                cx + 2.2
-            ));
-            svg.push_str(&format!(
-                "  <line x1=\"{:.1}\" y1=\"{cy:.1}\" x2=\"{:.1}\" y2=\"{cy:.1}\" stroke=\"{fg}\" stroke-width=\"1.3\" opacity=\"0.92\"/>\n",
-                cx - 1.2,
-                cx + 1.2
-            ));
-        }
-    }
+fn render_brand_mark(svg: &mut String, mark: BrandMark, cx: f64, cy: f64, fg: &str) {
+    let shape = match mark {
+        BrandMark::RustGear => concat!(
+            "    <circle cx=\"0\" cy=\"0\" r=\"3.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-dasharray=\"1.8 1.2\" opacity=\"0.96\"/>\n",
+            "    <circle cx=\"0\" cy=\"0\" r=\"1.4\" fill=\"currentColor\" opacity=\"0.96\"/>\n",
+        ),
+        BrandMark::GoWave => "    <path d=\"M -4.2 -2.0 L -1.4 -2.0 M -4.8 0 L -1.8 0 M 0.6 -2.2 A 2.6 2.6 0 1 1 0.6 2.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+        BrandMark::PythonSnake => "    <path d=\"M -3.2 -3.4 h 3.2 v 2.6 h -3.2 z M -0.2 0.6 h 3.2 v 2.6 h -3.2 z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-linejoin=\"round\" opacity=\"0.95\"/>\n",
+        BrandMark::CodeSquare => concat!(
+            "    <rect x=\"-4.1\" y=\"-4.1\" width=\"8.2\" height=\"8.2\" rx=\"1.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" opacity=\"0.92\"/>\n",
+            "    <path d=\"M -1.4 -1.7 L 1.4 0 L -1.4 1.7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\"0.92\"/>\n",
+        ),
+        BrandMark::ReactAtom => concat!(
+            "    <ellipse cx=\"0\" cy=\"0\" rx=\"4.6\" ry=\"1.9\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.1\" opacity=\"0.92\"/>\n",
+            "    <ellipse cx=\"0\" cy=\"0\" rx=\"4.6\" ry=\"1.9\" transform=\"rotate(60)\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.1\" opacity=\"0.92\"/>\n",
+            "    <ellipse cx=\"0\" cy=\"0\" rx=\"4.6\" ry=\"1.9\" transform=\"rotate(120)\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.1\" opacity=\"0.92\"/>\n",
+            "    <circle cx=\"0\" cy=\"0\" r=\"1.1\" fill=\"currentColor\"/>\n",
+        ),
+        BrandMark::NextCircleN => concat!(
+            "    <circle cx=\"0\" cy=\"0\" r=\"4.3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" opacity=\"0.95\"/>\n",
+            "    <path d=\"M -1.8 2.0 L -1.8 -2.0 L 2.4 2.8 M 1.8 -2.0 L 1.8 0.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+        ),
+        BrandMark::SvelteRibbon => "    <path d=\"M 2.4 -3.2 C -3.2 -3.6, -3.0 -0.5, 0 0 C 3.0 0.5, 3.2 3.6, -2.4 3.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+        BrandMark::VueChevron => "    <path d=\"M -4.0 -3.0 L 0 3.8 L 4.0 -3.0 M -2.0 -3.0 L 0 1.0 L 2.0 -3.0\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.95\"/>\n",
+        BrandMark::TailwindWind => "    <path d=\"M -4.2 -1.4 Q -2.1 -3.6 0 -1.4 T 4.2 -1.4 M -4.2 1.9 Q -2.1 -0.3 0 1.9 T 4.2 1.9\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.35\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+        BrandMark::LightningBolt => "    <polygon points=\"0.6,-4.4 -3.2,0.4 -0.3,0.4 -0.9,4.4 3.2,-0.4 0.3,-0.4\" fill=\"currentColor\" opacity=\"0.96\"/>\n",
+        BrandMark::TerminalPrompt => "    <path d=\"M -3.6 -2.4 L -1.0 0 L -3.6 2.4 M 0.2 2.4 L 3.6 2.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.45\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.95\"/>\n",
+        BrandMark::DockerContainers => concat!(
+            "    <rect x=\"-3.8\" y=\"-2.8\" width=\"2.3\" height=\"2.0\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+            "    <rect x=\"-1.0\" y=\"-2.8\" width=\"2.3\" height=\"2.0\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+            "    <rect x=\"-1.0\" y=\"-0.3\" width=\"2.3\" height=\"2.0\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+            "    <rect x=\"1.8\" y=\"-0.3\" width=\"2.3\" height=\"2.0\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+            "    <path d=\"M -4.3 2.6 Q 0 4.2 4.3 2.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+        ),
+        BrandMark::K8sHelm => concat!(
+            "    <polygon points=\"0,-4.1 3.2,-2.5 4.0,1.0 1.8,3.8 -1.8,3.8 -4.0,1.0 -3.2,-2.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" opacity=\"0.95\"/>\n",
+            "    <circle cx=\"0\" cy=\"0\" r=\"1.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\" opacity=\"0.95\"/>\n",
+        ),
+        BrandMark::TerraformCubes => concat!(
+            "    <polygon points=\"-3.8,-3.6 -1.2,-2.2 -1.2,0.6 -3.8,-0.8\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+            "    <polygon points=\"-0.5,-2.0 2.1,-0.6 2.1,2.2 -0.5,0.8\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+            "    <polygon points=\"-0.5,1.4 2.1,2.8 2.1,4.4 -0.5,3.0\" fill=\"currentColor\" opacity=\"0.78\"/>\n",
+        ),
+        BrandMark::CloudArch => "    <path d=\"M -3.6 2.4 A 2.2 2.2 0 0 1 -2.2 -1.6 A 2.6 2.6 0 0 1 2.4 -1.2 A 2.0 2.0 0 0 1 3.6 2.4 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-linejoin=\"round\" opacity=\"0.95\"/>\n",
+        BrandMark::PrismDelta => "    <polygon points=\"0,-3.9 4.1,3.3 -4.1,3.3\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+        BrandMark::DbCylinder => concat!(
+            "    <ellipse cx=\"0\" cy=\"-2.4\" rx=\"3.8\" ry=\"1.7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" opacity=\"0.95\"/>\n",
+            "    <path d=\"M -3.8 -2.4 L -3.8 2.4 A 3.8 1.7 0 0 0 3.8 2.4 L 3.8 -2.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" opacity=\"0.95\"/>\n",
+        ),
+        BrandMark::RedisLayers => concat!(
+            "    <polygon points=\"0,-4.0 4.0,-2.3 0,-0.6 -4.0,-2.3\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+            "    <path d=\"M -3.8 0.6 L 0 2.4 L 3.8 0.6 M -3.8 2.4 L 0 4.2 L 3.8 2.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\" opacity=\"0.9\"/>\n",
+        ),
+        BrandMark::KeyRing => concat!(
+            "    <circle cx=\"-1.5\" cy=\"0\" r=\"2.3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.35\" opacity=\"0.95\"/>\n",
+            "    <path d=\"M 0.8 0 L 4.0 0 L 4.0 1.8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.35\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+        ),
+        BrandMark::SignalBars => "    <path d=\"M -3.0 -2.6 L 3.0 -3.6 M -3.0 0 L 3.0 -1.0 M -3.0 2.8 L 3.0 1.8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+        BrandMark::Pinwheel => "    <path d=\"M 0 0 L 0 -4.0 A 2.0 2.0 0 0 1 2.8 -2.0 Z M 0 0 L 4.0 0 A 2.0 2.0 0 0 1 2.0 2.8 Z M 0 0 L 0 4.0 A 2.0 2.0 0 0 1 -2.8 2.0 Z\" fill=\"currentColor\" opacity=\"0.92\"/>\n",
+        BrandMark::GraphMesh => concat!(
+            "    <polygon points=\"0,-3.8 3.4,-1.8 3.4,1.8 0,3.8 -3.4,1.8 -3.4,-1.8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\" opacity=\"0.92\"/>\n",
+            "    <circle cx=\"0\" cy=\"-3.8\" r=\"1.2\" fill=\"currentColor\"/><circle cx=\"3.4\" cy=\"1.8\" r=\"1.2\" fill=\"currentColor\"/><circle cx=\"-3.4\" cy=\"1.8\" r=\"1.2\" fill=\"currentColor\"/>\n",
+        ),
+        BrandMark::WasmBlock => "    <path d=\"M -3.8 -3.4 L -1.2 -3.4 A 1.3 1.3 0 0 0 1.2 -3.4 L 3.8 -3.4 L 3.8 3.6 L -3.8 3.6 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.35\" stroke-linejoin=\"round\" opacity=\"0.95\"/>\n",
+        BrandMark::ClaudeBurst => "    <path d=\"M 0 -4.2 L 0 4.2 M -4.2 0 L 4.2 0 M -2.9 -2.9 L 2.9 2.9 M -2.9 2.9 L 2.9 -2.9\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+        BrandMark::OpenAiKnot => concat!(
+            "    <circle cx=\"0\" cy=\"0\" r=\"3.7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-dasharray=\"2.6 1.3\" opacity=\"0.95\"/>\n",
+            "    <polygon points=\"0,-1.8 1.7,1.2 -1.7,1.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.1\" opacity=\"0.95\"/>\n",
+        ),
+        BrandMark::GeminiAstroid => "    <path d=\"M 0 -4.3 Q 0 0 4.3 0 Q 0 0 0 4.3 Q 0 0 -4.3 0 Q 0 0 0 -4.3 Z\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+        BrandMark::CursorPointer => "    <polygon points=\"-3.0,-3.6 3.6,0.2 -0.2,1.0 -2.0,3.8\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+        BrandMark::McpBridge => concat!(
+            "    <circle cx=\"-2.5\" cy=\"0\" r=\"2.0\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+            "    <circle cx=\"2.5\" cy=\"0\" r=\"2.0\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+            "    <line x1=\"-1.2\" y1=\"0\" x2=\"1.2\" y2=\"0\" stroke=\"currentColor\" stroke-width=\"1.4\" opacity=\"0.95\"/>\n",
+        ),
+        BrandMark::GitBranch => concat!(
+            "    <circle cx=\"-2.2\" cy=\"-2.6\" r=\"1.3\" fill=\"currentColor\"/><circle cx=\"-2.2\" cy=\"2.6\" r=\"1.3\" fill=\"currentColor\"/><circle cx=\"2.4\" cy=\"-0.4\" r=\"1.3\" fill=\"currentColor\"/>\n",
+            "    <path d=\"M -2.2 -2.0 L -2.2 2.0 M -2.2 1.0 Q 0 0 2.0 -0.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" opacity=\"0.95\"/>\n",
+        ),
+        BrandMark::BloodDrop => "    <path d=\"M 0 -4.1 C 3.6 0.5, 3.2 3.9, 0 3.9 C -3.2 3.9, -3.6 0.5, 0 -4.1 Z\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+    };
+    let _ = write!(
+        svg,
+        "  <g transform=\"translate({cx:.1},{cy:.1})\" color=\"{fg}\">\n{shape}  </g>\n"
+    );
 }
 
 #[derive(Debug, Clone)]
 struct FlowEdge {
-    from: String,
-    to: String,
+    from: usize,
+    to: usize,
     label: Option<String>,
 }
 
 struct ParsedFlow {
     nodes: Vec<String>,
     edges: Vec<FlowEdge>,
-    badges: BTreeMap<String, StackBadge>,
+    badges: Vec<Option<StackBadge>>,
+    node_group: Vec<Option<usize>>,
+    group_order: Vec<String>,
 }
 
 fn parse_flow_spec(spec: &str) -> Result<ParsedFlow, String> {
     let mut nodes: Vec<String> = Vec::new();
-    let mut node_set: BTreeSet<String> = BTreeSet::new();
-    let mut explicit_tags: BTreeMap<String, String> = BTreeMap::new();
+    let mut explicit_tags: Vec<Option<String>> = Vec::new();
+    let mut node_group: Vec<Option<usize>> = Vec::new();
+    let mut group_order: Vec<String> = Vec::new();
     let mut edges: Vec<FlowEdge> = Vec::new();
 
-    let mut add_node = |raw_name: &str| -> String {
-        let (label, tag_opt) = parse_node_label_and_tag(raw_name);
-        if !label.is_empty() {
-            if node_set.insert(label.clone()) {
-                nodes.push(label.clone());
-            }
-            if let Some(tag) = tag_opt {
-                explicit_tags.entry(label.clone()).or_insert(tag);
+    let mut add_node = |raw_name: &str| -> Option<usize> {
+        let (label, tag_opt, group_opt) = parse_node_annotations(raw_name);
+        if label.is_empty() {
+            return None;
+        }
+        let idx = if let Some(pos) = nodes.iter().position(|n| n == &label) {
+            pos
+        } else {
+            nodes.push(label);
+            explicit_tags.push(None);
+            node_group.push(None);
+            nodes.len() - 1
+        };
+        if let Some(tag) = tag_opt {
+            if explicit_tags[idx].is_none() {
+                explicit_tags[idx] = Some(tag);
             }
         }
-        label
+        if let Some(grp) = group_opt {
+            let g_idx = if let Some(pos) = group_order.iter().position(|g| g == &grp) {
+                pos
+            } else {
+                group_order.push(grp);
+                group_order.len() - 1
+            };
+            if node_group[idx].is_none() {
+                node_group[idx] = Some(g_idx);
+            }
+        }
+        Some(idx)
     };
 
     for raw_stmt in spec.split(['\n', ';']) {
@@ -878,8 +989,7 @@ fn parse_flow_spec(spec: &str) -> Result<ParsedFlow, String> {
         let segments = split_flow_chain(stmt)?;
         if segments.len() == 1 {
             for item in segments[0].0.split(',') {
-                let n = add_node(item);
-                if n.is_empty() {
+                if add_node(item).is_none() {
                     return Err("empty node name in flow spec".to_string());
                 }
             }
@@ -889,24 +999,17 @@ fn parse_flow_spec(spec: &str) -> Result<ParsedFlow, String> {
             let left_group = &pair[0].0;
             let edge_label = pair[0].1.clone();
             let right_group = &pair[1].0;
-            let left_nodes: Vec<String> = left_group
-                .split(',')
-                .map(&mut add_node)
-                .filter(|s| !s.is_empty())
-                .collect();
-            let right_nodes: Vec<String> = right_group
-                .split(',')
-                .map(&mut add_node)
-                .filter(|s| !s.is_empty())
-                .collect();
+            let left_nodes: Vec<usize> = left_group.split(',').filter_map(&mut add_node).collect();
+            let right_nodes: Vec<usize> =
+                right_group.split(',').filter_map(&mut add_node).collect();
             if left_nodes.is_empty() || right_nodes.is_empty() {
                 return Err(format!("invalid flow segment '{stmt}'"));
             }
-            for l in &left_nodes {
-                for r in &right_nodes {
+            for &l in &left_nodes {
+                for &r in &right_nodes {
                     edges.push(FlowEdge {
-                        from: l.clone(),
-                        to: r.clone(),
+                        from: l,
+                        to: r,
                         label: edge_label.clone(),
                     });
                 }
@@ -918,18 +1021,18 @@ fn parse_flow_spec(spec: &str) -> Result<ParsedFlow, String> {
         return Err("flow spec produced zero nodes".to_string());
     }
 
-    let mut badges = BTreeMap::new();
-    for n in &nodes {
-        let explicit = explicit_tags.get(n).map(|s| s.as_str());
-        if let Some(badge) = resolve_stack_badge(n, explicit) {
-            badges.insert(n.clone(), badge);
-        }
-    }
+    let badges = nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| resolve_stack_badge(n, explicit_tags[i].as_deref()))
+        .collect();
 
     Ok(ParsedFlow {
         nodes,
         edges,
         badges,
+        node_group,
+        group_order,
     })
 }
 
@@ -993,7 +1096,7 @@ fn find_next_arrow(s: &str) -> Option<(&str, Option<String>, &str)> {
 }
 
 fn badge_pill_width(badge: &StackBadge) -> f64 {
-    (16.0 + approx_text_width(&badge.code, 10.5, true) + 9.0).max(38.0)
+    (20.0 + approx_text_width(&badge.code, 10.5, true) + 9.0).max(42.0)
 }
 
 pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String> {
@@ -1001,18 +1104,20 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
         nodes,
         edges,
         badges,
+        node_group,
+        group_order,
     } = parse_flow_spec(spec)?;
     let p = palette_for(opts.theme, opts.mode);
+    let has_groups = !group_order.is_empty();
 
     // Assign topological layer (longest path from roots, cycle-safe capped at nodes.len())
-    let mut layer: BTreeMap<String, usize> = nodes.iter().map(|n| (n.clone(), 0)).collect();
+    let mut layer: Vec<usize> = vec![0; nodes.len()];
     for _ in 0..nodes.len() {
         let mut changed = false;
         for e in &edges {
-            let l_from = *layer.get(&e.from).unwrap_or(&0);
-            let l_to = *layer.get(&e.to).unwrap_or(&0);
-            if l_from + 1 > l_to && l_from + 1 < nodes.len() {
-                layer.insert(e.to.clone(), l_from + 1);
+            let l_next = layer[e.from] + 1;
+            if l_next > layer[e.to] && l_next < nodes.len() {
+                layer[e.to] = l_next;
                 changed = true;
             }
         }
@@ -1021,42 +1126,87 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
         }
     }
 
-    let max_layer = layer.values().copied().max().unwrap_or(0);
-    let mut columns: Vec<Vec<String>> = vec![Vec::new(); max_layer + 1];
-    for n in &nodes {
-        let col = *layer.get(n).unwrap_or(&0);
-        columns[col].push(n.clone());
+    let max_layer = layer.iter().copied().max().unwrap_or(0);
+    let mut columns: Vec<Vec<usize>> = vec![Vec::new(); max_layer + 1];
+    for (ni, &col) in layer.iter().enumerate() {
+        columns[col].push(ni);
     }
 
-    // Compute per-column widths accounting for optional stack badge pills so labels never clip or overlap
+    // Keep nodes of the same group contiguous within each column so cluster boxes stay tight
+    if has_groups {
+        for col in &mut columns {
+            let mut ordered = Vec::with_capacity(col.len());
+            for gi in 0..group_order.len() {
+                for &ni in col.iter() {
+                    if node_group[ni] == Some(gi) {
+                        ordered.push(ni);
+                    }
+                }
+            }
+            for &ni in col.iter() {
+                if node_group[ni].is_none() {
+                    ordered.push(ni);
+                }
+            }
+            *col = ordered;
+        }
+    }
+
+    // Compute per-column widths accounting for brand vector badge pills so labels never clip or overlap
     let col_widths: Vec<f64> = columns
         .iter()
         .map(|col| {
             col.iter()
-                .map(|n| {
-                    let text_w = approx_text_width(n, 13.5, true);
-                    if let Some(b) = badges.get(n) {
+                .map(|&ni| {
+                    let text_w = approx_text_width(&nodes[ni], 13.5, true);
+                    if let Some(b) = &badges[ni] {
                         12.0 + badge_pill_width(b) + 10.0 + text_w + 18.0
                     } else {
                         text_w + 44.0
                     }
                 })
-                .fold(160.0_f64, f64::max)
-                .min(380.0)
+                .fold(168.0_f64, f64::max)
+                .min(390.0)
         })
         .collect();
 
     let has_edge_labels = edges.iter().any(|e| e.label.is_some());
-    let col_gap = if has_edge_labels { 96.0_f64 } else { 68.0_f64 };
-    let pad_x = 52.0_f64;
-    let top_y = 86.0_f64;
-    let bottom_pad = 48.0_f64;
+    let col_gap = if has_groups {
+        if has_edge_labels {
+            116.0_f64
+        } else {
+            88.0_f64
+        }
+    } else if has_edge_labels {
+        96.0_f64
+    } else {
+        68.0_f64
+    };
+    let pad_x = if has_groups { 58.0_f64 } else { 52.0_f64 };
+    let top_y = if has_groups { 108.0_f64 } else { 86.0_f64 };
+    let bottom_pad = if has_groups { 54.0_f64 } else { 48.0_f64 };
     let node_h = 56.0_f64;
     let row_gap = 28.0_f64;
+    let group_gap = 54.0_f64;
 
-    let max_rows = columns.iter().map(|c| c.len()).max().unwrap_or(1).max(1);
-    let lanes_h = (max_rows as f64) * node_h + ((max_rows.saturating_sub(1)) as f64) * row_gap;
-    let height = (top_y + lanes_h + bottom_pad).max(320.0);
+    let col_height = |col: &[usize]| -> f64 {
+        if col.is_empty() {
+            return 0.0;
+        }
+        let mut h = (col.len() as f64) * node_h;
+        for pair in col.windows(2) {
+            let same_grp = node_group[pair[0]] == node_group[pair[1]];
+            h += if has_groups && !same_grp {
+                group_gap
+            } else {
+                row_gap
+            };
+        }
+        h
+    };
+
+    let max_col_h = columns.iter().map(|c| col_height(c)).fold(node_h, f64::max);
+    let height = (top_y + max_col_h + bottom_pad).max(340.0);
 
     let content_w: f64 =
         col_widths.iter().sum::<f64>() + ((columns.len().saturating_sub(1)) as f64) * col_gap;
@@ -1072,168 +1222,333 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
     }
 
     // Node bounding boxes: (x, y, w, h)
-    let mut coords: BTreeMap<String, (f64, f64, f64, f64)> = BTreeMap::new();
+    let mut coords: Vec<(f64, f64, f64, f64)> = vec![(0.0, 0.0, 0.0, 0.0); nodes.len()];
     let avail_h = height - top_y - bottom_pad;
     for (ci, col) in columns.iter().enumerate() {
-        let col_h = (col.len() as f64) * node_h + ((col.len().saturating_sub(1)) as f64) * row_gap;
-        let start_y = top_y + ((avail_h - col_h) / 2.0).max(0.0);
+        let ch = col_height(col);
+        let mut ny = top_y + ((avail_h - ch) / 2.0).max(0.0);
         let nw = col_widths[ci];
         let nx = col_x[ci];
-        for (ri, name) in col.iter().enumerate() {
-            let ny = start_y + (ri as f64) * (node_h + row_gap);
-            coords.insert(name.clone(), (nx, ny, nw, node_h));
+        for (ri, &ni) in col.iter().enumerate() {
+            if ri > 0 {
+                let same_grp = node_group[col[ri - 1]] == node_group[ni];
+                ny += node_h
+                    + if has_groups && !same_grp {
+                        group_gap
+                    } else {
+                        row_gap
+                    };
+            }
+            coords[ni] = (nx, ny, nw, node_h);
         }
     }
 
-    let mut svg = String::with_capacity(6144);
-    svg.push_str(&format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width:.0} {height:.0}\" width=\"{width:.0}\" height=\"{height:.0}\" role=\"img\" aria-label=\"{}\">\n",
+    let group_bounds = |gi: usize, coords: &[(f64, f64, f64, f64)]| {
+        let mut min_x = f64::INFINITY;
+        let mut min_y = f64::INFINITY;
+        let mut max_x = f64::NEG_INFINITY;
+        let mut max_y = f64::NEG_INFINITY;
+        for (ni, &grp) in node_group.iter().enumerate() {
+            if grp == Some(gi) {
+                let (nx, ny, nw, nh) = coords[ni];
+                min_x = min_x.min(nx);
+                min_y = min_y.min(ny);
+                max_x = max_x.max(nx + nw);
+                max_y = max_y.max(ny + nh);
+            }
+        }
+        min_x.is_finite().then_some((
+            min_x - 14.0,
+            min_y - 30.0,
+            (max_x - min_x) + 28.0,
+            (max_y - min_y) + 44.0,
+        ))
+    };
+
+    // Align single-node or group-sharing downstream nodes with their group's upstream y-center
+    // and ensure no two distinct cluster boxes ever overlap in 2D.
+    if has_groups {
+        for ci in 1..columns.len() {
+            if columns[ci].len() == 1 {
+                let ni = columns[ci][0];
+                if let Some(grp) = node_group[ni] {
+                    let mut sum_y = 0.0;
+                    let mut cnt = 0usize;
+                    for prev_col in &columns[..ci] {
+                        for &pni in prev_col {
+                            if node_group[pni] == Some(grp) {
+                                sum_y += coords[pni].1;
+                                cnt += 1;
+                            }
+                        }
+                    }
+                    if cnt > 0 {
+                        let avg_y = sum_y / (cnt as f64);
+                        coords[ni].1 = avg_y.clamp(top_y, height - bottom_pad - node_h);
+                    }
+                }
+            }
+        }
+
+        // Iteratively push down any lower group whose bounding box intersects an earlier group
+        for _ in 0..group_order.len() {
+            let boxes: Vec<(usize, f64, f64, f64, f64)> = (0..group_order.len())
+                .filter_map(|gi| group_bounds(gi, &coords).map(|(x, y, w, h)| (gi, x, y, w, h)))
+                .collect();
+            let mut shifted = false;
+            for i in 0..boxes.len() {
+                for j in (i + 1)..boxes.len() {
+                    let (_, ax, ay, aw, ah) = boxes[i];
+                    let (b_gi, bx, by, bw, bh) = boxes[j];
+                    let overlap_x = ax < bx + bw && ax + aw > bx;
+                    let overlap_y = ay < by + bh + 12.0 && ay + ah + 12.0 > by;
+                    if overlap_x && overlap_y {
+                        let dy = (ay + ah + 20.0) - by;
+                        if dy > 0.5 {
+                            for (ni, &grp) in node_group.iter().enumerate() {
+                                if grp == Some(b_gi) {
+                                    coords[ni].1 += dy;
+                                }
+                            }
+                            shifted = true;
+                            break;
+                        }
+                    }
+                }
+                if shifted {
+                    break;
+                }
+            }
+            if !shifted {
+                break;
+            }
+        }
+    }
+
+    let max_node_bottom = coords
+        .iter()
+        .map(|&(_, ny, _, nh)| ny + nh)
+        .fold(0.0_f64, f64::max);
+    let height = height.max(max_node_bottom + bottom_pad);
+
+    let mut svg = String::with_capacity(8192);
+    let _ = writeln!(
+        svg,
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width:.0} {height:.0}\" width=\"{width:.0}\" height=\"{height:.0}\" role=\"img\" aria-label=\"{}\">",
         escape_xml(&opts.title)
-    ));
+    );
     svg.push_str("  <defs>\n");
-    svg.push_str(&format!(
+    let _ = write!(
+        svg,
         "    <linearGradient id=\"flow-bg\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n      <stop offset=\"0%\" stop-color=\"{}\"/>\n      <stop offset=\"100%\" stop-color=\"{}\"/>\n    </linearGradient>\n",
         p.bg_start, p.bg_end
-    ));
-    svg.push_str(&format!(
+    );
+    let _ = write!(
+        svg,
         "    <marker id=\"rv-arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"{}\"/>\n    </marker>\n",
         p.accent2
-    ));
+    );
     svg.push_str("  </defs>\n");
 
-    svg.push_str(&format!(
-        "  <rect width=\"{width:.0}\" height=\"{height:.0}\" rx=\"14\" fill=\"url(#flow-bg)\" stroke=\"{}\" stroke-width=\"1.5\"/>\n",
+    let _ = writeln!(
+        svg,
+        "  <rect width=\"{width:.0}\" height=\"{height:.0}\" rx=\"14\" fill=\"url(#flow-bg)\" stroke=\"{}\" stroke-width=\"1.5\"/>",
         p.border
-    ));
+    );
 
     // Title header
-    svg.push_str(&format!(
-        "  <text x=\"{pad_x:.0}\" y=\"42\" fill=\"{}\" font-family=\"{}\" font-size=\"20\" font-weight=\"700\">{}</text>\n",
+    let _ = writeln!(
+        svg,
+        "  <text x=\"{pad_x:.0}\" y=\"42\" fill=\"{}\" font-family=\"{}\" font-size=\"20\" font-weight=\"700\">{}</text>",
         p.text,
         p.font_display,
         escape_xml(&opts.title)
-    ));
-    svg.push_str(&format!(
-        "  <text x=\"{:.0}\" y=\"42\" text-anchor=\"end\" fill=\"{}\" font-family=\"{}\" font-size=\"12\">{} nodes · {} edges</text>\n",
+    );
+    let _ = write!(
+        svg,
+        "  <text x=\"{:.0}\" y=\"42\" text-anchor=\"end\" fill=\"{}\" font-family=\"{}\" font-size=\"12\">{} nodes · {} edges",
         width - pad_x,
         p.muted,
         p.font_mono,
         nodes.len(),
-        edges.len()
-    ));
-    svg.push_str(&format!(
-        "  <line x1=\"{pad_x:.0}\" y1=\"58\" x2=\"{:.0}\" y2=\"58\" stroke=\"{}\" stroke-width=\"1\"/>\n",
+        edges.len(),
+    );
+    if has_groups {
+        let _ = write!(svg, " · {} clusters", group_order.len());
+    }
+    svg.push_str("</text>\n");
+    let _ = writeln!(
+        svg,
+        "  <line x1=\"{pad_x:.0}\" y1=\"58\" x2=\"{:.0}\" y2=\"58\" stroke=\"{}\" stroke-width=\"1\"/>",
         width - pad_x,
         p.border
-    ));
+    );
 
-    // Render edges first
-    for e in &edges {
-        if let (Some(&(x1, y1, w1, h1)), Some(&(x2, y2, w2, h2))) =
-            (coords.get(&e.from), coords.get(&e.to))
-        {
-            let (sx, sy, tx, ty) = if x1 + w1 <= x2 {
-                (x1 + w1, y1 + h1 / 2.0, x2 - 2.0, y2 + h2 / 2.0)
-            } else if x2 + w2 <= x1 {
-                (x1, y1 + h1 / 2.0, x2 + w2 + 2.0, y2 + h2 / 2.0)
-            } else {
-                (x1 + w1 / 2.0, y1 + h1, x2 + w2 / 2.0, y2 - 2.0)
-            };
-            let dx = (tx - sx) * 0.48;
-            let cx1 = sx + dx;
-            let cx2 = tx - dx;
-            svg.push_str(&format!(
-                "  <path d=\"M {sx:.1} {sy:.1} C {cx1:.1} {sy:.1}, {cx2:.1} {ty:.1}, {tx:.1} {ty:.1}\" fill=\"none\" stroke=\"{}\" stroke-width=\"2\" marker-end=\"url(#rv-arrow)\"/>\n",
-                p.accent2
-            ));
-
-            if let Some(lbl) = &e.label {
-                let mx = (sx + tx) / 2.0;
-                let my = (sy + ty) / 2.0;
-                let lw = (approx_text_width(lbl, 11.0, true) + 16.0).max(46.0);
-                svg.push_str(&format!(
-                    "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"{lw:.1}\" height=\"20\" rx=\"10\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>\n",
-                    mx - lw / 2.0,
-                    my - 10.0,
-                    p.badge_bg,
-                    p.border
-                ));
-                svg.push_str(&format!(
-                    "  <text x=\"{mx:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"11\" font-weight=\"600\">{}</text>\n",
-                    my + 4.0,
-                    p.badge_text,
-                    p.font_mono,
-                    escape_xml(lbl)
-                ));
-            }
-        }
-    }
-
-    // Render nodes (with optional crisp tech-stack badge pill)
-    for (idx, name) in nodes.iter().enumerate() {
-        if let Some(&(nx, ny, nw, nh)) = coords.get(name) {
-            let col = *layer.get(name).unwrap_or(&0);
-            let stripe = match col % 3 {
+    // Render clustered group containers behind edges and nodes
+    for (gi, grp_name) in group_order.iter().enumerate() {
+        if let Some((gx, gy, gw, gh)) = group_bounds(gi, &coords) {
+            let accent = match gi % 3 {
                 0 => p.accent,
                 1 => p.accent2,
                 _ => p.good,
             };
-            svg.push_str(&format!(
-                "  <rect x=\"{nx:.1}\" y=\"{ny:.1}\" width=\"{nw:.1}\" height=\"{nh:.1}\" rx=\"10\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1.4\"/>\n",
-                p.surface, p.border
-            ));
-            svg.push_str(&format!(
-                "  <rect x=\"{nx:.1}\" y=\"{ny:.1}\" width=\"{nw:.1}\" height=\"4\" rx=\"2\" fill=\"{stripe}\"/>\n"
-            ));
+            let _ = writeln!(
+                svg,
+                "  <rect x=\"{gx:.1}\" y=\"{gy:.1}\" width=\"{gw:.1}\" height=\"{gh:.1}\" rx=\"12\" fill=\"{}\" fill-opacity=\"0.38\" stroke=\"{}\" stroke-width=\"1.2\" stroke-dasharray=\"5 4\"/>",
+                p.surface_alt, p.border
+            );
+            let label_upper = grp_name.to_ascii_uppercase();
+            let lbl_w = (approx_text_width(&label_upper, 10.0, true) + 18.0).min(gw - 16.0);
+            let _ = writeln!(
+                svg,
+                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"{lbl_w:.1}\" height=\"18\" rx=\"9\" fill=\"{}\" stroke=\"{accent}\" stroke-opacity=\"0.6\" stroke-width=\"1\"/>",
+                gx + 10.0,
+                gy - 9.0,
+                p.badge_bg
+            );
+            let _ = writeln!(
+                svg,
+                "  <text x=\"{:.1}\" y=\"{:.1}\" fill=\"{accent}\" font-family=\"{}\" font-size=\"10\" font-weight=\"700\" letter-spacing=\"0.04em\">{}</text>",
+                gx + 19.0,
+                gy + 3.5,
+                p.font_mono,
+                escape_xml(&label_upper)
+            );
+        }
+    }
 
-            let cy = ny + 30.0;
-            if let Some(badge) = badges.get(name) {
-                let bw = badge_pill_width(badge);
-                let bh = 24.0;
-                let bx = nx + 12.0;
-                let by = cy - bh / 2.0;
-                svg.push_str(&format!(
-                    "  <rect x=\"{bx:.1}\" y=\"{by:.1}\" width=\"{bw:.1}\" height=\"{bh:.1}\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-opacity=\"0.25\" stroke-width=\"1\"/>\n",
-                    badge.bg, p.text
-                ));
-                render_badge_glyph(&mut svg, badge.glyph, bx + 9.5, cy, badge.fg);
-                svg.push_str(&format!(
-                    "  <text x=\"{:.1}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"10.5\" font-weight=\"700\">{}</text>\n",
-                    bx + 16.5,
-                    cy + 3.8,
-                    badge.fg,
-                    p.font_mono,
-                    escape_xml(&badge.code)
-                ));
+    // Render edges (arc around intermediate nodes when spanning > 1 column)
+    for (ei, e) in edges.iter().enumerate() {
+        let (x1, y1, w1, h1) = coords[e.from];
+        let (x2, y2, w2, h2) = coords[e.to];
+        let spans_multiple = layer[e.to] > layer[e.from] + 1;
 
-                let lx = bx + bw + 10.0;
-                let max_lbl_w = (nw - (12.0 + bw + 10.0 + 14.0)).max(40.0);
-                let display_name = wrap_lines(name, max_lbl_w, 13.5, true, 1)
-                    .into_iter()
-                    .next()
-                    .unwrap_or_else(|| name.clone());
-                svg.push_str(&format!(
-                    "  <text x=\"{lx:.1}\" y=\"{:.1}\" text-anchor=\"start\" fill=\"{}\" font-family=\"{}\" font-size=\"13.5\" font-weight=\"600\">{}</text>\n",
-                    cy + 4.8,
-                    p.text,
-                    p.font_mono,
-                    escape_xml(&display_name)
-                ));
-            } else {
-                let display_name = wrap_lines(name, nw - 24.0, 13.5, true, 1)
-                    .into_iter()
-                    .next()
-                    .unwrap_or_else(|| name.clone());
-                svg.push_str(&format!(
-                    "  <text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"13.5\" font-weight=\"600\">{}</text>\n",
-                    nx + nw / 2.0,
-                    cy + 4.8,
-                    p.text,
-                    p.font_mono,
-                    escape_xml(&display_name)
-                ));
-            }
-            let _ = idx;
+        let (sx, sy, tx, ty) = if x1 + w1 <= x2 {
+            (x1 + w1, y1 + h1 / 2.0, x2 - 2.0, y2 + h2 / 2.0)
+        } else if x2 + w2 <= x1 {
+            (x1, y1 + h1 / 2.0, x2 + w2 + 2.0, y2 + h2 / 2.0)
+        } else {
+            (x1 + w1 / 2.0, y1 + h1, x2 + w2 / 2.0, y2 - 2.0)
+        };
+
+        let fanout = edges.iter().filter(|x| x.from == e.from).count();
+        let (mx, my) = if spans_multiple && (sy - ty).abs() < node_h * 0.6 {
+            let arc_dir = if ei % 2 == 0 { -44.0 } else { 44.0 };
+            let mid_x = (sx + tx) / 2.0;
+            let mid_y = ((sy + ty) / 2.0 + arc_dir).clamp(top_y - 14.0, height - 24.0);
+            let _ = writeln!(
+                svg,
+                "  <path d=\"M {sx:.1} {sy:.1} Q {mid_x:.1} {mid_y:.1}, {tx:.1} {ty:.1}\" fill=\"none\" stroke=\"{}\" stroke-width=\"2\" marker-end=\"url(#rv-arrow)\"/>",
+                p.accent2
+            );
+            (mid_x, (sy + ty) / 2.0 + arc_dir * 0.5)
+        } else {
+            let dx = (tx - sx) * 0.48;
+            let cx1 = sx + dx;
+            let cx2 = tx - dx;
+            let t = if fanout >= 3 { 0.68 } else { 0.5 };
+            let u = 1.0 - t;
+            let bx =
+                u * u * u * sx + 3.0 * u * u * t * cx1 + 3.0 * u * t * t * cx2 + t * t * t * tx;
+            let by = u * u * u * sy + 3.0 * u * u * t * sy + 3.0 * u * t * t * ty + t * t * t * ty;
+            let _ = writeln!(
+                svg,
+                "  <path d=\"M {sx:.1} {sy:.1} C {cx1:.1} {sy:.1}, {cx2:.1} {ty:.1}, {tx:.1} {ty:.1}\" fill=\"none\" stroke=\"{}\" stroke-width=\"2\" marker-end=\"url(#rv-arrow)\"/>",
+                p.accent2
+            );
+            (bx, by)
+        };
+
+        if let Some(lbl) = &e.label {
+            let lw = (approx_text_width(lbl, 11.0, true) + 16.0).max(46.0);
+            let _ = writeln!(
+                svg,
+                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"{lw:.1}\" height=\"20\" rx=\"10\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                mx - lw / 2.0,
+                my - 10.0,
+                p.badge_bg,
+                p.border
+            );
+            let _ = writeln!(
+                svg,
+                "  <text x=\"{mx:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"11\" font-weight=\"600\">{}</text>",
+                my + 4.0,
+                p.badge_text,
+                p.font_mono,
+                escape_xml(lbl)
+            );
+        }
+    }
+
+    // Render nodes (with crisp brand vector icon tile + compact stack tag)
+    for (ni, name) in nodes.iter().enumerate() {
+        let (nx, ny, nw, nh) = coords[ni];
+        let col = layer[ni];
+        let stripe = match col % 3 {
+            0 => p.accent,
+            1 => p.accent2,
+            _ => p.good,
+        };
+        let _ = writeln!(
+            svg,
+            "  <rect x=\"{nx:.1}\" y=\"{ny:.1}\" width=\"{nw:.1}\" height=\"{nh:.1}\" rx=\"10\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1.4\"/>",
+            p.surface, p.border
+        );
+        let _ = writeln!(
+            svg,
+            "  <rect x=\"{nx:.1}\" y=\"{ny:.1}\" width=\"{nw:.1}\" height=\"4\" rx=\"2\" fill=\"{stripe}\"/>"
+        );
+
+        let cy = ny + 30.0;
+        if let Some(badge) = &badges[ni] {
+            let bw = badge_pill_width(badge);
+            let bh = 24.0;
+            let bx = nx + 12.0;
+            let by = cy - bh / 2.0;
+            let _ = writeln!(
+                svg,
+                "  <rect x=\"{bx:.1}\" y=\"{by:.1}\" width=\"{bw:.1}\" height=\"{bh:.1}\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-opacity=\"0.25\" stroke-width=\"1\"/>",
+                badge.bg, p.text
+            );
+            render_brand_mark(&mut svg, badge.mark, bx + 11.0, cy, badge.fg);
+            let _ = writeln!(
+                svg,
+                "  <text x=\"{:.1}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"10.5\" font-weight=\"700\">{}</text>",
+                bx + 20.5,
+                cy + 3.8,
+                badge.fg,
+                p.font_mono,
+                escape_xml(&badge.code)
+            );
+
+            let lx = bx + bw + 10.0;
+            let max_lbl_w = (nw - (12.0 + bw + 10.0 + 14.0)).max(40.0);
+            let display_name = wrap_lines(name, max_lbl_w, 13.5, true, 1)
+                .into_iter()
+                .next()
+                .unwrap_or_else(|| name.clone());
+            let _ = writeln!(
+                svg,
+                "  <text x=\"{lx:.1}\" y=\"{:.1}\" text-anchor=\"start\" fill=\"{}\" font-family=\"{}\" font-size=\"13.5\" font-weight=\"600\">{}</text>",
+                cy + 4.8,
+                p.text,
+                p.font_mono,
+                escape_xml(&display_name)
+            );
+        } else {
+            let display_name = wrap_lines(name, nw - 24.0, 13.5, true, 1)
+                .into_iter()
+                .next()
+                .unwrap_or_else(|| name.clone());
+            let _ = writeln!(
+                svg,
+                "  <text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"13.5\" font-weight=\"600\">{}</text>",
+                nx + nw / 2.0,
+                cy + 4.8,
+                p.text,
+                p.font_mono,
+                escape_xml(&display_name)
+            );
         }
     }
 
@@ -1355,21 +1670,24 @@ pub fn render_bench_card_svg(opts: &BenchOptions) -> Result<String, String> {
     let bar_max_w = width - bar_x - right_col_w - pad_x;
 
     let mut svg = String::with_capacity(4096);
-    svg.push_str(&format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width:.0} {height:.0}\" width=\"{width:.0}\" height=\"{height:.0}\" role=\"img\" aria-label=\"{}\">\n",
+    let _ = writeln!(
+        svg,
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width:.0} {height:.0}\" width=\"{width:.0}\" height=\"{height:.0}\" role=\"img\" aria-label=\"{}\">",
         escape_xml(&opts.title)
-    ));
+    );
     svg.push_str("  <defs>\n");
-    svg.push_str(&format!(
+    let _ = write!(
+        svg,
         "    <linearGradient id=\"bench-bg\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n      <stop offset=\"0%\" stop-color=\"{}\"/>\n      <stop offset=\"100%\" stop-color=\"{}\"/>\n    </linearGradient>\n",
         p.bg_start, p.bg_end
-    ));
+    );
     svg.push_str("  </defs>\n");
 
-    svg.push_str(&format!(
-        "  <rect width=\"{width:.0}\" height=\"{height:.0}\" rx=\"14\" fill=\"url(#bench-bg)\" stroke=\"{}\" stroke-width=\"1.5\"/>\n",
+    let _ = writeln!(
+        svg,
+        "  <rect width=\"{width:.0}\" height=\"{height:.0}\" rx=\"14\" fill=\"url(#bench-bg)\" stroke=\"{}\" stroke-width=\"1.5\"/>",
         p.border
-    ));
+    );
 
     // Header
     let metric_pill = if lower_better {
@@ -1384,40 +1702,45 @@ pub fn render_bench_card_svg(opts: &BenchOptions) -> Result<String, String> {
         .into_iter()
         .next()
         .unwrap_or_else(|| opts.title.clone());
-    svg.push_str(&format!(
-        "  <text x=\"{pad_x:.0}\" y=\"40\" fill=\"{}\" font-family=\"{}\" font-size=\"20\" font-weight=\"700\">{}</text>\n",
+    let _ = writeln!(
+        svg,
+        "  <text x=\"{pad_x:.0}\" y=\"40\" fill=\"{}\" font-family=\"{}\" font-size=\"20\" font-weight=\"700\">{}</text>",
         p.text,
         p.font_display,
         escape_xml(&title_line)
-    ));
-    svg.push_str(&format!(
-        "  <rect x=\"{:.1}\" y=\"20\" width=\"{mp_w:.1}\" height=\"26\" rx=\"13\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>\n",
+    );
+    let _ = writeln!(
+        svg,
+        "  <rect x=\"{:.1}\" y=\"20\" width=\"{mp_w:.1}\" height=\"26\" rx=\"13\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
         width - pad_x - mp_w,
         p.badge_bg,
         p.border
-    ));
-    svg.push_str(&format!(
-        "  <text x=\"{:.1}\" y=\"37\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"12\" font-weight=\"600\">{}</text>\n",
+    );
+    let _ = writeln!(
+        svg,
+        "  <text x=\"{:.1}\" y=\"37\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"12\" font-weight=\"600\">{}</text>",
         width - pad_x - mp_w / 2.0,
         p.badge_text,
         p.font_mono,
         escape_xml(&metric_pill)
-    ));
-    svg.push_str(&format!(
-        "  <line x1=\"{pad_x:.0}\" y1=\"64\" x2=\"{:.0}\" y2=\"64\" stroke=\"{}\" stroke-width=\"1\"/>\n",
+    );
+    let _ = writeln!(
+        svg,
+        "  <line x1=\"{pad_x:.0}\" y1=\"64\" x2=\"{:.0}\" y2=\"64\" stroke=\"{}\" stroke-width=\"1\"/>",
         width - pad_x,
         p.border
-    ));
+    );
 
     // Subtle vertical gridlines across bar track
     for pct in [0.25, 0.5, 0.75, 1.0] {
         let gx = bar_x + bar_max_w * pct;
-        svg.push_str(&format!(
-            "  <line x1=\"{gx:.1}\" y1=\"{:.1}\" x2=\"{gx:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"1\" stroke-dasharray=\"3 4\"/>\n",
+        let _ = writeln!(
+            svg,
+            "  <line x1=\"{gx:.1}\" y1=\"{:.1}\" x2=\"{gx:.1}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"1\" stroke-dasharray=\"3 4\"/>",
             header_h - 6.0,
             height - footer_h - 6.0,
             p.grid
-        ));
+        );
     }
 
     for (idx, row) in opts.rows.iter().enumerate() {
@@ -1436,26 +1759,29 @@ pub fn render_bench_card_svg(opts: &BenchOptions) -> Result<String, String> {
             .into_iter()
             .next()
             .unwrap_or_else(|| row.name.clone());
-        svg.push_str(&format!(
-            "  <text x=\"{pad_x:.0}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"14\" font-weight=\"{}\">{}</text>\n",
+        let _ = writeln!(
+            svg,
+            "  <text x=\"{pad_x:.0}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"14\" font-weight=\"{}\">{}</text>",
             cy + 5.0,
             p.text,
             p.font_display,
             if is_best { "700" } else { "500" },
             escape_xml(&name_line)
-        ));
+        );
 
         let bar_h = 22.0_f64;
         let bar_y = cy - bar_h / 2.0;
-        svg.push_str(&format!(
-            "  <rect x=\"{bar_x:.1}\" y=\"{bar_y:.1}\" width=\"{bar_max_w:.1}\" height=\"{bar_h:.1}\" rx=\"6\" fill=\"{}\"/>\n",
+        let _ = writeln!(
+            svg,
+            "  <rect x=\"{bar_x:.1}\" y=\"{bar_y:.1}\" width=\"{bar_max_w:.1}\" height=\"{bar_h:.1}\" rx=\"6\" fill=\"{}\"/>",
             p.surface_alt
-        ));
+        );
         let ratio = (row.value / max_val).clamp(0.0, 1.0);
         let fill_w = (bar_max_w * ratio).max(if row.value > 0.0 { 6.0 } else { 0.0 });
-        svg.push_str(&format!(
-            "  <rect x=\"{bar_x:.1}\" y=\"{bar_y:.1}\" width=\"{fill_w:.1}\" height=\"{bar_h:.1}\" rx=\"6\" fill=\"{fill_color}\"/>\n"
-        ));
+        let _ = writeln!(
+            svg,
+            "  <rect x=\"{bar_x:.1}\" y=\"{bar_y:.1}\" width=\"{fill_w:.1}\" height=\"{bar_h:.1}\" rx=\"6\" fill=\"{fill_color}\"/>"
+        );
 
         let val_text = if row.unit.is_empty() {
             format_num(row.value)
@@ -1463,13 +1789,14 @@ pub fn render_bench_card_svg(opts: &BenchOptions) -> Result<String, String> {
             format!("{} {}", format_num(row.value), row.unit)
         };
         let val_x = bar_x + bar_max_w + 14.0;
-        svg.push_str(&format!(
-            "  <text x=\"{val_x:.1}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"13.5\" font-weight=\"700\">{}</text>\n",
+        let _ = writeln!(
+            svg,
+            "  <text x=\"{val_x:.1}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"13.5\" font-weight=\"700\">{}</text>",
             cy + 5.0,
             p.text,
             p.font_mono,
             escape_xml(&val_text)
-        ));
+        );
 
         // Comparison / speedup pill
         let badge_txt = if lower_better {
@@ -1491,19 +1818,21 @@ pub fn render_bench_card_svg(opts: &BenchOptions) -> Result<String, String> {
         let bw = (approx_text_width(&badge_txt, 11.5, true) + 18.0).min(110.0);
         let bx = width - pad_x - bw;
         let by = cy - 11.0;
-        svg.push_str(&format!(
-            "  <rect x=\"{bx:.1}\" y=\"{by:.1}\" width=\"{bw:.1}\" height=\"22\" rx=\"11\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>\n",
+        let _ = writeln!(
+            svg,
+            "  <rect x=\"{bx:.1}\" y=\"{by:.1}\" width=\"{bw:.1}\" height=\"22\" rx=\"11\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
             p.badge_bg,
             if is_best { p.good } else { p.border }
-        ));
-        svg.push_str(&format!(
-            "  <text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"11.5\" font-weight=\"600\">{}</text>\n",
+        );
+        let _ = writeln!(
+            svg,
+            "  <text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"11.5\" font-weight=\"600\">{}</text>",
             bx + bw / 2.0,
             cy + 4.0,
             if is_best { p.good } else { p.muted },
             p.font_mono,
             escape_xml(&badge_txt)
-        ));
+        );
     }
 
     // Methodology footer
@@ -1512,20 +1841,22 @@ pub fn render_bench_card_svg(opts: &BenchOptions) -> Result<String, String> {
         .as_deref()
         .filter(|s| !s.trim().is_empty())
         .unwrap_or("Reproducible local benchmark · bench/run_bench.sh");
-    svg.push_str(&format!(
-        "  <line x1=\"{pad_x:.0}\" y1=\"{:.1}\" x2=\"{:.0}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"1\"/>\n",
+    let _ = writeln!(
+        svg,
+        "  <line x1=\"{pad_x:.0}\" y1=\"{:.1}\" x2=\"{:.0}\" y2=\"{:.1}\" stroke=\"{}\" stroke-width=\"1\"/>",
         height - footer_h + 8.0,
         width - pad_x,
         height - footer_h + 8.0,
         p.border
-    ));
-    svg.push_str(&format!(
-        "  <text x=\"{pad_x:.0}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"12\">{}</text>\n",
+    );
+    let _ = writeln!(
+        svg,
+        "  <text x=\"{pad_x:.0}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"12\">{}</text>",
         height - 16.0,
         p.muted,
         p.font_mono,
         escape_xml(footer_text)
-    ));
+    );
 
     svg.push_str("</svg>\n");
     Ok(svg)
