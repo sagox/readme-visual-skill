@@ -8,21 +8,22 @@ pub mod transform;
 pub use audit::{audit_readme, audit_readme_with_files};
 pub use model::{
     AgentLicenseReadiness, Archetype, AuditFinding, AuditReport, BenchOptions, BenchRow, ColorMode,
-    FlowOptions, HeroOptions, ProjectMetadata, ScaffoldBundle, Theme, TransformResult,
+    ExplainResult, ExplainStep, FlowOptions, HeroOptions, ProjectMetadata, ScaffoldBundle, Theme,
+    TransformResult,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use scaffold::{collect_repo_files, collect_repo_files_with_content};
 pub use scaffold::{inspect_project_files, scaffold_project, scaffold_project_from_files};
 pub use svg::{
-    escape_xml, parse_bench_rows, render_bench_card_svg, render_flow_svg, render_hero_svg,
-    render_picture_snippet,
+    escape_xml, parse_bench_rows, render_bench_card_svg, render_flow_drawio, render_flow_svg,
+    render_hero_svg, render_picture_snippet,
+};
+pub use transform::{
+    classify_archetype, explain_project, extract_stack_tags, flow_drawio_from_files,
+    flow_from_files, flow_spec_from_files, synthesize_flow_spec, transform_project,
 };
 #[cfg(not(target_arch = "wasm32"))]
-pub use transform::flow_from_path;
-pub use transform::{
-    classify_archetype, extract_stack_tags, flow_from_files, flow_spec_from_files,
-    synthesize_flow_spec, transform_project,
-};
+pub use transform::{explain_path, flow_drawio_from_path, flow_from_path};
 
 #[cfg(test)]
 mod tests {
@@ -747,7 +748,10 @@ my-cli scan ./migrations --strict
             .contains("Catch slow queries offline"));
         assert!(res.walkthrough_html.contains("<!doctype html>"));
         assert!(res.walkthrough_html.contains("1. Overview"));
-        assert!(res.walkthrough_html.contains("2. Architecture"));
+        assert!(res.walkthrough_html.contains("2. Interactive Walkthrough"));
+        assert!(res.walkthrough_html.contains("walk-prev"));
+        assert!(res.walkthrough_html.contains("walk-next"));
+        assert!(res.walkthrough_html.contains("data-node="));
         assert!(res.walkthrough_html.contains("connect-src 'none'"));
         assert!(res.audit_after.agent_license_readiness.has_guides_index);
         assert_eq!(
@@ -756,6 +760,82 @@ my-cli scan ./migrations --strict
                 .security_warnings
                 .len(),
             1
+        );
+    }
+
+    #[test]
+    fn flow_svg_supports_54_brand_marks_and_drawio_export() {
+        let spec = concat!(
+            "API [hono][group:Edge] -[queue]-> Tasks [inngest][group:Core], Mono [turborepo][group:Core]\n",
+            "Tasks [inngest][group:Core] -[lint]-> Lint [biome][group:CI], Herd [herdr][group:CI], Alma [alma][group:CI]"
+        );
+        let svg = render_flow_svg(spec, &FlowOptions::default()).unwrap();
+        for code in ["HN", "IG", "TB", "BM", "HD", "AL"] {
+            assert!(
+                svg.contains(&format!(">{code}</text>")),
+                "missing 54-icon badge {code}"
+            );
+        }
+        assert!(svg.contains("data-node=\"API\""));
+        assert!(svg.contains("data-cluster=\"Edge\""));
+        assert!(svg.contains("data-step=\"0\""));
+        assert!(svg.contains("data-edge=\"API-&gt;Tasks\""));
+
+        let drawio = render_flow_drawio(
+            spec,
+            &FlowOptions {
+                title: "Hono & Turborepo".to_string(),
+                theme: Theme::Obsidian,
+                mode: ColorMode::Dark,
+            },
+        )
+        .unwrap();
+        assert!(drawio.starts_with("<mxfile "));
+        assert!(drawio.contains("<diagram "));
+        assert!(drawio.contains("<mxGraphModel "));
+        assert!(drawio.contains("[HN] API"));
+        assert!(drawio.contains("[IG] Tasks"));
+        assert!(drawio.contains("edge=\"1\""));
+        assert!(drawio.contains("</mxfile>"));
+    }
+
+    #[test]
+    fn explain_project_maps_changed_files_to_steps_and_html() {
+        let files = vec![
+            (
+                "package.json".to_string(),
+                r#"{"name":"hono-app","version":"0.5.0","dependencies":{"hono":"4.7.0","drizzle-orm":"0.40.0","@neondatabase/serverless":"0.10.0","inngest":"3.25.0"}}"#.to_string(),
+            ),
+            ("turbo.json".to_string(), "{}".to_string()),
+            ("src/index.ts".to_string(), "export default {}".to_string()),
+            ("db/schema.sql".to_string(), "CREATE TABLE t(id int);".to_string()),
+            (".github/workflows/ci.yml".to_string(), "name: CI".to_string()),
+            ("LICENSE".to_string(), "MIT License".to_string()),
+        ];
+        let changed = vec![
+            "src/index.ts".to_string(),
+            "db/schema.sql".to_string(),
+            ".github/workflows/ci.yml".to_string(),
+        ];
+        let res = explain_project(&files, "hono-app", None, &changed, Theme::Obsidian);
+        assert!(res.steps.len() >= 3);
+        assert!(!res.impacted_steps.is_empty());
+        assert_eq!(res.changed_files.len(), 3);
+        assert!(res.walkthrough_html.contains("2. Interactive Walkthrough"));
+        assert!(res.walkthrough_html.contains("db/schema.sql"));
+        assert!(res.walkthrough_html.contains("data-walk-step=\"0\""));
+        assert!(res.walkthrough_html.contains("connect-src 'none'"));
+
+        let parsed = json::parse_json(&res.to_json()).unwrap();
+        assert!(parsed.get_str("archetype").is_some());
+        assert_eq!(
+            parsed
+                .get("changed_files")
+                .unwrap()
+                .as_array()
+                .unwrap()
+                .len(),
+            3
         );
     }
 }

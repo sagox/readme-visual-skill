@@ -27,15 +27,35 @@ const DEFAULT_TF_README = [
   "```"
 ].join("\n");
 
+const DEFAULT_EX_FILES = JSON.stringify(
+  [
+    {
+      path: "package.json",
+      content:
+        "{\"name\":\"hono-edge-kit\",\"version\":\"0.5.0\",\"dependencies\":{\"hono\":\"4.7.0\",\"drizzle-orm\":\"0.40.0\",\"@neondatabase/serverless\":\"0.10.0\",\"inngest\":\"3.25.0\"}}"
+    },
+    { path: "turbo.json", content: "{}" },
+    { path: "biome.json", content: "{}" },
+    { path: "src/api.ts", content: "export const app = {};" },
+    { path: "db/schema.sql", content: "CREATE TABLE events(id int);" },
+    { path: ".github/workflows/ci.yml", content: "name: CI" },
+    { path: "LICENSE", content: "MIT License" }
+  ],
+  null,
+  2
+);
+
+const DEFAULT_EX_CHANGED = "src/api.ts, db/schema.sql, .github/workflows/ci.yml";
+
 const PRESETS = {
   "hero-studio": {
     tab: "hero",
     theme: "swiss",
     mode: "dark",
     title: "readme-visual-skill",
-    eyebrow: "ZERO-DEPENDENCY VISUAL KIT v0.4",
-    subtitle: "Clustered flow --from ., 48 brand vector icons, interactive HTML walkthroughs, 6-archetype transform in ~3 ms.",
-    metrics: "600 KB Rust binary, 48 brand vector icons, [group:Cluster] layout, --html walkthrough"
+    eyebrow: "ZERO-DEPENDENCY VISUAL KIT v0.5",
+    subtitle: "Explain --diff walkthroughs, flow --format drawio, 54 brand vector icons, and 100/100 README transform in ~2 ms.",
+    metrics: "698 KB Rust binary, 54 brand vector icons, explain --diff, flow --format drawio"
   },
   "flow-stack": {
     tab: "flow",
@@ -49,9 +69,9 @@ const PRESETS = {
     tab: "flow",
     theme: "obsidian",
     mode: "dark",
-    flowTitle: "Full-Stack AI & Infra — Clustered Architecture",
+    flowTitle: "Full-Stack Hono & Turborepo — 54 Brand Icons",
     flowSpec:
-      "Next.js UI [nextjs][group:Client & Edge] -[edge]-> Vercel [vercel][group:Client & Edge], Clerk [clerk][group:Client & Edge]\nVercel [vercel][group:Client & Edge] -[query]-> Drizzle ORM [drizzle][group:Data & Storage] -> Neon DB [neon][group:Data & Storage]\nVercel [vercel][group:Client & Edge] -[agents]-> Claude [anthropic][group:AI & Billing], Stripe [stripe][group:AI & Billing], MCP [mcp][group:AI & Billing]"
+      "Hono API [hono][group:Client & Edge] -[queue]-> Inngest [inngest][group:Core Runtime], Turborepo [turborepo][group:Core Runtime]\nTurborepo [turborepo][group:Core Runtime] -[query]-> Drizzle ORM [drizzle][group:Data & Storage] -> Neon DB [neon][group:Data & Storage]\nTurborepo [turborepo][group:Core Runtime] -[checks]-> Biome [biome][group:Quality & CI], Herdr [herdr][group:Quality & CI], Alma [alma][group:Quality & CI]"
   },
   "flow-agent": {
     tab: "flow",
@@ -96,7 +116,7 @@ const PRESETS = {
       "",
       "# readme-visual-skill",
       "",
-      "**593 KB single-binary, zero-dependency README transformer, auditor & dark/light SVG generator — ~3 ms offline.**",
+      "**698 KB single-binary, zero-dependency README transformer, explain --diff & dark/light SVG/draw.io generator — ~2 ms offline.**",
       "",
       "<picture>",
       "  <source media=\"(prefers-color-scheme: dark)\" srcset=\"docs/hero-dark.svg\" />",
@@ -123,6 +143,15 @@ const PRESETS = {
     tfArchetype: "auto",
     tfFiles: DEFAULT_TF_FILES,
     tfReadme: DEFAULT_TF_README
+  },
+  "explain-hono": {
+    tab: "explain",
+    theme: "obsidian",
+    mode: "dark",
+    exName: "hono-edge-kit",
+    exChanged: DEFAULT_EX_CHANGED,
+    exFiles: DEFAULT_EX_FILES,
+    exReadme: "# hono-edge-kit\n\nEdge API with Hono, Turborepo, Drizzle, Neon & Inngest.\n"
   }
 };
 
@@ -131,6 +160,7 @@ let currentTab = "hero";
 let currentMode = "dark";
 let lastSvg = "";
 let lastWalkthroughHtml = "";
+let explainState = { steps: [], curStep: 0, focusNode: null };
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -157,12 +187,22 @@ const elTfTags = document.getElementById("tf-tags");
 const elTfCommands = document.getElementById("tf-commands");
 const elTfOutput = document.getElementById("tf-output");
 
+const elExplainResults = document.getElementById("explain-results");
+const elExSummary = document.getElementById("ex-summary");
+const elExStepPills = document.getElementById("ex-step-pills");
+const elExSvg = document.getElementById("ex-svg");
+const elExStepCard = document.getElementById("ex-step-card");
+const elExPrev = document.getElementById("ex-prev");
+const elExNext = document.getElementById("ex-next");
+const elExAll = document.getElementById("ex-all");
+
 const panels = {
   hero: document.getElementById("panel-hero"),
   flow: document.getElementById("panel-flow"),
   bench: document.getElementById("panel-bench"),
   audit: document.getElementById("panel-audit"),
-  transform: document.getElementById("panel-transform")
+  transform: document.getElementById("panel-transform"),
+  explain: document.getElementById("panel-explain")
 };
 
 const elHeroTitle = document.getElementById("hero-title");
@@ -184,6 +224,11 @@ const elTfName = document.getElementById("tf-name");
 const elTfArchetype = document.getElementById("tf-archetype");
 const elTfFiles = document.getElementById("tf-files");
 const elTfReadme = document.getElementById("tf-readme");
+
+const elExName = document.getElementById("ex-name");
+const elExChanged = document.getElementById("ex-changed");
+const elExFiles = document.getElementById("ex-files");
+const elExReadme = document.getElementById("ex-readme");
 
 function encodeBase64Url(text) {
   const bytes = encoder.encode(text);
@@ -310,6 +355,147 @@ function renderTransformView(data) {
   lastWalkthroughHtml = data.walkthrough_html || "";
 }
 
+function renderExplainStep(stepIdx, nodeName) {
+  const steps = explainState.steps || [];
+  const nodes = elExSvg.querySelectorAll(".rv-node");
+  const clusters = elExSvg.querySelectorAll(".rv-cluster");
+  const edges = elExSvg.querySelectorAll(".rv-edge");
+  const pills = elExStepPills.querySelectorAll("[data-walk-step]");
+
+  if (stepIdx === null) {
+    for (const el of [...nodes, ...clusters, ...edges]) {
+      el.classList.remove("dimmed", "active-node");
+      el.classList.add("highlighted");
+    }
+    for (const p of pills) p.classList.remove("active-step");
+    elExStepCard.className = "step-card";
+    elExStepCard.textContent = `Showing all ${steps.length} architectural layers. Click Next, a Step pill, or any SVG node to focus.`;
+    return;
+  }
+
+  if (!steps.length) {
+    elExStepCard.textContent = "No architectural steps generated.";
+    return;
+  }
+
+  const cur = ((stepIdx % steps.length) + steps.length) % steps.length;
+  explainState.curStep = cur;
+  explainState.focusNode = nodeName || null;
+
+  for (const p of pills) {
+    p.classList.toggle("active-step", Number(p.getAttribute("data-walk-step")) === cur);
+  }
+
+  const activeNodes = new Set();
+  for (const n of nodes) {
+    const match = explainState.focusNode
+      ? n.getAttribute("data-node") === explainState.focusNode
+      : Number(n.getAttribute("data-step")) === cur;
+    if (match) activeNodes.add(n.getAttribute("data-node"));
+    n.classList.toggle("dimmed", !match);
+    n.classList.toggle("highlighted", match);
+    n.classList.toggle("active-node", match);
+  }
+  for (const c of clusters) {
+    const match = Number(c.getAttribute("data-step")) === cur;
+    c.classList.toggle("dimmed", !match);
+    c.classList.toggle("highlighted", match);
+  }
+  for (const e of edges) {
+    const match =
+      activeNodes.has(e.getAttribute("data-from")) ||
+      activeNodes.has(e.getAttribute("data-to"));
+    e.classList.toggle("dimmed", !match);
+    e.classList.toggle("highlighted", match);
+  }
+
+  const st = steps[cur];
+  elExStepCard.innerHTML = "";
+  elExStepCard.className =
+    st.changed_files && st.changed_files.length ? "step-card has-changes" : "step-card";
+
+  const head = document.createElement("div");
+  head.className = "step-head";
+  const titleEl = document.createElement("strong");
+  const focusSuffix = explainState.focusNode ? ` (${explainState.focusNode})` : "";
+  titleEl.textContent = `Step ${cur + 1}/${steps.length}: ${st.title}${focusSuffix}`;
+  head.appendChild(titleEl);
+
+  if (st.changed_files && st.changed_files.length) {
+    const badge = document.createElement("span");
+    badge.className = "badge-chg";
+    badge.textContent = `[CHANGED] ${st.changed_files.length} file(s)`;
+    head.appendChild(badge);
+  }
+  elExStepCard.appendChild(head);
+
+  const roleEl = document.createElement("div");
+  roleEl.className = "card-body";
+  roleEl.textContent = st.role;
+  elExStepCard.appendChild(roleEl);
+
+  if (st.files && st.files.length) {
+    const fl = document.createElement("div");
+    fl.className = "file-list";
+    const chSet = new Set(st.changed_files || []);
+    for (const f of st.files) {
+      const chip = document.createElement("span");
+      const isCh = chSet.has(f);
+      chip.className = isCh ? "file-chip chg" : "file-chip";
+      chip.textContent = isCh ? `[CHANGED] ${f}` : f;
+      fl.appendChild(chip);
+    }
+    elExStepCard.appendChild(fl);
+  }
+}
+
+function renderExplainView(data) {
+  elExSummary.innerHTML = "";
+  elExStepPills.innerHTML = "";
+  elExSvg.innerHTML = "";
+
+  elExSummary.appendChild(makeStat("Archetype", `${data.archetype} (${data.archetype_label})`));
+  elExSummary.appendChild(makeStat("Layers / Steps", String((data.steps || []).length)));
+  elExSummary.appendChild(makeStat("Changed Files", String((data.changed_files || []).length)));
+  elExSummary.appendChild(makeStat("Impacted Steps", String((data.impacted_steps || []).length)));
+
+  explainState = { steps: data.steps || [], curStep: 0, focusNode: null };
+  lastWalkthroughHtml = data.walkthrough_html || "";
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(data.architecture_svg || "", "image/svg+xml");
+  if (doc.documentElement && doc.documentElement.tagName.toLowerCase() === "svg") {
+    elExSvg.appendChild(document.importNode(doc.documentElement, true));
+  }
+
+  for (let i = 0; i < explainState.steps.length; i += 1) {
+    const s = explainState.steps[i];
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className =
+      s.changed_files && s.changed_files.length ? "btn small changed-step" : "btn small";
+    btn.setAttribute("data-walk-step", String(i));
+    const ch = s.changed_files && s.changed_files.length ? ` (${s.changed_files.length})` : "";
+    btn.textContent = `Step ${i + 1}: ${s.title}${ch}`;
+    btn.addEventListener("click", () => renderExplainStep(i, null));
+    elExStepPills.appendChild(btn);
+  }
+
+  for (const n of elExSvg.querySelectorAll(".rv-node")) {
+    n.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      renderExplainStep(Number(n.getAttribute("data-step")), n.getAttribute("data-node"));
+    });
+  }
+  for (const c of elExSvg.querySelectorAll(".rv-cluster")) {
+    c.addEventListener("click", () => {
+      renderExplainStep(Number(c.getAttribute("data-step")), null);
+    });
+  }
+
+  renderExplainStep(0, null);
+}
+
 function runCurrent() {
   if (!wasmExports) return;
   const theme = elTheme.value;
@@ -320,6 +506,7 @@ function runCurrent() {
     elSvgPreview.classList.add("hidden");
     elAuditResults.classList.remove("hidden");
     elTransformResults.classList.add("hidden");
+    elExplainResults.classList.add("hidden");
     elBtnCopyPic.classList.add("hidden");
     elBtnDownloadSvg.classList.add("hidden");
     elBtnDownloadHtml.classList.add("hidden");
@@ -337,6 +524,7 @@ function runCurrent() {
     elSvgPreview.classList.add("hidden");
     elAuditResults.classList.add("hidden");
     elTransformResults.classList.remove("hidden");
+    elExplainResults.classList.add("hidden");
     elBtnCopyPic.classList.add("hidden");
     elBtnDownloadSvg.classList.add("hidden");
     elBtnDownloadHtml.classList.remove("hidden");
@@ -371,9 +559,53 @@ function runCurrent() {
     return;
   }
 
+  if (currentTab === "explain") {
+    elPreviewTitle.textContent = `Interactive Architecture Walkthrough & Diff (${theme})`;
+    elSvgPreview.classList.add("hidden");
+    elAuditResults.classList.add("hidden");
+    elTransformResults.classList.add("hidden");
+    elExplainResults.classList.remove("hidden");
+    elBtnCopyPic.classList.add("hidden");
+    elBtnDownloadSvg.classList.add("hidden");
+    elBtnDownloadHtml.classList.remove("hidden");
+    elBtnCopyTransform.classList.add("hidden");
+
+    let parsedFiles = [];
+    try {
+      const raw = elExFiles.value.trim();
+      if (raw) {
+        const candidate = JSON.parse(raw);
+        if (Array.isArray(candidate)) parsedFiles = candidate;
+      }
+    } catch (err) {
+      elExStepCard.textContent = `Manifest JSON parse error: ${err.message}`;
+      return;
+    }
+
+    const changedFiles = elExChanged.value
+      .split(/[,\n]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const payload = JSON.stringify({
+      project_name: elExName.value || "my-project",
+      files: parsedFiles,
+      readme: elExReadme.value,
+      changed_files: changedFiles,
+      theme
+    });
+    const res = callWasm("explain_repo_json", payload);
+    if (res.ok) {
+      renderExplainView(JSON.parse(res.text));
+    } else {
+      elExStepCard.textContent = `Explain error: ${res.text}`;
+    }
+    return;
+  }
+
   elSvgPreview.classList.remove("hidden");
   elAuditResults.classList.add("hidden");
   elTransformResults.classList.add("hidden");
+  elExplainResults.classList.add("hidden");
   elBtnCopyPic.classList.remove("hidden");
   elBtnDownloadSvg.classList.remove("hidden");
   elBtnDownloadHtml.classList.add("hidden");
@@ -462,6 +694,10 @@ function applyState(state) {
   if (state.tfArchetype !== undefined) elTfArchetype.value = state.tfArchetype;
   if (state.tfFiles !== undefined) elTfFiles.value = state.tfFiles;
   if (state.tfReadme !== undefined) elTfReadme.value = state.tfReadme;
+  if (state.exName !== undefined) elExName.value = state.exName;
+  if (state.exChanged !== undefined) elExChanged.value = state.exChanged;
+  if (state.exFiles !== undefined) elExFiles.value = state.exFiles;
+  if (state.exReadme !== undefined) elExReadme.value = state.exReadme;
   if (state.tab) setTab(state.tab);
 }
 
@@ -484,7 +720,11 @@ function collectState() {
     tfName: elTfName.value,
     tfArchetype: elTfArchetype.value,
     tfFiles: elTfFiles.value,
-    tfReadme: elTfReadme.value
+    tfReadme: elTfReadme.value,
+    exName: elExName.value,
+    exChanged: elExChanged.value,
+    exFiles: elExFiles.value,
+    exReadme: elExReadme.value
   };
 }
 
@@ -507,6 +747,18 @@ elBtnMode.addEventListener("click", () => {
   setMode(currentMode === "dark" ? "light" : "dark");
 });
 
+elExPrev.addEventListener("click", () => renderExplainStep(explainState.curStep - 1, null));
+elExNext.addEventListener("click", () => renderExplainStep(explainState.curStep + 1, null));
+elExAll.addEventListener("click", () => renderExplainStep(null, null));
+
+document.addEventListener("keydown", (ev) => {
+  if (currentTab !== "explain") return;
+  const tag = (ev.target && ev.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || tag === "select") return;
+  if (ev.key === "ArrowRight") renderExplainStep(explainState.curStep + 1, null);
+  else if (ev.key === "ArrowLeft") renderExplainStep(explainState.curStep - 1, null);
+});
+
 for (const el of [
   elHeroTitle,
   elHeroEyebrow,
@@ -521,7 +773,11 @@ for (const el of [
   elAuditInput,
   elTfName,
   elTfFiles,
-  elTfReadme
+  elTfReadme,
+  elExName,
+  elExChanged,
+  elExFiles,
+  elExReadme
 ]) {
   el.addEventListener("input", runCurrent);
 }
@@ -600,6 +856,9 @@ async function init() {
   elAuditInput.value = PRESETS["audit-slop"].auditText;
   elTfFiles.value = DEFAULT_TF_FILES;
   elTfReadme.value = DEFAULT_TF_README;
+  elExFiles.value = DEFAULT_EX_FILES;
+  elExChanged.value = DEFAULT_EX_CHANGED;
+  elExReadme.value = PRESETS["explain-hono"].exReadme;
 
   try {
     const resp = await fetch("readme_visual_wasm.wasm");

@@ -2,9 +2,10 @@ use std::cell::RefCell;
 
 use readme_visual_core::json::parse_json;
 use readme_visual_core::{
-    audit_readme_with_files, parse_bench_rows, render_bench_card_svg as core_render_bench,
-    render_flow_svg as core_render_flow, render_hero_svg as core_render_hero, transform_project,
-    Archetype, BenchOptions, ColorMode, FlowOptions, HeroOptions, Theme,
+    audit_readme_with_files, explain_project, parse_bench_rows,
+    render_bench_card_svg as core_render_bench, render_flow_svg as core_render_flow,
+    render_hero_svg as core_render_hero, transform_project, Archetype, BenchOptions, ColorMode,
+    FlowOptions, HeroOptions, Theme,
 };
 
 thread_local! {
@@ -338,6 +339,68 @@ pub unsafe extern "C" fn transform_project_json(ptr: *const u8, len: usize) -> u
     0
 }
 
+/// Expects JSON `{"project_name":"...","files":[{"path":"...","content":"..."}],"readme":"...","changed_files":[...],"theme":"obsidian"}`.
+/// # Safety
+/// `ptr` must point to `len` valid UTF-8 bytes.
+#[no_mangle]
+pub unsafe extern "C" fn explain_repo_json(ptr: *const u8, len: usize) -> u32 {
+    let slice = std::slice::from_raw_parts(ptr, len);
+    let Ok(input) = std::str::from_utf8(slice) else {
+        set_result(b"invalid UTF-8 input".to_vec());
+        return 1;
+    };
+    let json = match parse_json(input) {
+        Ok(v) => v,
+        Err(e) => {
+            set_result(e.to_string().into_bytes());
+            return 1;
+        }
+    };
+
+    let project_name = json.get_str("project_name").unwrap_or("my-project");
+    let theme = match Theme::parse(json.get_str("theme").unwrap_or("obsidian")) {
+        Ok(t) => t,
+        Err(e) => {
+            set_result(e.into_bytes());
+            return 1;
+        }
+    };
+    let readme = json.get_str("readme");
+    let files: Vec<(String, String)> = json
+        .get("files")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let p = item.get_str("path")?.to_string();
+                    let c = item.get_str("content").unwrap_or("").to_string();
+                    Some((p, c))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let changed_files: Vec<String> = match json.get("changed_files") {
+        Some(v) if v.as_array().is_some() => v
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|x| x.as_str().map(|s| s.to_string()))
+            .collect(),
+        Some(v) if v.as_str().is_some() => v
+            .as_str()
+            .unwrap()
+            .split([',', '\n'])
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect(),
+        _ => Vec::new(),
+    };
+
+    let res = explain_project(&files, project_name, readme, &changed_files, theme);
+    set_result(res.to_json().into_bytes());
+    0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -390,5 +453,14 @@ mod tests {
         assert_eq!(rc_tf, 0);
         assert!(tf_json.contains("\"archetype\":\"cli\""));
         assert!(tf_json.contains("\"transformed_readme\":"));
+
+        let (rc_ex, ex_json) = call_fn(
+            explain_repo_json,
+            r#"{"project_name":"hono-app","files":[{"path":"package.json","content":"{\"name\":\"hono-app\",\"dependencies\":{\"hono\":\"4.7.0\",\"inngest\":\"3.25.0\"}}"},{"path":"db/schema.sql","content":"SELECT 1;"}],"changed_files":["db/schema.sql"],"theme":"obsidian"}"#,
+        );
+        assert_eq!(rc_ex, 0);
+        assert!(ex_json.contains("\"steps\":["));
+        assert!(ex_json.contains("db/schema.sql"));
+        assert!(ex_json.contains("\"walkthrough_html\":"));
     }
 }

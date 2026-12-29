@@ -597,3 +597,84 @@ impl TransformResult {
         )
     }
 }
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExplainStep {
+    pub step_index: usize,
+    pub title: String,
+    pub cluster: String,
+    pub role: String,
+    pub nodes: Vec<String>,
+    pub files: Vec<String>,
+    pub changed_files: Vec<String>,
+}
+
+impl ExplainStep {
+    pub fn to_json(&self) -> String {
+        let nodes_j: Vec<String> = self.nodes.iter().map(|s| escape_json_str(s)).collect();
+        let files_j: Vec<String> = self.files.iter().map(|s| escape_json_str(s)).collect();
+        let ch_j: Vec<String> = self
+            .changed_files
+            .iter()
+            .map(|s| escape_json_str(s))
+            .collect();
+        format!(
+            concat!(
+                "{{\"step_index\":{},\"title\":{},\"cluster\":{},\"role\":{},",
+                "\"nodes\":[{}],\"files\":[{}],\"changed_files\":[{}]}}"
+            ),
+            self.step_index,
+            escape_json_str(&self.title),
+            escape_json_str(&self.cluster),
+            escape_json_str(&self.role),
+            nodes_j.join(","),
+            files_j.join(","),
+            ch_j.join(","),
+        )
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ExplainResult {
+    pub metadata: ProjectMetadata,
+    pub archetype: Archetype,
+    pub stack_tags: Vec<String>,
+    pub flow_spec: String,
+    pub architecture_svg: String,
+    pub changed_files: Vec<String>,
+    pub impacted_steps: Vec<usize>,
+    pub steps: Vec<ExplainStep>,
+    pub walkthrough_html: String,
+    pub summary: String,
+}
+
+impl ExplainResult {
+    pub fn to_json(&self) -> String {
+        let tags_j: Vec<String> = self.stack_tags.iter().map(|s| escape_json_str(s)).collect();
+        let ch_j: Vec<String> = self
+            .changed_files
+            .iter()
+            .map(|s| escape_json_str(s))
+            .collect();
+        let imp_j: Vec<String> = self.impacted_steps.iter().map(|i| i.to_string()).collect();
+        let steps_j: Vec<String> = self.steps.iter().map(|s| s.to_json()).collect();
+        format!(
+            concat!(
+                "{{\"metadata\":{},\"archetype\":{},\"archetype_label\":{},\"stack_tags\":[{}],",
+                "\"flow_spec\":{},\"architecture_svg\":{},\"changed_files\":[{}],",
+                "\"impacted_steps\":[{}],\"steps\":[{}],\"walkthrough_html\":{},\"summary\":{}}}"
+            ),
+            self.metadata.to_json(),
+            escape_json_str(self.archetype.as_str()),
+            escape_json_str(self.archetype.label()),
+            tags_j.join(","),
+            escape_json_str(&self.flow_spec),
+            escape_json_str(&self.architecture_svg),
+            ch_j.join(","),
+            imp_j.join(","),
+            steps_j.join(","),
+            escape_json_str(&self.walkthrough_html),
+            escape_json_str(&self.summary),
+        )
+    }
+}

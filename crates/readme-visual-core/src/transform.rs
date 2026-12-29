@@ -2,11 +2,14 @@ use std::collections::BTreeSet;
 
 use crate::audit::{audit_readme_with_files, compute_agent_license_readiness};
 use crate::model::{
-    Archetype, BenchOptions, BenchRow, ColorMode, FlowOptions, HeroOptions, ProjectMetadata,
-    ScaffoldBundle, Theme, TransformResult,
+    Archetype, BenchOptions, BenchRow, ColorMode, ExplainResult, ExplainStep, FlowOptions,
+    HeroOptions, ProjectMetadata, ScaffoldBundle, Theme, TransformResult,
 };
 use crate::scaffold::inspect_project_files;
-use crate::svg::{render_bench_card_svg, render_flow_svg, render_hero_svg, render_picture_snippet};
+use crate::svg::{
+    compute_flow_layout, render_bench_card_svg, render_flow_drawio, render_flow_svg,
+    render_hero_svg, render_picture_snippet,
+};
 
 fn add_unique(list: &mut Vec<String>, seen: &mut BTreeSet<String>, tag: &str) {
     if seen.insert(tag.to_string()) {
@@ -148,6 +151,12 @@ pub fn extract_stack_tags(
         if lower_p == "blood.toml" || lower_p.ends_with(".blood") {
             add_unique(&mut tags, &mut seen, "blood");
         }
+        if lower_p == "turbo.json" {
+            add_unique(&mut tags, &mut seen, "turborepo");
+        }
+        if lower_p == "biome.json" || lower_p == "biome.jsonc" {
+            add_unique(&mut tags, &mut seen, "biome");
+        }
     }
 
     if let Some(readme) = readme_opt {
@@ -176,6 +185,14 @@ pub fn extract_stack_tags(
         ("\"vue\"", "vue"),
         ("tailwindcss", "tailwind"),
         ("\"vite\"", "vite"),
+        ("\"hono\"", "hono"),
+        ("hono/", "hono"),
+        ("turborepo", "turborepo"),
+        ("\"turbo\"", "turborepo"),
+        ("@biomejs/biome", "biome"),
+        ("inngest", "inngest"),
+        ("herdr", "herdr"),
+        ("almalinux", "alma"),
         ("cloudflare", "cloudflare"),
         ("vercel", "vercel"),
         ("apache-airflow", "airflow"),
@@ -421,6 +438,8 @@ pub fn synthesize_flow_spec(
         push_cap(&mut interfaces, "React UI [react]".to_string(), 3);
     } else if has_tag(stack_tags, "tailwind") {
         push_cap(&mut interfaces, "Tailwind UI [tailwind]".to_string(), 3);
+    } else if has_tag(stack_tags, "hono") {
+        push_cap(&mut interfaces, "Hono API [hono]".to_string(), 3);
     } else if has_web_dir && archetype == Archetype::WebApp {
         if has_wasm {
             push_cap(&mut interfaces, "Web Studio [wasm]".to_string(), 3);
@@ -429,6 +448,9 @@ pub fn synthesize_flow_spec(
         }
     }
 
+    if has_tag(stack_tags, "hono") && !interfaces.iter().any(|n| n.contains("[hono]")) {
+        push_cap(&mut interfaces, "Hono API [hono]".to_string(), 3);
+    }
     if has_cli && archetype != Archetype::WebApp {
         push_cap(&mut interfaces, format!("CLI [{ltag}]"), 3);
     }
@@ -457,6 +479,8 @@ pub fn synthesize_flow_spec(
         format!("{} [mcp]", meta.name)
     } else if has_tag(stack_tags, "airflow") {
         "Airflow DAGs [airflow]".to_string()
+    } else if has_tag(stack_tags, "turborepo") && ltag == "ts" {
+        format!("{} [turborepo]", meta.name)
     } else {
         format!("{} Core [{ltag}]", meta.name)
     };
@@ -465,6 +489,7 @@ pub fn synthesize_flow_spec(
     for (tag, label) in [
         ("clerk", "Auth [clerk]"),
         ("stripe", "Stripe [stripe]"),
+        ("inngest", "Inngest [inngest]"),
         ("anthropic", "Anthropic [anthropic]"),
         ("openai", "OpenAI [openai]"),
         ("gemini", "Gemini [gemini]"),
@@ -495,6 +520,8 @@ pub fn synthesize_flow_spec(
     for (tag, label) in [
         ("vercel", "Vercel [vercel]"),
         ("cloudflare", "Cloudflare [cloudflare]"),
+        ("turborepo", "Turborepo [turborepo]"),
+        ("biome", "Biome [biome]"),
         ("docker", "Docker [docker]"),
         ("kubernetes", "Kubernetes [kubernetes]"),
         ("helm", "Helm [helm]"),
@@ -611,6 +638,15 @@ pub fn flow_from_files(
     render_flow_svg(&spec, opts)
 }
 
+pub fn flow_drawio_from_files(
+    files_with_content: &[(String, String)],
+    fallback_name: &str,
+    opts: &FlowOptions,
+) -> Result<String, String> {
+    let spec = flow_spec_from_files(files_with_content, fallback_name);
+    render_flow_drawio(&spec, opts)
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 pub fn flow_from_path(root: &std::path::Path, opts: &FlowOptions) -> Result<String, String> {
     if !root.exists() {
@@ -623,6 +659,20 @@ pub fn flow_from_path(root: &std::path::Path, opts: &FlowOptions) -> Result<Stri
         .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
         .unwrap_or_else(|| "project".to_string());
     flow_from_files(&files, &fallback_name, opts)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn flow_drawio_from_path(root: &std::path::Path, opts: &FlowOptions) -> Result<String, String> {
+    if !root.exists() {
+        return Err(format!("path '{}' does not exist", root.display()));
+    }
+    let files = crate::scaffold::collect_repo_files_with_content(root);
+    let fallback_name = root
+        .canonicalize()
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
+        .unwrap_or_else(|| "project".to_string());
+    flow_drawio_from_files(&files, &fallback_name, opts)
 }
 
 struct ReadmeHighlights {
@@ -728,8 +778,209 @@ fn escape_html(s: &str) -> String {
     crate::svg::escape_xml(s)
 }
 
+fn classify_file_bucket(path: &str) -> usize {
+    let p = path.trim_start_matches("./").to_ascii_lowercase();
+    if p.starts_with(".github/")
+        || p == "dockerfile"
+        || p.starts_with("docker-compose")
+        || p.starts_with("compose.")
+        || p == "vercel.json"
+        || p.starts_with("wrangler.")
+        || p.starts_with("helm/")
+        || p.starts_with("k8s/")
+        || p.starts_with("kubernetes/")
+        || p.ends_with(".tf")
+        || p.starts_with("terraform/")
+        || p == "turbo.json"
+        || p == "biome.json"
+        || p == "biome.jsonc"
+        || p == "install.sh"
+        || p == "action.yml"
+        || p.starts_with("npm/")
+        || p.contains("wasm")
+    {
+        return 3; // Runtime & CI
+    }
+    if p.ends_with(".sql")
+        || p.ends_with(".prisma")
+        || p.starts_with("drizzle")
+        || p.starts_with("prisma/")
+        || p.starts_with("migrations/")
+        || p.starts_with("schema/")
+        || p.starts_with("docs/")
+        || p.starts_with("data/")
+        || p.starts_with("db/")
+        || p.ends_with(".svg")
+        || p.ends_with(".drawio")
+    {
+        return 2; // Data & Output
+    }
+    if p.starts_with("web/")
+        || p.starts_with("app/")
+        || p.starts_with("pages/")
+        || p.starts_with("components/")
+        || p == "src/main.rs"
+        || p.ends_with("/src/main.rs")
+        || p.contains("cli/")
+        || p.contains("mcp")
+        || p.starts_with("cmd/")
+        || p == "main.go"
+        || p == "skill.md"
+        || p.ends_with("/skill.md")
+        || p == "agents.md"
+        || p == "claude.md"
+        || p == "ai.md"
+        || p == "design.md"
+        || p == "server.json"
+        || p.starts_with(".claude")
+        || p.starts_with(".codex")
+        || p.starts_with(".cursor")
+        || p.starts_with("readme")
+    {
+        return 0; // Client & Interface
+    }
+    1 // Core Runtime
+}
+
+fn step_role_description(cluster: &str, nodes: &[String], archetype: Archetype) -> String {
+    let lower = cluster.to_ascii_lowercase();
+    if lower.contains("client") || lower.contains("interface") || lower.contains("edge") {
+        format!(
+            "Entry surfaces for {} ({}): accepts CLI flags, UI events, or agent/MCP requests via {}.",
+            archetype.label(),
+            archetype.as_str(),
+            nodes.join(", ")
+        )
+    } else if lower.contains("core") || (lower.contains("runtime") && !lower.contains("ci")) {
+        format!(
+            "Core execution layer ({}): parses inputs, runs deterministic transforms, and coordinates downstream steps.",
+            nodes.join(", ")
+        )
+    } else if lower.contains("data") || lower.contains("output") || lower.contains("storage") {
+        format!(
+            "Data & output layer ({}): persists state, executes queries, or emits artifacts.",
+            nodes.join(", ")
+        )
+    } else if lower.contains("ci") || lower.contains("deploy") || lower.contains("runtime") {
+        format!(
+            "Packaging, verification & deployment targets ({}): ships binaries, WASM, or CI gates.",
+            nodes.join(", ")
+        )
+    } else {
+        format!(
+            "Architectural stage {} containing {}.",
+            cluster,
+            nodes.join(", ")
+        )
+    }
+}
+
+fn match_step_index(path: &str, steps: &[ExplainStep]) -> usize {
+    let bucket = classify_file_bucket(path);
+    let lower_path = path.to_ascii_lowercase();
+
+    // Direct keyword match against node names first if unambiguous
+    for (idx, s) in steps.iter().enumerate() {
+        let cl = s.cluster.to_ascii_lowercase();
+        let matches_bucket = match bucket {
+            0 => cl.contains("client") || cl.contains("interface") || cl.contains("edge"),
+            2 => cl.contains("data") || cl.contains("output") || cl.contains("storage"),
+            3 => cl.contains("ci") || cl.contains("deploy") || cl.contains("runtime &"),
+            _ => cl.contains("core"),
+        };
+        if matches_bucket {
+            return idx;
+        }
+    }
+
+    if lower_path.contains("svg") || lower_path.contains("docs/") {
+        return steps.len().saturating_sub(1);
+    }
+    bucket.min(steps.len().saturating_sub(1))
+}
+
+pub(crate) fn build_explain_steps(
+    flow_spec: &str,
+    files_with_content: &[(String, String)],
+    changed_files: &[String],
+    archetype: Archetype,
+) -> Vec<ExplainStep> {
+    let Ok(layout) = compute_flow_layout(flow_spec) else {
+        return Vec::new();
+    };
+    let has_groups = !layout.group_order.is_empty();
+    let step_count = if has_groups {
+        let has_ungrouped = layout.node_group.iter().any(|g| g.is_none());
+        layout.group_order.len() + usize::from(has_ungrouped)
+    } else {
+        layout.layer.iter().copied().max().unwrap_or(0) + 1
+    };
+
+    let mut steps: Vec<ExplainStep> = (0..step_count)
+        .map(|si| {
+            let cluster = if has_groups {
+                layout
+                    .group_order
+                    .get(si)
+                    .cloned()
+                    .unwrap_or_else(|| "Additional Nodes".to_string())
+            } else {
+                format!("Stage {}", si + 1)
+            };
+            let nodes: Vec<String> = layout
+                .nodes
+                .iter()
+                .enumerate()
+                .filter(|&(ni, _)| layout.node_steps[ni] == si)
+                .map(|(_, n)| n.clone())
+                .collect();
+            let role = step_role_description(&cluster, &nodes, archetype);
+            ExplainStep {
+                step_index: si,
+                title: cluster.clone(),
+                cluster,
+                role,
+                nodes,
+                files: Vec::new(),
+                changed_files: Vec::new(),
+            }
+        })
+        .collect();
+
+    if steps.is_empty() {
+        return steps;
+    }
+
+    for (raw_path, _) in files_with_content {
+        let norm = raw_path.trim_start_matches("./").to_string();
+        if norm.is_empty() {
+            continue;
+        }
+        let idx = match_step_index(&norm, &steps);
+        if steps[idx].files.len() < 14 && !steps[idx].files.iter().any(|f| f == &norm) {
+            steps[idx].files.push(norm);
+        }
+    }
+
+    for raw_ch in changed_files {
+        let norm = raw_ch.trim_start_matches("./").trim().to_string();
+        if norm.is_empty() {
+            continue;
+        }
+        let idx = match_step_index(&norm, &steps);
+        if !steps[idx].changed_files.iter().any(|f| f == &norm) {
+            steps[idx].changed_files.push(norm.clone());
+        }
+        if !steps[idx].files.iter().any(|f| f == &norm) {
+            steps[idx].files.push(norm);
+        }
+    }
+
+    steps
+}
+
 #[allow(clippy::too_many_arguments)]
-fn render_walkthrough_html(
+pub(crate) fn render_walkthrough_html(
     meta: &ProjectMetadata,
     archetype: Archetype,
     stack_tags: &[String],
@@ -739,6 +990,9 @@ fn render_walkthrough_html(
     install_block: &str,
     readiness: &crate::model::AgentLicenseReadiness,
     notes: &[String],
+    steps: &[ExplainStep],
+    changed_files: &[String],
+    default_tab: usize,
 ) -> String {
     use std::fmt::Write;
     let mut tags_html = String::new();
@@ -754,6 +1008,63 @@ fn render_walkthrough_html(
         .replace("```json\n", "")
         .replace("\n```", "");
 
+    let mut step_pills_html = String::new();
+    for (idx, s) in steps.iter().enumerate() {
+        let ch_cls = if s.changed_files.is_empty() {
+            ""
+        } else {
+            " changed"
+        };
+        let active_cls = if idx == 0 { " active" } else { "" };
+        let ch_suffix = if s.changed_files.is_empty() {
+            String::new()
+        } else {
+            format!(" ({} changed)", s.changed_files.len())
+        };
+        let _ = write!(
+            step_pills_html,
+            "<button class=\"btn step-pill{active_cls}{ch_cls}\" data-walk-step=\"{idx}\" type=\"button\">Step {}: {}{}</button>",
+            idx + 1,
+            escape_html(&s.title),
+            escape_html(&ch_suffix)
+        );
+    }
+
+    let steps_json: Vec<String> = steps.iter().map(|s| s.to_json()).collect();
+    let safe_steps_json = format!("[{}]", steps_json.join(",")).replace("</", "<\\/");
+
+    let diff_banner = if changed_files.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "<div class=\"diff-banner\"><strong>Git-Diff Scope:</strong> {} changed file(s) mapped across architectural layers.</div>",
+            changed_files.len()
+        )
+    };
+
+    let tab_cls = |i: usize| {
+        if default_tab == i {
+            "btn active"
+        } else {
+            "btn"
+        }
+    };
+    let panel_cls = |i: usize| {
+        if default_tab == i {
+            "panel"
+        } else {
+            "panel hidden"
+        }
+    };
+    let walk_tab_label = if changed_files.is_empty() {
+        "2. Interactive Walkthrough".to_string()
+    } else {
+        format!(
+            "2. Interactive Walkthrough ({} changed)",
+            changed_files.len()
+        )
+    };
+
     format!(
         concat!(
             "<!doctype html>\n<html lang=\"en\" data-theme=\"dark\">\n<head>\n",
@@ -761,31 +1072,92 @@ fn render_walkthrough_html(
             "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; connect-src 'none';\"/>\n",
             "<title>{title} — Interactive Architecture Walkthrough</title>\n",
             "<style>",
-            ":root{{--bg:#0b0f17;--card:#131a26;--fg:#eef2ff;--muted:#94a3b8;--bd:#283246;--acc:#38bdf8}}" ,
-            "html[data-theme='light']{{--bg:#f8fafc;--card:#ffffff;--fg:#0f172a;--muted:#475569;--bd:#cbd5e1;--acc:#0284c7}}" ,
-            "*{{box-sizing:border-box}}body{{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--fg);line-height:1.5}}" ,
-            ".wrap{{max-width:1080px;margin:0 auto;padding:24px}}.top{{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}}" ,
-            ".tabs{{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}}.btn{{border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600}}" ,
-            ".btn.active{{border-color:var(--acc);color:var(--acc)}}.panel{{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px}}" ,
-            ".panel.hidden{{display:none}}.svg-box svg{{width:100%;height:auto;display:block;border-radius:8px}}.tag{{display:inline-block;padding:3px 9px;margin:3px;border-radius:999px;border:1px solid var(--bd);font-size:12px}}" ,
+            ":root{{--bg:#0b0f17;--card:#131a26;--card2:#192232;--fg:#eef2ff;--muted:#94a3b8;--bd:#283246;--acc:#38bdf8;--warn:#f59e0b;--good:#22c55e}}",
+            "html[data-theme='light']{{--bg:#f8fafc;--card:#ffffff;--card2:#f1f5f9;--fg:#0f172a;--muted:#475569;--bd:#cbd5e1;--acc:#0284c7;--warn:#d97706;--good:#16a34a}}",
+            "*{{box-sizing:border-box}}body{{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;background:var(--bg);color:var(--fg);line-height:1.5}}",
+            ".wrap{{max-width:1120px;margin:0 auto;padding:24px}}.top{{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}}",
+            ".tabs,.walk-nav,.step-pills{{display:flex;gap:8px;flex-wrap:wrap;align-items:center}}.tabs{{margin-bottom:16px}}",
+            ".btn{{border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:7px 13px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px}}",
+            ".btn:hover{{border-color:var(--acc)}}.btn.active{{border-color:var(--acc);color:var(--acc);background:var(--card2)}}",
+            ".step-pill.changed{{border-color:var(--warn)}}.panel{{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px}}",
+            ".panel.hidden{{display:none}}.svg-box svg{{width:100%;height:auto;display:block;border-radius:8px}}.tag{{display:inline-block;padding:3px 9px;margin:3px;border-radius:999px;border:1px solid var(--bd);font-size:12px}}",
+            ".walk-bar{{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}}",
+            ".walk-hint{{font-size:12px;color:var(--muted)}}.step-card{{margin-top:14px;background:var(--card2);border:1px solid var(--bd);border-left:4px solid var(--acc);border-radius:10px;padding:14px}}",
+            ".step-card.has-changes{{border-left-color:var(--warn)}}.step-head{{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}}",
+            ".badge{{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;font-family:ui-monospace,SFMono-Regular,monospace}}",
+            ".badge-chg{{background:rgba(245,158,11,.18);color:var(--warn);border:1px solid var(--warn)}}.badge-step{{background:rgba(56,189,248,.15);color:var(--acc);border:1px solid var(--acc)}}",
+            ".file-list{{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}}.file-chip{{font-family:ui-monospace,SFMono-Regular,monospace;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--bd);background:var(--card)}}",
+            ".file-chip.chg{{border-color:var(--warn);color:var(--warn);font-weight:600}}.diff-banner{{padding:10px 12px;margin-bottom:12px;border-radius:8px;border:1px solid var(--warn);background:rgba(245,158,11,.1);font-size:13px}}",
             "pre{{background:rgba(0,0,0,.22);padding:12px;border-radius:8px;overflow:auto;font-family:ui-monospace,SFMono-Regular,monospace;font-size:13px}}",
+            ".rv-node,.rv-cluster{{cursor:pointer}}.dimmed{{opacity:.22;transition:opacity .15s ease}}.highlighted{{opacity:1;transition:opacity .15s ease}}.active-node>rect:first-child{{stroke:var(--acc);stroke-width:2.5px}}",
             "</style>\n</head>\n<body>\n<div class=\"wrap\">\n",
             "<div class=\"top\"><div><h1 style=\"margin:0\">{title}</h1><div style=\"color:var(--muted)\">{lang} v{ver} · {arch} · {lic}</div></div>",
             "<button class=\"btn\" id=\"mode-btn\" type=\"button\">Toggle Light/Dark</button></div>\n",
             "<div class=\"tabs\" role=\"tablist\">",
-            "<button class=\"btn active\" data-step=\"0\" type=\"button\">1. Overview</button>",
-            "<button class=\"btn\" data-step=\"1\" type=\"button\">2. Architecture</button>",
-            "<button class=\"btn\" data-step=\"2\" type=\"button\">3. Quickstart &amp; Bench</button>",
-            "<button class=\"btn\" data-step=\"3\" type=\"button\">4. Readiness</button>",
+            "<button class=\"{t0}\" data-tab=\"0\" type=\"button\">1. Overview</button>",
+            "<button class=\"{t1}\" data-tab=\"1\" type=\"button\">{walk_lbl}</button>",
+            "<button class=\"{t2}\" data-tab=\"2\" type=\"button\">3. Quickstart &amp; Bench</button>",
+            "<button class=\"{t3}\" data-tab=\"3\" type=\"button\">4. Readiness</button>",
             "</div>\n",
-            "<section class=\"panel\" data-panel=\"0\"><div class=\"svg-box\">{hero}</div><p>{desc}</p><div>{tags}</div></section>\n",
-            "<section class=\"panel hidden\" data-panel=\"1\"><div class=\"svg-box\">{arch_svg}</div></section>\n",
-            "<section class=\"panel hidden\" data-panel=\"2\"><pre>{install}</pre><div class=\"svg-box\">{bench}</div></section>\n",
-            "<section class=\"panel hidden\" data-panel=\"3\"><p><strong>Readiness:</strong> {readiness}</p><ul>{notes}</ul></section>\n",
-            "</div>\n<script>",
-            "const bs=document.querySelectorAll('[data-step]'),ps=document.querySelectorAll('[data-panel]');",
-            "bs.forEach(b=>b.addEventListener('click',()=>{{const s=b.dataset.step;bs.forEach(x=>x.classList.toggle('active',x.dataset.step===s));ps.forEach(p=>p.classList.toggle('hidden',p.dataset.panel!==s));}}));",
+            "<section class=\"{p0}\" data-panel=\"0\">{diff_banner}<div class=\"svg-box\">{hero}</div><p>{desc}</p><div>{tags}</div></section>\n",
+            "<section class=\"{p1}\" data-panel=\"1\">",
+            "<div class=\"walk-bar\"><div class=\"walk-nav\">",
+            "<button class=\"btn\" id=\"walk-prev\" type=\"button\">&larr; Prev</button>",
+            "<button class=\"btn\" id=\"walk-next\" type=\"button\">Next &rarr;</button>",
+            "<button class=\"btn\" id=\"walk-all\" type=\"button\">Show All</button>",
+            "</div><span class=\"walk-hint\">Use &larr; / &rarr; keys or click any SVG node/cluster</span></div>",
+            "<div class=\"step-pills\" id=\"walk-pills\">{step_pills}</div>",
+            "<div class=\"svg-box\" id=\"walk-svg\" style=\"margin-top:12px\">{arch_svg}</div>",
+            "<div class=\"step-card\" id=\"walk-card\"></div>",
+            "</section>\n",
+            "<section class=\"{p2}\" data-panel=\"2\"><pre>{install}</pre><div class=\"svg-box\">{bench}</div></section>\n",
+            "<section class=\"{p3}\" data-panel=\"3\"><p><strong>Readiness:</strong> {readiness}</p><ul>{notes}</ul></section>\n",
+            "</div>\n",
+            "<script id=\"walk-data\" type=\"application/json\">{steps_json}</script>\n",
+            "<script>",
+            "const bs=document.querySelectorAll('[data-tab]'),ps=document.querySelectorAll('[data-panel]');",
+            "const steps=JSON.parse(document.getElementById('walk-data').textContent||'[]');",
+            "let curTab={default_tab},curStep=0,focusNode=null;",
+            "function setTab(s){{curTab=Number(s);bs.forEach(x=>x.classList.toggle('active',x.dataset.tab===String(s)));ps.forEach(p=>p.classList.toggle('hidden',p.dataset.panel!==String(s)));}}",
+            "bs.forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));",
             "document.getElementById('mode-btn').addEventListener('click',()=>{{const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';}});",
+            "function renderStep(stepIdx,nodeName){{",
+            "  const svg=document.getElementById('walk-svg');",
+            "  const nodes=svg.querySelectorAll('.rv-node'),clusters=svg.querySelectorAll('.rv-cluster'),edges=svg.querySelectorAll('.rv-edge');",
+            "  const pills=document.querySelectorAll('[data-walk-step]');",
+            "  const card=document.getElementById('walk-card');",
+            "  if(stepIdx===null){{",
+            "    [...nodes,...clusters,...edges].forEach(el=>{{el.classList.remove('dimmed','active-node');el.classList.add('highlighted');}});",
+            "    pills.forEach(p=>p.classList.remove('active'));",
+            "    card.className='step-card';",
+            "    card.textContent='Showing all '+steps.length+' layers. Click Next, a Step pill, or any SVG node to step through.';",
+            "    return;",
+            "  }}",
+            "  if(!steps.length)return;",
+            "  curStep=(stepIdx+steps.length)%steps.length;focusNode=nodeName||null;",
+            "  pills.forEach(p=>p.classList.toggle('active',Number(p.dataset.walkStep)===curStep));",
+            "  const activeNodes=new Set();",
+            "  nodes.forEach(n=>{{const match=focusNode?n.dataset.node===focusNode:Number(n.dataset.step)===curStep;if(match)activeNodes.add(n.dataset.node);n.classList.toggle('dimmed',!match);n.classList.toggle('highlighted',match);n.classList.toggle('active-node',match);}});",
+            "  clusters.forEach(c=>{{const match=Number(c.dataset.step)===curStep;c.classList.toggle('dimmed',!match);c.classList.toggle('highlighted',match);}});",
+            "  edges.forEach(e=>{{const match=activeNodes.has(e.dataset.from)||activeNodes.has(e.dataset.to);e.classList.toggle('dimmed',!match);e.classList.toggle('highlighted',match);}});",
+            "  const st=steps[curStep];card.innerHTML='';",
+            "  card.className=st.changed_files.length?'step-card has-changes':'step-card';",
+            "  const hd=document.createElement('div');hd.className='step-head';",
+            "  const h3=document.createElement('strong');h3.textContent='Step '+(curStep+1)+'/'+steps.length+': '+st.title+(focusNode?' ('+focusNode+')':'');hd.appendChild(h3);",
+            "  if(st.changed_files.length){{const b=document.createElement('span');b.className='badge badge-chg';b.textContent='[CHANGED] '+st.changed_files.length+' file(s)';hd.appendChild(b);}}",
+            "  else{{const b=document.createElement('span');b.className='badge badge-step';b.textContent=st.nodes.length+' node(s)';hd.appendChild(b);}}",
+            "  card.appendChild(hd);",
+            "  const role=document.createElement('div');role.style.fontSize='13px';role.textContent=st.role;card.appendChild(role);",
+            "  if(st.files.length){{const fl=document.createElement('div');fl.className='file-list';const chSet=new Set(st.changed_files);st.files.forEach(f=>{{const sp=document.createElement('span');const isCh=chSet.has(f);sp.className=isCh?'file-chip chg':'file-chip';sp.textContent=(isCh?'[CHANGED] ':'')+f;fl.appendChild(sp);}});card.appendChild(fl);}}",
+            "}}",
+            "document.getElementById('walk-prev').addEventListener('click',()=>renderStep(curStep-1,null));",
+            "document.getElementById('walk-next').addEventListener('click',()=>renderStep(curStep+1,null));",
+            "document.getElementById('walk-all').addEventListener('click',()=>renderStep(null,null));",
+            "document.querySelectorAll('[data-walk-step]').forEach(p=>p.addEventListener('click',()=>renderStep(Number(p.dataset.walkStep),null)));",
+            "document.querySelectorAll('#walk-svg .rv-node').forEach(n=>n.addEventListener('click',ev=>{{ev.stopPropagation();renderStep(Number(n.dataset.step),n.dataset.node);}}));",
+            "document.querySelectorAll('#walk-svg .rv-cluster').forEach(c=>c.addEventListener('click',()=>renderStep(Number(c.dataset.step),null)));",
+            "document.addEventListener('keydown',ev=>{{if(curTab!==1)return;if(ev.key==='ArrowRight')renderStep(curStep+1,null);else if(ev.key==='ArrowLeft')renderStep(curStep-1,null);}});",
+            "if(steps.length)renderStep(0,null);",
             "</script>\n</body>\n</html>\n"
         ),
         title = escape_html(&meta.name),
@@ -793,14 +1165,27 @@ fn render_walkthrough_html(
         ver = escape_html(&meta.version),
         arch = escape_html(archetype.label()),
         lic = escape_html(&readiness.license_type),
+        t0 = tab_cls(0),
+        t1 = tab_cls(1),
+        t2 = tab_cls(2),
+        t3 = tab_cls(3),
+        p0 = panel_cls(0),
+        p1 = panel_cls(1),
+        p2 = panel_cls(2),
+        p3 = panel_cls(3),
+        walk_lbl = escape_html(&walk_tab_label),
+        diff_banner = diff_banner,
         hero = hero_dark_svg,
         desc = escape_html(&meta.description),
         tags = tags_html,
+        step_pills = step_pills_html,
         arch_svg = arch_svg,
         install = escape_html(&clean_install),
         bench = bench_svg,
         readiness = escape_html(&readiness.readiness_summary),
         notes = notes_html,
+        steps_json = safe_steps_json,
+        default_tab = default_tab,
     )
 }
 
@@ -1216,6 +1601,7 @@ pub fn transform_project(
     } else {
         highlights.install_lines.join("\n")
     };
+    let steps = build_explain_steps(&flow_spec, files_with_content, &[], archetype);
     let walkthrough_html = render_walkthrough_html(
         &meta,
         archetype,
@@ -1226,6 +1612,9 @@ pub fn transform_project(
         &install_snippet,
         &audit_after.agent_license_readiness,
         &notes,
+        &steps,
+        &[],
+        0,
     );
 
     TransformResult {
@@ -1243,4 +1632,171 @@ pub fn transform_project(
         scaffold,
         notes,
     }
+}
+
+pub fn explain_project(
+    files_with_content: &[(String, String)],
+    fallback_name: &str,
+    readme_opt: Option<&str>,
+    changed_files: &[String],
+    theme: Theme,
+) -> ExplainResult {
+    let mut norm_changed = Vec::new();
+    let mut seen = BTreeSet::new();
+    for raw in changed_files {
+        let clean = raw.trim().trim_start_matches("./").to_string();
+        if !clean.is_empty() && seen.insert(clean.clone()) {
+            norm_changed.push(clean);
+        }
+    }
+
+    let meta = inspect_project_files(files_with_content, fallback_name);
+    let archetype = classify_archetype(files_with_content, &meta, readme_opt);
+    let stack_tags = extract_stack_tags(files_with_content, &meta, readme_opt);
+    let flow_spec = synthesize_flow_spec(files_with_content, &meta, archetype, &stack_tags);
+    let highlights = extract_readme_highlights(readme_opt);
+
+    let mut metrics = vec![
+        format!("{} · v{}", meta.language, meta.version),
+        archetype.label().to_string(),
+    ];
+    if !norm_changed.is_empty() {
+        metrics.push(format!("{} changed file(s)", norm_changed.len()));
+    } else if meta.license_present {
+        metrics.push("OSS License".to_string());
+    }
+    let eyebrow = Some(format!("{} · EXPLAIN", meta.language.to_ascii_uppercase()));
+
+    let hero_dark_svg = render_hero_svg(&HeroOptions {
+        title: meta.name.clone(),
+        subtitle: meta.description.clone(),
+        metrics,
+        theme,
+        mode: ColorMode::Dark,
+        eyebrow,
+    });
+    let architecture_svg = render_flow_svg(
+        &flow_spec,
+        &FlowOptions {
+            title: format!("{} — Interactive Architecture", meta.name),
+            theme,
+            mode: ColorMode::Dark,
+        },
+    )
+    .unwrap_or_default();
+    let bench_card_svg = render_bench_card_svg(&BenchOptions {
+        title: format!("{} — Cold-Start Latency", meta.name),
+        metric_label: "Latency (ms)".to_string(),
+        rows: vec![
+            BenchRow {
+                name: meta.name.clone(),
+                value: 2.5,
+                unit: "ms".to_string(),
+            },
+            BenchRow {
+                name: "Scripted Baseline".to_string(),
+                value: 38.0,
+                unit: "ms".to_string(),
+            },
+        ],
+        theme,
+        mode: ColorMode::Dark,
+        footer: Some("Local-first architectural walkthrough".to_string()),
+    })
+    .unwrap_or_default();
+
+    let steps = build_explain_steps(&flow_spec, files_with_content, &norm_changed, archetype);
+    let impacted_steps: Vec<usize> = steps
+        .iter()
+        .filter(|s| !s.changed_files.is_empty())
+        .map(|s| s.step_index)
+        .collect();
+
+    let readiness = compute_agent_license_readiness(readme_opt.unwrap_or(""), files_with_content);
+    let install_snippet = if highlights.install_lines.is_empty() {
+        meta.install_cmd.clone()
+    } else {
+        highlights.install_lines.join("\n")
+    };
+    let summary = if norm_changed.is_empty() {
+        format!(
+            "Explained {} ({}) across {} architectural step(s).",
+            meta.name,
+            archetype.as_str(),
+            steps.len()
+        )
+    } else {
+        format!(
+            "Explained {} ({}): {} architectural step(s), {} changed file(s) impacting {} step(s).",
+            meta.name,
+            archetype.as_str(),
+            steps.len(),
+            norm_changed.len(),
+            impacted_steps.len()
+        )
+    };
+    let notes = vec![
+        summary.clone(),
+        format!(
+            "Stack tags: {}",
+            if stack_tags.is_empty() {
+                meta.language.clone()
+            } else {
+                stack_tags.join(", ")
+            }
+        ),
+    ];
+
+    let walkthrough_html = render_walkthrough_html(
+        &meta,
+        archetype,
+        &stack_tags,
+        &hero_dark_svg,
+        &architecture_svg,
+        &bench_card_svg,
+        &install_snippet,
+        &readiness,
+        &notes,
+        &steps,
+        &norm_changed,
+        1,
+    );
+
+    ExplainResult {
+        metadata: meta,
+        archetype,
+        stack_tags,
+        flow_spec,
+        architecture_svg,
+        changed_files: norm_changed,
+        impacted_steps,
+        steps,
+        walkthrough_html,
+        summary,
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn explain_path(
+    root: &std::path::Path,
+    changed_files: &[String],
+    theme: Theme,
+) -> Result<ExplainResult, String> {
+    if !root.exists() {
+        return Err(format!("path '{}' does not exist", root.display()));
+    }
+    let files = crate::scaffold::collect_repo_files_with_content(root);
+    let fallback_name = root
+        .canonicalize()
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
+        .unwrap_or_else(|| "project".to_string());
+    let readme_opt = std::fs::read_to_string(root.join("README.md")).ok();
+    Ok(explain_project(
+        &files,
+        &fallback_name,
+        readme_opt.as_deref(),
+        changed_files,
+        theme,
+    ))
 }

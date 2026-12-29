@@ -380,6 +380,9 @@ fn is_manifest_file(lower_rel: &str) -> bool {
             | "bunfig.toml"
             | "chart.yaml"
             | "helmfile.yaml"
+            | "turbo.json"
+            | "biome.json"
+            | "biome.jsonc"
     ) || lower_rel.ends_with("/skill.md")
         || lower_rel.ends_with("/cargo.toml")
         || lower_rel.ends_with("/package.json")
