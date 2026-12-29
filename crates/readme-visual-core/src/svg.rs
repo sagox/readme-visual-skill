@@ -493,6 +493,12 @@ enum BrandMark {
     McpBridge,
     GitBranch,
     BloodDrop,
+    HonoFlame,
+    TurboOrbit,
+    BiomeBlock,
+    InngestStep,
+    HerdTriangle,
+    AlmaPetal,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -726,6 +732,42 @@ const BADGE_TABLE: &[(&str, &str, &str, &str, BrandMark)] = &[
         "#ffffff",
         BrandMark::BloodDrop,
     ),
+    (
+        "hono|honojs",
+        "HN",
+        "#e36002",
+        "#ffffff",
+        BrandMark::HonoFlame,
+    ),
+    (
+        "turborepo|turbo",
+        "TB",
+        "#ef4444",
+        "#ffffff",
+        BrandMark::TurboOrbit,
+    ),
+    (
+        "biome|biomejs",
+        "BM",
+        "#60a5fa",
+        "#0f172a",
+        BrandMark::BiomeBlock,
+    ),
+    (
+        "inngest",
+        "IG",
+        "#0f172a",
+        "#ffffff",
+        BrandMark::InngestStep,
+    ),
+    ("herdr", "HD", "#10b981", "#0f172a", BrandMark::HerdTriangle),
+    (
+        "alma|almalinux",
+        "AL",
+        "#0ea5e9",
+        "#ffffff",
+        BrandMark::AlmaPetal,
+    ),
 ];
 
 fn lookup_builtin_badge(token: &str) -> Option<StackBadge> {
@@ -920,6 +962,24 @@ fn render_brand_mark(svg: &mut String, mark: BrandMark, cx: f64, cy: f64, fg: &s
             "    <path d=\"M -2.2 -2.0 L -2.2 2.0 M -2.2 1.0 Q 0 0 2.0 -0.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" opacity=\"0.95\"/>\n",
         ),
         BrandMark::BloodDrop => "    <path d=\"M 0 -4.1 C 3.6 0.5, 3.2 3.9, 0 3.9 C -3.2 3.9, -3.6 0.5, 0 -4.1 Z\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+        BrandMark::HonoFlame => "    <path d=\"M 0.4 -4.3 C 2.8 -1.8, 3.8 0.4, 2.8 2.6 C 1.8 4.2, -1.6 4.3, -2.8 2.4 C -3.7 0.8, -2.2 -1.2, -0.8 -2.0 C -1.0 -0.4, 0.4 -0.6, 0.4 -4.3 Z\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+        BrandMark::TurboOrbit => concat!(
+            "    <circle cx=\"0\" cy=\"0\" r=\"3.9\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-dasharray=\"5.2 2.2\" opacity=\"0.95\"/>\n",
+            "    <circle cx=\"0\" cy=\"0\" r=\"1.6\" fill=\"currentColor\" opacity=\"0.95\"/>\n",
+        ),
+        BrandMark::BiomeBlock => concat!(
+            "    <path d=\"M -3.4 3.4 L 0.2 -3.6 L 3.8 3.4 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\" opacity=\"0.95\"/>\n",
+            "    <line x1=\"-2.0\" y1=\"1.2\" x2=\"2.4\" y2=\"1.2\" stroke=\"currentColor\" stroke-width=\"1.3\" opacity=\"0.95\"/>\n",
+        ),
+        BrandMark::InngestStep => concat!(
+            "    <rect x=\"-3.9\" y=\"-3.9\" width=\"7.8\" height=\"7.8\" rx=\"1.8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" opacity=\"0.95\"/>\n",
+            "    <path d=\"M -1.8 1.5 L -0.3 1.5 L 0.4 -1.5 L 2.0 -1.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.95\"/>\n",
+        ),
+        BrandMark::HerdTriangle => concat!(
+            "    <circle cx=\"0\" cy=\"-2.8\" r=\"1.4\" fill=\"currentColor\"/><circle cx=\"-2.6\" cy=\"2.2\" r=\"1.4\" fill=\"currentColor\"/><circle cx=\"2.6\" cy=\"2.2\" r=\"1.4\" fill=\"currentColor\"/>\n",
+            "    <path d=\"M 0 -2.2 L -2.2 1.8 M 0 -2.2 L 2.2 1.8 M -2.0 2.2 L 2.0 2.2\" stroke=\"currentColor\" stroke-width=\"1.1\" opacity=\"0.9\"/>\n",
+        ),
+        BrandMark::AlmaPetal => "    <path d=\"M 0 -4.2 L 1.6 -1.2 L 4.2 0 L 1.6 1.2 L 0 4.2 L -1.6 1.2 L -4.2 0 L -1.6 -1.2 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-linejoin=\"round\" opacity=\"0.95\"/>\n",
     };
     let _ = write!(
         svg,
@@ -928,7 +988,7 @@ fn render_brand_mark(svg: &mut String, mark: BrandMark, cx: f64, cy: f64, fg: &s
 }
 
 #[derive(Debug, Clone)]
-struct FlowEdge {
+pub(crate) struct FlowEdge {
     from: usize,
     to: usize,
     label: Option<String>,
@@ -1099,7 +1159,24 @@ fn badge_pill_width(badge: &StackBadge) -> f64 {
     (20.0 + approx_text_width(&badge.code, 10.5, true) + 9.0).max(42.0)
 }
 
-pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String> {
+pub(crate) struct FlowLayout {
+    pub(crate) nodes: Vec<String>,
+    pub(crate) edges: Vec<FlowEdge>,
+    badges: Vec<Option<StackBadge>>,
+    pub(crate) node_group: Vec<Option<usize>>,
+    pub(crate) group_order: Vec<String>,
+    pub(crate) layer: Vec<usize>,
+    pub(crate) node_steps: Vec<usize>,
+    coords: Vec<(f64, f64, f64, f64)>,
+    cluster_boxes: Vec<Option<(f64, f64, f64, f64)>>,
+    width: f64,
+    height: f64,
+    top_y: f64,
+    pad_x: f64,
+    node_h: f64,
+}
+
+pub(crate) fn compute_flow_layout(spec: &str) -> Result<FlowLayout, String> {
     let ParsedFlow {
         nodes,
         edges,
@@ -1107,7 +1184,6 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
         node_group,
         group_order,
     } = parse_flow_spec(spec)?;
-    let p = palette_for(opts.theme, opts.mode);
     let has_groups = !group_order.is_empty();
 
     // Assign topological layer (longest path from roots, cycle-safe capped at nodes.len())
@@ -1325,11 +1401,53 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
         }
     }
 
+    let cluster_boxes: Vec<Option<(f64, f64, f64, f64)>> = (0..group_order.len())
+        .map(|gi| group_bounds(gi, &coords))
+        .collect();
+
     let max_node_bottom = coords
         .iter()
         .map(|&(_, ny, _, nh)| ny + nh)
         .fold(0.0_f64, f64::max);
     let height = height.max(max_node_bottom + bottom_pad);
+
+    let node_steps: Vec<usize> = (0..nodes.len())
+        .map(|ni| {
+            if has_groups {
+                node_group[ni].unwrap_or(group_order.len())
+            } else {
+                layer[ni]
+            }
+        })
+        .collect();
+
+    Ok(FlowLayout {
+        nodes,
+        edges,
+        badges,
+        node_group,
+        group_order,
+        layer,
+        node_steps,
+        coords,
+        cluster_boxes,
+        width,
+        height,
+        top_y,
+        pad_x,
+        node_h,
+    })
+}
+
+pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String> {
+    let layout = compute_flow_layout(spec)?;
+    let p = palette_for(opts.theme, opts.mode);
+    let has_groups = !layout.group_order.is_empty();
+    let width = layout.width;
+    let height = layout.height;
+    let pad_x = layout.pad_x;
+    let top_y = layout.top_y;
+    let node_h = layout.node_h;
 
     let mut svg = String::with_capacity(8192);
     let _ = writeln!(
@@ -1370,11 +1488,11 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
         width - pad_x,
         p.muted,
         p.font_mono,
-        nodes.len(),
-        edges.len(),
+        layout.nodes.len(),
+        layout.edges.len(),
     );
     if has_groups {
-        let _ = write!(svg, " · {} clusters", group_order.len());
+        let _ = write!(svg, " · {} clusters", layout.group_order.len());
     }
     svg.push_str("</text>\n");
     let _ = writeln!(
@@ -1385,8 +1503,8 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
     );
 
     // Render clustered group containers behind edges and nodes
-    for (gi, grp_name) in group_order.iter().enumerate() {
-        if let Some((gx, gy, gw, gh)) = group_bounds(gi, &coords) {
+    for (gi, grp_name) in layout.group_order.iter().enumerate() {
+        if let Some((gx, gy, gw, gh)) = layout.cluster_boxes[gi] {
             let accent = match gi % 3 {
                 0 => p.accent,
                 1 => p.accent2,
@@ -1394,34 +1512,52 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
             };
             let _ = writeln!(
                 svg,
-                "  <rect x=\"{gx:.1}\" y=\"{gy:.1}\" width=\"{gw:.1}\" height=\"{gh:.1}\" rx=\"12\" fill=\"{}\" fill-opacity=\"0.38\" stroke=\"{}\" stroke-width=\"1.2\" stroke-dasharray=\"5 4\"/>",
+                "  <g class=\"rv-cluster\" data-cluster=\"{}\" data-step=\"{gi}\">",
+                escape_xml(grp_name)
+            );
+            let _ = writeln!(
+                svg,
+                "    <rect x=\"{gx:.1}\" y=\"{gy:.1}\" width=\"{gw:.1}\" height=\"{gh:.1}\" rx=\"12\" fill=\"{}\" fill-opacity=\"0.38\" stroke=\"{}\" stroke-width=\"1.2\" stroke-dasharray=\"5 4\"/>",
                 p.surface_alt, p.border
             );
             let label_upper = grp_name.to_ascii_uppercase();
             let lbl_w = (approx_text_width(&label_upper, 10.0, true) + 18.0).min(gw - 16.0);
             let _ = writeln!(
                 svg,
-                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"{lbl_w:.1}\" height=\"18\" rx=\"9\" fill=\"{}\" stroke=\"{accent}\" stroke-opacity=\"0.6\" stroke-width=\"1\"/>",
+                "    <rect x=\"{:.1}\" y=\"{:.1}\" width=\"{lbl_w:.1}\" height=\"18\" rx=\"9\" fill=\"{}\" stroke=\"{accent}\" stroke-opacity=\"0.6\" stroke-width=\"1\"/>",
                 gx + 10.0,
                 gy - 9.0,
                 p.badge_bg
             );
             let _ = writeln!(
                 svg,
-                "  <text x=\"{:.1}\" y=\"{:.1}\" fill=\"{accent}\" font-family=\"{}\" font-size=\"10\" font-weight=\"700\" letter-spacing=\"0.04em\">{}</text>",
+                "    <text x=\"{:.1}\" y=\"{:.1}\" fill=\"{accent}\" font-family=\"{}\" font-size=\"10\" font-weight=\"700\" letter-spacing=\"0.04em\">{}</text>",
                 gx + 19.0,
                 gy + 3.5,
                 p.font_mono,
                 escape_xml(&label_upper)
             );
+            svg.push_str("  </g>\n");
         }
     }
 
     // Render edges (arc around intermediate nodes when spanning > 1 column)
-    for (ei, e) in edges.iter().enumerate() {
-        let (x1, y1, w1, h1) = coords[e.from];
-        let (x2, y2, w2, h2) = coords[e.to];
-        let spans_multiple = layer[e.to] > layer[e.from] + 1;
+    for (ei, e) in layout.edges.iter().enumerate() {
+        let (x1, y1, w1, h1) = layout.coords[e.from];
+        let (x2, y2, w2, h2) = layout.coords[e.to];
+        let spans_multiple = layout.layer[e.to] > layout.layer[e.from] + 1;
+        let from_name = &layout.nodes[e.from];
+        let to_name = &layout.nodes[e.to];
+        let edge_step = layout.node_steps[e.from];
+
+        let _ = writeln!(
+            svg,
+            "  <g class=\"rv-edge\" data-edge=\"{}-&gt;{}\" data-from=\"{}\" data-to=\"{}\" data-step=\"{edge_step}\">",
+            escape_xml(from_name),
+            escape_xml(to_name),
+            escape_xml(from_name),
+            escape_xml(to_name),
+        );
 
         let (sx, sy, tx, ty) = if x1 + w1 <= x2 {
             (x1 + w1, y1 + h1 / 2.0, x2 - 2.0, y2 + h2 / 2.0)
@@ -1431,14 +1567,14 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
             (x1 + w1 / 2.0, y1 + h1, x2 + w2 / 2.0, y2 - 2.0)
         };
 
-        let fanout = edges.iter().filter(|x| x.from == e.from).count();
+        let fanout = layout.edges.iter().filter(|x| x.from == e.from).count();
         let (mx, my) = if spans_multiple && (sy - ty).abs() < node_h * 0.6 {
             let arc_dir = if ei % 2 == 0 { -44.0 } else { 44.0 };
             let mid_x = (sx + tx) / 2.0;
             let mid_y = ((sy + ty) / 2.0 + arc_dir).clamp(top_y - 14.0, height - 24.0);
             let _ = writeln!(
                 svg,
-                "  <path d=\"M {sx:.1} {sy:.1} Q {mid_x:.1} {mid_y:.1}, {tx:.1} {ty:.1}\" fill=\"none\" stroke=\"{}\" stroke-width=\"2\" marker-end=\"url(#rv-arrow)\"/>",
+                "    <path d=\"M {sx:.1} {sy:.1} Q {mid_x:.1} {mid_y:.1}, {tx:.1} {ty:.1}\" fill=\"none\" stroke=\"{}\" stroke-width=\"2\" marker-end=\"url(#rv-arrow)\"/>",
                 p.accent2
             );
             (mid_x, (sy + ty) / 2.0 + arc_dir * 0.5)
@@ -1453,7 +1589,7 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
             let by = u * u * u * sy + 3.0 * u * u * t * sy + 3.0 * u * t * t * ty + t * t * t * ty;
             let _ = writeln!(
                 svg,
-                "  <path d=\"M {sx:.1} {sy:.1} C {cx1:.1} {sy:.1}, {cx2:.1} {ty:.1}, {tx:.1} {ty:.1}\" fill=\"none\" stroke=\"{}\" stroke-width=\"2\" marker-end=\"url(#rv-arrow)\"/>",
+                "    <path d=\"M {sx:.1} {sy:.1} C {cx1:.1} {sy:.1}, {cx2:.1} {ty:.1}, {tx:.1} {ty:.1}\" fill=\"none\" stroke=\"{}\" stroke-width=\"2\" marker-end=\"url(#rv-arrow)\"/>",
                 p.accent2
             );
             (bx, by)
@@ -1463,7 +1599,7 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
             let lw = (approx_text_width(lbl, 11.0, true) + 16.0).max(46.0);
             let _ = writeln!(
                 svg,
-                "  <rect x=\"{:.1}\" y=\"{:.1}\" width=\"{lw:.1}\" height=\"20\" rx=\"10\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                "    <rect x=\"{:.1}\" y=\"{:.1}\" width=\"{lw:.1}\" height=\"20\" rx=\"10\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
                 mx - lw / 2.0,
                 my - 10.0,
                 p.badge_bg,
@@ -1471,19 +1607,25 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
             );
             let _ = writeln!(
                 svg,
-                "  <text x=\"{mx:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"11\" font-weight=\"600\">{}</text>",
+                "    <text x=\"{mx:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"11\" font-weight=\"600\">{}</text>",
                 my + 4.0,
                 p.badge_text,
                 p.font_mono,
                 escape_xml(lbl)
             );
         }
+        svg.push_str("  </g>\n");
     }
 
     // Render nodes (with crisp brand vector icon tile + compact stack tag)
-    for (ni, name) in nodes.iter().enumerate() {
-        let (nx, ny, nw, nh) = coords[ni];
-        let col = layer[ni];
+    for (ni, name) in layout.nodes.iter().enumerate() {
+        let (nx, ny, nw, nh) = layout.coords[ni];
+        let col = layout.layer[ni];
+        let step = layout.node_steps[ni];
+        let cluster_name = layout.node_group[ni]
+            .and_then(|gi| layout.group_order.get(gi))
+            .map(String::as_str)
+            .unwrap_or("");
         let stripe = match col % 3 {
             0 => p.accent,
             1 => p.accent2,
@@ -1491,29 +1633,35 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
         };
         let _ = writeln!(
             svg,
-            "  <rect x=\"{nx:.1}\" y=\"{ny:.1}\" width=\"{nw:.1}\" height=\"{nh:.1}\" rx=\"10\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1.4\"/>",
+            "  <g class=\"rv-node\" data-node=\"{}\" data-cluster=\"{}\" data-step=\"{step}\">",
+            escape_xml(name),
+            escape_xml(cluster_name)
+        );
+        let _ = writeln!(
+            svg,
+            "    <rect x=\"{nx:.1}\" y=\"{ny:.1}\" width=\"{nw:.1}\" height=\"{nh:.1}\" rx=\"10\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1.4\"/>",
             p.surface, p.border
         );
         let _ = writeln!(
             svg,
-            "  <rect x=\"{nx:.1}\" y=\"{ny:.1}\" width=\"{nw:.1}\" height=\"4\" rx=\"2\" fill=\"{stripe}\"/>"
+            "    <rect x=\"{nx:.1}\" y=\"{ny:.1}\" width=\"{nw:.1}\" height=\"4\" rx=\"2\" fill=\"{stripe}\"/>"
         );
 
         let cy = ny + 30.0;
-        if let Some(badge) = &badges[ni] {
+        if let Some(badge) = &layout.badges[ni] {
             let bw = badge_pill_width(badge);
             let bh = 24.0;
             let bx = nx + 12.0;
             let by = cy - bh / 2.0;
             let _ = writeln!(
                 svg,
-                "  <rect x=\"{bx:.1}\" y=\"{by:.1}\" width=\"{bw:.1}\" height=\"{bh:.1}\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-opacity=\"0.25\" stroke-width=\"1\"/>",
+                "    <rect x=\"{bx:.1}\" y=\"{by:.1}\" width=\"{bw:.1}\" height=\"{bh:.1}\" rx=\"6\" fill=\"{}\" stroke=\"{}\" stroke-opacity=\"0.25\" stroke-width=\"1\"/>",
                 badge.bg, p.text
             );
             render_brand_mark(&mut svg, badge.mark, bx + 11.0, cy, badge.fg);
             let _ = writeln!(
                 svg,
-                "  <text x=\"{:.1}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"10.5\" font-weight=\"700\">{}</text>",
+                "    <text x=\"{:.1}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"10.5\" font-weight=\"700\">{}</text>",
                 bx + 20.5,
                 cy + 3.8,
                 badge.fg,
@@ -1529,7 +1677,7 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
                 .unwrap_or_else(|| name.clone());
             let _ = writeln!(
                 svg,
-                "  <text x=\"{lx:.1}\" y=\"{:.1}\" text-anchor=\"start\" fill=\"{}\" font-family=\"{}\" font-size=\"13.5\" font-weight=\"600\">{}</text>",
+                "    <text x=\"{lx:.1}\" y=\"{:.1}\" text-anchor=\"start\" fill=\"{}\" font-family=\"{}\" font-size=\"13.5\" font-weight=\"600\">{}</text>",
                 cy + 4.8,
                 p.text,
                 p.font_mono,
@@ -1542,7 +1690,7 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
                 .unwrap_or_else(|| name.clone());
             let _ = writeln!(
                 svg,
-                "  <text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"13.5\" font-weight=\"600\">{}</text>",
+                "    <text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"middle\" fill=\"{}\" font-family=\"{}\" font-size=\"13.5\" font-weight=\"600\">{}</text>",
                 nx + nw / 2.0,
                 cy + 4.8,
                 p.text,
@@ -1550,10 +1698,98 @@ pub fn render_flow_svg(spec: &str, opts: &FlowOptions) -> Result<String, String>
                 escape_xml(&display_name)
             );
         }
+        svg.push_str("  </g>\n");
     }
 
     svg.push_str("</svg>\n");
     Ok(svg)
+}
+
+pub fn render_flow_drawio(spec: &str, opts: &FlowOptions) -> Result<String, String> {
+    let layout = compute_flow_layout(spec)?;
+    let p = palette_for(opts.theme, opts.mode);
+    let mut xml = String::with_capacity(4096);
+    let _ = writeln!(
+        xml,
+        "<mxfile host=\"readme-visual-skill\" agent=\"readme-visual-skill\" version=\"{}\">",
+        env!("CARGO_PKG_VERSION")
+    );
+    let _ = writeln!(
+        xml,
+        "  <diagram id=\"arch-1\" name=\"{}\">",
+        escape_xml(&opts.title)
+    );
+    let _ = writeln!(
+        xml,
+        "    <mxGraphModel dx=\"{:.0}\" dy=\"{:.0}\" grid=\"1\" gridSize=\"10\" guides=\"1\" tooltips=\"1\" connect=\"1\" arrows=\"1\" fold=\"1\" page=\"1\" pageScale=\"1\" pageWidth=\"{:.0}\" pageHeight=\"{:.0}\" math=\"0\" shadow=\"0\" background=\"{}\">",
+        layout.width, layout.height, layout.width, layout.height, p.bg_start
+    );
+    xml.push_str(
+        "      <root>\n        <mxCell id=\"0\"/>\n        <mxCell id=\"1\" parent=\"0\"/>\n",
+    );
+
+    for (gi, grp_name) in layout.group_order.iter().enumerate() {
+        if let Some((gx, gy, gw, gh)) = layout.cluster_boxes[gi] {
+            let accent = match gi % 3 {
+                0 => p.accent,
+                1 => p.accent2,
+                _ => p.good,
+            };
+            let _ = writeln!(
+                xml,
+                "        <mxCell id=\"c{gi}\" value=\"{}\" style=\"rounded=1;whiteSpace=wrap;html=1;dashed=1;dashPattern=5 4;fillColor={};fillOpacity=38;strokeColor={accent};fontColor={accent};verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=11;\" vertex=\"1\" parent=\"1\">",
+                escape_xml(&grp_name.to_ascii_uppercase()),
+                p.surface_alt
+            );
+            let _ = writeln!(
+                xml,
+                "          <mxGeometry x=\"{gx:.1}\" y=\"{gy:.1}\" width=\"{gw:.1}\" height=\"{gh:.1}\" as=\"geometry\"/>\n        </mxCell>"
+            );
+        }
+    }
+
+    for (ni, name) in layout.nodes.iter().enumerate() {
+        let (nx, ny, nw, nh) = layout.coords[ni];
+        let stripe = match layout.layer[ni] % 3 {
+            0 => p.accent,
+            1 => p.accent2,
+            _ => p.good,
+        };
+        let label = if let Some(b) = &layout.badges[ni] {
+            format!("[{}] {}", b.code, name)
+        } else {
+            name.clone()
+        };
+        let _ = writeln!(
+            xml,
+            "        <mxCell id=\"n{ni}\" value=\"{}\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor={};strokeColor={stripe};strokeWidth=2;fontColor={};fontSize=13;fontStyle=1;fontFamily=monospace;\" vertex=\"1\" parent=\"1\">",
+            escape_xml(&label),
+            p.surface,
+            p.text
+        );
+        let _ = writeln!(
+            xml,
+            "          <mxGeometry x=\"{nx:.1}\" y=\"{ny:.1}\" width=\"{nw:.1}\" height=\"{nh:.1}\" as=\"geometry\"/>\n        </mxCell>"
+        );
+    }
+
+    for (ei, e) in layout.edges.iter().enumerate() {
+        let lbl = e.label.as_deref().unwrap_or("");
+        let _ = writeln!(
+            xml,
+            "        <mxCell id=\"e{ei}\" value=\"{}\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor={};strokeWidth=2;fontColor={};labelBackgroundColor={};fontSize=11;\" edge=\"1\" parent=\"1\" source=\"n{}\" target=\"n{}\">",
+            escape_xml(lbl),
+            p.accent2,
+            p.badge_text,
+            p.badge_bg,
+            e.from,
+            e.to
+        );
+        xml.push_str("          <mxGeometry relative=\"1\" as=\"geometry\"/>\n        </mxCell>\n");
+    }
+
+    xml.push_str("      </root>\n    </mxGraphModel>\n  </diagram>\n</mxfile>\n");
+    Ok(xml)
 }
 
 pub fn parse_bench_rows(raw: &str) -> Result<Vec<BenchRow>, String> {

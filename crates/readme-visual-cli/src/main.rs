@@ -6,16 +6,35 @@ use std::path::{Path, PathBuf};
 use std::process;
 
 use readme_visual_core::{
-    audit_readme_with_files, collect_repo_files_with_content, flow_from_path,
-    inspect_project_files, parse_bench_rows, render_bench_card_svg, render_flow_svg,
-    render_hero_svg, render_picture_snippet, scaffold_project_from_files, transform_project,
-    Archetype, AuditReport, BenchOptions, ColorMode, FlowOptions, HeroOptions, Theme,
+    audit_readme_with_files, collect_repo_files_with_content, explain_path, flow_drawio_from_path,
+    flow_from_path, inspect_project_files, parse_bench_rows, render_bench_card_svg,
+    render_flow_drawio, render_flow_svg, render_hero_svg, render_picture_snippet,
+    scaffold_project_from_files, transform_project, Archetype, AuditReport, BenchOptions,
+    ColorMode, FlowOptions, HeroOptions, Theme,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum OutputFormat {
     Text,
     Json,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FlowFormat {
+    Svg,
+    Drawio,
+}
+
+impl FlowFormat {
+    fn parse(s: &str) -> Result<Self, String> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "svg" => Ok(FlowFormat::Svg),
+            "drawio" | "mxfile" => Ok(FlowFormat::Drawio),
+            other => Err(format!(
+                "unsupported flow format '{other}' (expected svg|drawio)"
+            )),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,10 +61,11 @@ fn print_help() {
          USAGE:\n  \
            readme-visual-skill audit [PATH|-] [--format text|json] [--min-score N] [--strict]\n  \
            readme-visual-skill hero --title STR [--subtitle STR] [--metrics A,B,C] [--theme swiss|obsidian|editorial|terminal] [--mode dark|light|both] [--out PATH] [--picture]\n  \
-           readme-visual-skill flow [--spec STR | --from DIR | --file PATH | -] [--title STR] [--theme ...] [--mode dark|light|both] [--out PATH]\n  \
+           readme-visual-skill flow [--spec STR | --from DIR | --file PATH | -] [--title STR] [--theme ...] [--mode dark|light|both] [--format svg|drawio] [--out PATH]\n  \
            readme-visual-skill bench-card --title STR --metric STR --rows \"name:val:unit,...\" [--theme ...] [--mode dark|light|both] [--out PATH] [--footer STR]\n  \
            readme-visual-skill scaffold [PATH] [--theme ...] [--out docs] [--write] [--format text|json]\n  \
            readme-visual-skill transform [PATH] [--archetype cli|agent-skill|mcp-server|library-sdk|web-app|research] [--theme ...] [--write] [--in-place] [--html] [--out docs] [--format text|json]\n  \
+           readme-visual-skill explain [PATH] [--diff REF] [--changed-files A,B,C] [--theme ...] [--out PATH] [--format text|json]\n  \
            readme-visual-skill mcp\n  \
            readme-visual-skill completion <bash|zsh|fish>\n\n\
          EXIT CODES:\n  \
@@ -428,6 +448,25 @@ fn run_hero(args: &[String]) -> Result<i32, String> {
     Ok(0)
 }
 
+fn write_drawio_output(out_arg: Option<&str>, xml: &str) -> Result<(), String> {
+    match out_arg {
+        Some(raw_out) => {
+            let out_path = Path::new(raw_out);
+            let target = if out_path.extension().and_then(|s| s.to_str()) == Some("drawio") {
+                out_path.to_path_buf()
+            } else {
+                out_path.join("flow.drawio")
+            };
+            ensure_parent(&target)?;
+            fs::write(&target, xml)
+                .map_err(|e| format!("failed to write '{}': {e}", target.display()))?;
+            println!("wrote {}", target.display());
+        }
+        None => print!("{xml}"),
+    }
+    Ok(())
+}
+
 fn run_flow(args: &[String]) -> Result<i32, String> {
     let mut spec: Option<String> = None;
     let mut from_dir: Option<String> = None;
@@ -436,6 +475,7 @@ fn run_flow(args: &[String]) -> Result<i32, String> {
     let mut title_set = false;
     let mut theme = Theme::Swiss;
     let mut mode = ModeArg::Dark;
+    let mut format = FlowFormat::Svg;
     let mut out: Option<String> = None;
 
     let mut i = 0;
@@ -467,6 +507,11 @@ fn run_flow(args: &[String]) -> Result<i32, String> {
                 i += 1;
                 let v = args.get(i).ok_or("--mode requires a value")?;
                 mode = ModeArg::parse(v)?;
+            }
+            "--format" | "-f" => {
+                i += 1;
+                let v = args.get(i).ok_or("--format requires a value")?;
+                format = FlowFormat::parse(v)?;
             }
             "--out" | "-o" => {
                 i += 1;
@@ -503,6 +548,24 @@ fn run_flow(args: &[String]) -> Result<i32, String> {
             let files = collect_repo_files_with_content(root);
             let meta = inspect_project_files(&files, &fallback_name);
             title = format!("{} — Architecture", meta.name);
+        }
+
+        if format == FlowFormat::Drawio {
+            let drawio_mode = if mode == ModeArg::Light {
+                ColorMode::Light
+            } else {
+                ColorMode::Dark
+            };
+            let xml = flow_drawio_from_path(
+                root,
+                &FlowOptions {
+                    title,
+                    theme,
+                    mode: drawio_mode,
+                },
+            )?;
+            write_drawio_output(out.as_deref(), &xml)?;
+            return Ok(0);
         }
 
         let dark_svg = if matches!(mode, ModeArg::Dark | ModeArg::Both) {
@@ -561,6 +624,24 @@ fn run_flow(args: &[String]) -> Result<i32, String> {
             buf
         }
     };
+
+    if format == FlowFormat::Drawio {
+        let drawio_mode = if mode == ModeArg::Light {
+            ColorMode::Light
+        } else {
+            ColorMode::Dark
+        };
+        let xml = render_flow_drawio(
+            &final_spec,
+            &FlowOptions {
+                title,
+                theme,
+                mode: drawio_mode,
+            },
+        )?;
+        write_drawio_output(out.as_deref(), &xml)?;
+        return Ok(0);
+    }
 
     let dark_svg = if matches!(mode, ModeArg::Dark | ModeArg::Both) {
         Some(render_flow_svg(
@@ -977,17 +1058,148 @@ fn run_transform(args: &[String]) -> Result<i32, String> {
     Ok(0)
 }
 
+fn run_explain(args: &[String]) -> Result<i32, String> {
+    let mut path = ".".to_string();
+    let mut diff_ref: Option<String> = None;
+    let mut changed_files: Vec<String> = Vec::new();
+    let mut theme = Theme::Obsidian;
+    let mut out: Option<String> = None;
+    let mut format = OutputFormat::Text;
+    let mut saw_path = false;
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--diff" => {
+                i += 1;
+                diff_ref = Some(args.get(i).ok_or("--diff requires a git ref")?.clone());
+            }
+            "--changed-files" => {
+                i += 1;
+                let v = args
+                    .get(i)
+                    .ok_or("--changed-files requires comma-separated paths")?;
+                for part in v.split(',') {
+                    let t = part.trim();
+                    if !t.is_empty() {
+                        changed_files.push(t.to_string());
+                    }
+                }
+            }
+            "--theme" => {
+                i += 1;
+                let v = args.get(i).ok_or("--theme requires a value")?;
+                theme = Theme::parse(v)?;
+            }
+            "--out" | "-o" => {
+                i += 1;
+                out = Some(args.get(i).ok_or("--out requires a path")?.clone());
+            }
+            "--format" | "-f" => {
+                i += 1;
+                let v = args.get(i).ok_or("--format requires a value")?;
+                format = parse_format(v)?;
+            }
+            "--help" | "-h" => {
+                print_help();
+                return Ok(0);
+            }
+            arg if arg.starts_with('-') => return Err(format!("unknown flag '{arg}'")),
+            arg => {
+                if saw_path {
+                    return Err(format!("unexpected positional argument '{arg}'"));
+                }
+                path = arg.to_string();
+                saw_path = true;
+            }
+        }
+        i += 1;
+    }
+
+    let root = Path::new(&path);
+    if !root.exists() {
+        return Err(format!("path '{}' does not exist", root.display()));
+    }
+
+    if let Some(ref git_ref) = diff_ref {
+        let output = process::Command::new("git")
+            .args(["-C", &path, "diff", "--name-only", git_ref])
+            .output()
+            .map_err(|e| format!("failed to run git diff: {e}"))?;
+        if !output.status.success() {
+            let err = String::from_utf8_lossy(&output.stderr);
+            return Err(format!(
+                "git diff --name-only {git_ref} failed: {}",
+                err.trim()
+            ));
+        }
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        for line in stdout.lines() {
+            let t = line.trim();
+            if !t.is_empty() {
+                changed_files.push(t.to_string());
+            }
+        }
+    }
+
+    let res = explain_path(root, &changed_files, theme)?;
+
+    let mut wrote_path: Option<PathBuf> = None;
+    if let Some(raw_out) = out {
+        let out_p = Path::new(&raw_out);
+        let target = if out_p.extension().and_then(|s| s.to_str()) == Some("html") {
+            out_p.to_path_buf()
+        } else {
+            out_p.join("walkthrough.html")
+        };
+        ensure_parent(&target)?;
+        fs::write(&target, &res.walkthrough_html)
+            .map_err(|e| format!("failed to write '{}': {e}", target.display()))?;
+        wrote_path = Some(target);
+    }
+
+    match format {
+        OutputFormat::Json => println!("{}", res.to_json()),
+        OutputFormat::Text => {
+            println!("{}", res.summary);
+            if let Some(p) = wrote_path {
+                println!("Wrote interactive walkthrough: {}", p.display());
+            }
+            for s in &res.steps {
+                let tag = if s.changed_files.is_empty() {
+                    String::new()
+                } else {
+                    format!(" [CHANGED: {}]", s.changed_files.len())
+                };
+                println!(
+                    "\n  Step {}/{}: {}{tag}",
+                    s.step_index + 1,
+                    res.steps.len(),
+                    s.title
+                );
+                println!("    Role:  {}", s.role);
+                println!("    Nodes: {}", s.nodes.join(", "));
+                for f in &s.changed_files {
+                    println!("    [CHANGED] {f}");
+                }
+            }
+        }
+    }
+
+    Ok(0)
+}
+
 fn run_completion(args: &[String]) -> Result<i32, String> {
     let shell = args.first().map(|s| s.as_str()).unwrap_or("");
     match shell {
         "bash" => println!(
-            "complete -W \"audit hero flow bench-card scaffold transform mcp completion\" readme-visual-skill"
+            "complete -W \"audit hero flow bench-card scaffold transform explain mcp completion\" readme-visual-skill"
         ),
         "zsh" => println!(
-            "#compdef readme-visual-skill\n_arguments '1:command:(audit hero flow bench-card scaffold transform mcp completion)'"
+            "#compdef readme-visual-skill\n_arguments '1:command:(audit hero flow bench-card scaffold transform explain mcp completion)'"
         ),
         "fish" => println!(
-            "complete -c readme-visual-skill -f -a \"audit hero flow bench-card scaffold transform mcp completion\""
+            "complete -c readme-visual-skill -f -a \"audit hero flow bench-card scaffold transform explain mcp completion\""
         ),
         _ => return Err("usage: readme-visual-skill completion <bash|zsh|fish>".to_string()),
     }
@@ -1011,6 +1223,7 @@ fn main() {
         Some("bench-card") => run_bench_card(&args[1..]),
         Some("scaffold") => run_scaffold(&args[1..]),
         Some("transform") => run_transform(&args[1..]),
+        Some("explain") => run_explain(&args[1..]),
         Some("mcp") => mcp::run_mcp_stdio().map(|()| 0),
         Some("completion") => run_completion(&args[1..]),
         Some(other) => Err(format!(

@@ -1,0 +1,33 @@
+{
+  "name": "readme-visual-skill",
+  "version": "0.5.0",
+  "description": "Zero-dependency README transformer (6 archetypes + interactive walkthroughs & explain --diff), visual auditor (0-100), and clustered 54-icon dark/light SVG + draw.io generator",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sagox/readme-visual-skill.git"
+  },
+  "homepage": "https://sagox.github.io/readme-visual-skill/",
+  "bin": {
+    "readme-visual-skill": "bin/readme-visual-skill.js"
+  },
+  "files": [
+    "bin/readme-visual-skill.js"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "readme",
+    "svg",
+    "drawio",
+    "architecture",
+    "agent-skills",
+    "mcp",
+    "mcp-server",
+    "claude-code",
+    "codex",
+    "cursor",
+    "cli"
+  ]
+}

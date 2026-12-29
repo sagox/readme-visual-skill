@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="1200" height="540" role="img" aria-label="Before and After README Transformation Comparison">
+  <defs>
+    <linearGradient id="ba-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090d16"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="ba-hero" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <marker id="ba-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="540" rx="16" fill="url(#ba-bg)" stroke="#263147" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="42" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="22" font-weight="700">README Transformation — Same Repo, ~2 ms Offline</text>
+  <text x="1164" y="42" text-anchor="end" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600">readme-visual-skill transform + explain --diff</text>
+  <line x1="36" y1="58" x2="1164" y2="58" stroke="#1e293b" stroke-width="1"/>
+
+  <!-- LEFT CARD: BEFORE -->
+  <rect x="36" y="76" width="510" height="414" rx="12" fill="#131926" stroke="#7f1d1d" stroke-width="1.5"/>
+  <rect x="54" y="92" width="224" height="24" rx="12" fill="#450a0a" stroke="#ef4444" stroke-width="1"/>
+  <text x="166" y="108" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">BEFORE · AUDIT 20 / 100 (FAIL)</text>
+
+  <rect x="54" y="128" width="474" height="270" rx="8" fill="#0b0f17" stroke="#1e293b" stroke-width="1"/>
+  <text x="70" y="154" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700"># MyAwesomeTool</text>
+  <text x="70" y="180" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">Blazing fast next-gen AI magic tool!</text>
+  <text x="70" y="206" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">- 🚀 Blazing fast performance</text>
+  <text x="70" y="226" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">- ✨ Seamless developer experience</text>
+  <text x="70" y="256" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">+--------+    +--------+    +--------+</text>
+  <text x="70" y="274" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">| Client | -> | Server | -> | Output |</text>
+  <text x="70" y="292" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">+--------+    +--------+    +--------+</text>
+  <text x="70" y="324" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">See [setup guide](docs/missing.md) for details.</text>
+  <text x="70" y="356" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">(No visual proof, no install command, no benchmarks)</text>
+
+  <text x="56" y="424" fill="#f87171" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">x No visual above fold    x No dark/light &lt;picture&gt;</text>
+  <text x="56" y="446" fill="#f87171" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">x No 1-command install    x Misaligned ASCII box art</text>
+  <text x="56" y="468" fill="#f87171" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">x Broken local link       x Missing Limitations section</text>
+
+  <!-- CENTER ARROW -->
+  <line x1="552" y1="282" x2="606" y2="282" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#ba-arrow)"/>
+  <rect x="550" y="246" width="60" height="22" rx="11" fill="#0f172a" stroke="#38bdf8" stroke-width="1"/>
+  <text x="580" y="261" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">~2 ms</text>
+
+  <!-- RIGHT CARD: AFTER -->
+  <rect x="614" y="76" width="550" height="414" rx="12" fill="#131926" stroke="#166534" stroke-width="1.5"/>
+  <rect x="632" y="92" width="234" height="24" rx="12" fill="#052e16" stroke="#22c55e" stroke-width="1"/>
+  <text x="749" y="108" text-anchor="middle" fill="#86efac" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">AFTER · AUDIT 100 / 100 (PASS)</text>
+  <text x="1144" y="108" text-anchor="end" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">EN | 中文 | 日本語</text>
+
+  <!-- Mini Hero -->
+  <rect x="632" y="128" width="514" height="122" rx="8" fill="url(#ba-hero)" stroke="#2b364a" stroke-width="1"/>
+  <rect x="642" y="138" width="4" height="102" rx="2" fill="#ef4444"/>
+  <rect x="656" y="140" width="150" height="18" rx="9" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+  <circle cx="666" cy="149" r="3" fill="#ef4444"/>
+  <text x="675" y="153" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600">VISUAL KIT v0.5</text>
+  <text x="656" y="182" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="22" font-weight="700">my-project</text>
+  <text x="656" y="201" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="11.5">Zero-dep Rust CLI + 54-icon flow + explain --diff</text>
+  <rect x="656" y="216" width="96" height="20" rx="5" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+  <text x="704" y="230" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">698 KB bin</text>
+  <rect x="760" y="216" width="90" height="20" rx="5" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+  <text x="805" y="230" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">54 icons</text>
+  <rect x="858" y="216" width="96" height="20" rx="5" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+  <text x="906" y="230" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">draw.io/SVG</text>
+  <!-- Mini Hero right chart -->
+  <rect x="990" y="140" width="142" height="98" rx="6" fill="#0f172a" stroke="#2b364a" stroke-width="1"/>
+  <rect x="1002" y="156" width="110" height="10" rx="5" fill="#22c55e"/>
+  <rect x="1002" y="176" width="76" height="10" rx="5" fill="#38bdf8"/>
+  <rect x="1002" y="196" width="46" height="10" rx="5" fill="#ef4444"/>
+  <text x="1002" y="226" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9">dark &amp; light &lt;picture&gt;</text>
+
+  <!-- Mini Clustered Architecture (Bottom Left inside After) -->
+  <rect x="632" y="262" width="256" height="176" rx="8" fill="#0b0f17" stroke="#2b364a" stroke-width="1"/>
+  <text x="644" y="280" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">Clustered Flow (54 Icons)</text>
+  <!-- Cluster 1 -->
+  <rect x="644" y="294" width="104" height="58" rx="6" fill="#151c28" stroke="#38bdf8" stroke-dasharray="4 3" stroke-width="1"/>
+  <text x="652" y="306" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" font-weight="700">EDGE</text>
+  <rect x="652" y="314" width="88" height="28" rx="5" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+  <rect x="658" y="320" width="22" height="16" rx="3" fill="#e36002"/>
+  <text x="669" y="331" text-anchor="middle" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" font-weight="700">HN</text>
+  <text x="686" y="332" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600">Hono</text>
+  <!-- Cluster 2 -->
+  <rect x="772" y="294" width="104" height="58" rx="6" fill="#151c28" stroke="#a78bfa" stroke-dasharray="4 3" stroke-width="1"/>
+  <text x="780" y="306" fill="#a78bfa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" font-weight="700">CORE</text>
+  <rect x="780" y="314" width="88" height="28" rx="5" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+  <rect x="786" y="320" width="22" height="16" rx="3" fill="#0f172a"/>
+  <text x="797" y="331" text-anchor="middle" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" font-weight="700">IG</text>
+  <text x="814" y="332" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600">Inngest</text>
+  <!-- Cluster 3 -->
+  <rect x="708" y="366" width="168" height="58" rx="6" fill="#151c28" stroke="#22c55e" stroke-dasharray="4 3" stroke-width="1"/>
+  <text x="716" y="378" fill="#22c55e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" font-weight="700">DATA</text>
+  <rect x="716" y="386" width="72" height="28" rx="5" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+  <rect x="722" y="392" width="20" height="16" rx="3" fill="#84cc16"/>
+  <text x="732" y="403" text-anchor="middle" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" font-weight="700">DZ</text>
+  <text x="747" y="404" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600">Drizzle</text>
+  <rect x="796" y="386" width="72" height="28" rx="5" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+  <rect x="802" y="392" width="20" height="16" rx="3" fill="#00e599"/>
+  <text x="812" y="403" text-anchor="middle" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8" font-weight="700">NE</text>
+  <text x="827" y="404" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600">Neon</text>
+  <line x1="748" y1="328" x2="770" y2="328" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#ba-arrow)"/>
+  <line x1="824" y1="352" x2="824" y2="364" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#ba-arrow)"/>
+
+  <!-- Mini Benchmark Card (Bottom Right inside After) -->
+  <rect x="900" y="262" width="246" height="176" rx="8" fill="#0b0f17" stroke="#2b364a" stroke-width="1"/>
+  <text x="912" y="280" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">Bench Card (Latency)</text>
+  <text x="912" y="308" fill="#86efac" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700">Rust CLI  1.8 ms</text>
+  <rect x="912" y="316" width="32" height="12" rx="4" fill="#22c55e"/>
+  <rect x="1056" y="312" width="76" height="18" rx="9" fill="#052e16" stroke="#22c55e" stroke-width="1"/>
+  <text x="1094" y="324" text-anchor="middle" fill="#86efac" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700">12.3x faster</text>
+
+  <text x="912" y="354" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">Python3   22.3 ms</text>
+  <rect x="912" y="362" width="180" height="12" rx="4" fill="#64748b"/>
+
+  <text x="912" y="400" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600">+ explain --diff HTML</text>
+  <text x="912" y="418" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">+ flow --format drawio</text>
+
+  <text x="634" y="468" fill="#86efac" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">Adaptive &lt;picture&gt; + 54-icon flow + explain --diff + npx</text>
+
+  <!-- Footer -->
+  <text x="36" y="518" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">npx readme-visual-skill  ·  npx skills add sagox/readme-visual-skill  ·  brew install sagox/tap/readme-visual-skill</text>
+  <text x="1164" y="518" text-anchor="end" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">0 telemetry · 0 external crates</text>
+</svg>

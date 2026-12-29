@@ -1,10 +1,23 @@
-# Visual Showcase Gallery (`readme-visual-skill v0.4.0`)
+# Visual Showcase Gallery (`readme-visual-skill v0.5.0`)
 
-Every diagram below was generated 100% offline in `< 2 ms` by a single 634 KB pure-Rust binary (`0` external crates, `0` headless browser dependencies) using `[group:Cluster]` containers and **48 brand vector icons**.
+Every diagram below was generated 100% offline in `< 2 ms` by a single 681 KB pure-Rust binary (`0` external crates, `0` headless browser dependencies) using `[group:Cluster]` containers and **54 brand vector icons** (plus editable `.drawio` export via `--format drawio`).
 
 ---
 
-## 1. Full-Stack AI SaaS — Clustered Architecture (`Obsidian Dark`)
+## 1. Full-Stack Hono + Turborepo + Inngest — 54 Brand Icons (`Obsidian Dark`)
+
+```bash
+readme-visual-skill flow \
+  --spec "Hono [hono][group:Edge API] -[dispatch]-> Turborepo [turborepo][group:Core Monorepo], Inngest [inngest][group:Core Monorepo]; Turborepo [turborepo][group:Core Monorepo] -[query]-> Drizzle [drizzle][group:Data & Storage] -> Neon [neon][group:Data & Storage]; Turborepo [turborepo][group:Core Monorepo] -[lint]-> Biome [biome][group:Quality]" \
+  --title "Full-Stack Hono + Turborepo — 54 Brand Icons" \
+  --theme obsidian --mode dark --out docs/showcase/fullstack-hono.svg
+```
+
+![Full-Stack Hono and Turborepo Clustered Architecture](docs/showcase/fullstack-hono.svg)
+
+---
+
+## 2. Full-Stack AI SaaS — Clustered Architecture (`Obsidian Dark`)
 
 ```bash
 readme-visual-skill flow \
@@ -17,7 +30,7 @@ readme-visual-skill flow \
 
 ---
 
-## 2. Local MCP Server — Clustered Architecture (`Terminal Dark`)
+## 3. Local MCP Server — Clustered Architecture (`Terminal Dark`)
 
 ```bash
 readme-visual-skill flow \
@@ -30,7 +43,7 @@ readme-visual-skill flow \
 
 ---
 
-## 3. Blood Toolchain — Clustered Architecture (`Swiss Light`)
+## 4. Blood Toolchain — Clustered Architecture (`Swiss Light`)
 
 ```bash
 readme-visual-skill flow \
@@ -43,8 +56,9 @@ readme-visual-skill flow \
 
 ---
 
-## 4. Zero-Egress Interactive HTML Walkthrough (`transform --html`)
+## 5. Interactive Step-Through & Git-Diff Walkthrough (`explain --diff` / `transform --html`)
 
-Run `readme-visual-skill transform . --html --theme obsidian --out docs` to emit a self-contained single-file `docs/walkthrough.html` (`connect-src 'none'`, interactive 4-step tabs, light/dark toggle, readiness summary).
+Run `readme-visual-skill explain . --diff HEAD~1 --theme obsidian --out docs/walkthrough.html` to emit a self-contained single-file `docs/walkthrough.html` (`connect-src 'none'`, `Prev` / `Next` / `Step 1..N` playback, `←` / `→` keys, clickable SVG nodes/clusters, and `[CHANGED]` file cards).
 
 - Example artifact: [`docs/walkthrough.html`](docs/walkthrough.html)
+- Before/After vector comparison: [`docs/before-after.svg`](docs/before-after.svg)

@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1136 344" width="1136" height="344" role="img" aria-label="Full-Stack Hono + Turborepo — 54 Brand Icons">
+  <defs>
+    <linearGradient id="flow-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090a10"/>
+      <stop offset="100%" stop-color="#131625"/>
+    </linearGradient>
+    <marker id="rv-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+  <rect width="1136" height="344" rx="14" fill="url(#flow-bg)" stroke="#2f3756" stroke-width="1.5"/>
+  <text x="58" y="42" fill="#eef2ff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="700">Full-Stack Hono + Turborepo — 54 Brand Icons</text>
+  <text x="1078" y="42" text-anchor="end" fill="#9ca3af" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12">6 nodes · 5 edges · 4 clusters</text>
+  <line x1="58" y1="58" x2="1078" y2="58" stroke="#2f3756" stroke-width="1"/>
+  <g class="rv-cluster" data-cluster="Edge API" data-step="0">
+    <rect x="44.0" y="139.0" width="196.0" height="100.0" rx="12" fill="#1e243a" fill-opacity="0.38" stroke="#2f3756" stroke-width="1.2" stroke-dasharray="5 4"/>
+    <rect x="54.0" y="130.0" width="67.6" height="18" rx="9" fill="#1b2136" stroke="#60a5fa" stroke-opacity="0.6" stroke-width="1"/>
+    <text x="63.0" y="142.5" fill="#60a5fa" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="700" letter-spacing="0.04em">EDGE API</text>
+  </g>
+  <g class="rv-cluster" data-cluster="Core Monorepo" data-step="1">
+    <rect x="328.0" y="97.0" width="196.0" height="184.0" rx="12" fill="#1e243a" fill-opacity="0.38" stroke="#2f3756" stroke-width="1.2" stroke-dasharray="5 4"/>
+    <rect x="338.0" y="88.0" width="98.6" height="18" rx="9" fill="#1b2136" stroke="#a78bfa" stroke-opacity="0.6" stroke-width="1"/>
+    <text x="347.0" y="100.5" fill="#a78bfa" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="700" letter-spacing="0.04em">CORE MONOREPO</text>
+  </g>
+  <g class="rv-cluster" data-cluster="Data &amp; Storage" data-step="2">
+    <rect x="612.0" y="84.0" width="480.0" height="100.0" rx="12" fill="#1e243a" fill-opacity="0.38" stroke="#2f3756" stroke-width="1.2" stroke-dasharray="5 4"/>
+    <rect x="622.0" y="75.0" width="104.8" height="18" rx="9" fill="#1b2136" stroke="#34d399" stroke-opacity="0.6" stroke-width="1"/>
+    <text x="631.0" y="87.5" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="700" letter-spacing="0.04em">DATA &amp; STORAGE</text>
+  </g>
+  <g class="rv-cluster" data-cluster="Quality" data-step="3">
+    <rect x="612.0" y="204.0" width="196.0" height="100.0" rx="12" fill="#1e243a" fill-opacity="0.38" stroke="#2f3756" stroke-width="1.2" stroke-dasharray="5 4"/>
+    <rect x="622.0" y="195.0" width="61.4" height="18" rx="9" fill="#1b2136" stroke="#60a5fa" stroke-opacity="0.6" stroke-width="1"/>
+    <text x="631.0" y="207.5" fill="#60a5fa" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="700" letter-spacing="0.04em">QUALITY</text>
+  </g>
+  <g class="rv-edge" data-edge="Hono-&gt;Turborepo" data-from="Hono" data-to="Turborepo" data-step="0">
+    <path d="M 226.0 197.0 C 280.7 197.0, 285.3 155.0, 340.0 155.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+    <rect x="247.7" y="166.0" width="70.6" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+    <text x="283.0" y="180.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">dispatch</text>
+  </g>
+  <g class="rv-edge" data-edge="Hono-&gt;Inngest" data-from="Hono" data-to="Inngest" data-step="0">
+    <path d="M 226.0 197.0 C 280.7 197.0, 285.3 239.0, 340.0 239.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+    <rect x="247.7" y="208.0" width="70.6" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+    <text x="283.0" y="222.0" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">dispatch</text>
+  </g>
+  <g class="rv-edge" data-edge="Turborepo-&gt;Drizzle" data-from="Turborepo" data-to="Drizzle" data-step="1">
+    <path d="M 510.0 155.0 C 564.7 155.0, 569.3 142.0, 624.0 142.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+    <rect x="542.0" y="138.5" width="50.1" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+    <text x="567.0" y="152.5" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">query</text>
+  </g>
+  <g class="rv-edge" data-edge="Drizzle-&gt;Neon" data-from="Drizzle" data-to="Neon" data-step="2">
+    <path d="M 794.0 142.0 C 848.7 142.0, 853.3 142.0, 908.0 142.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+  </g>
+  <g class="rv-edge" data-edge="Turborepo-&gt;Biome" data-from="Turborepo" data-to="Biome" data-step="1">
+    <path d="M 510.0 155.0 C 564.7 155.0, 569.3 262.0, 624.0 262.0" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#rv-arrow)"/>
+    <rect x="544.0" y="198.5" width="46.0" height="20" rx="10" fill="#1b2136" stroke="#2f3756" stroke-width="1"/>
+    <text x="567.0" y="212.5" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600">lint</text>
+  </g>
+  <g class="rv-node" data-node="Hono" data-cluster="Edge API" data-step="0">
+    <rect x="58.0" y="169.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+    <rect x="58.0" y="169.0" width="168.0" height="4" rx="2" fill="#60a5fa"/>
+    <rect x="70.0" y="187.0" width="42.0" height="24.0" rx="6" fill="#e36002" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <g transform="translate(81.0,199.0)" color="#ffffff">
+    <path d="M 0.4 -4.3 C 2.8 -1.8, 3.8 0.4, 2.8 2.6 C 1.8 4.2, -1.6 4.3, -2.8 2.4 C -3.7 0.8, -2.2 -1.2, -0.8 -2.0 C -1.0 -0.4, 0.4 -0.6, 0.4 -4.3 Z" fill="currentColor" opacity="0.95"/>
+  </g>
+    <text x="90.5" y="202.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">HN</text>
+    <text x="122.0" y="203.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Hono</text>
+  </g>
+  <g class="rv-node" data-node="Turborepo" data-cluster="Core Monorepo" data-step="1">
+    <rect x="342.0" y="127.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+    <rect x="342.0" y="127.0" width="168.0" height="4" rx="2" fill="#a78bfa"/>
+    <rect x="354.0" y="145.0" width="42.0" height="24.0" rx="6" fill="#ef4444" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <g transform="translate(365.0,157.0)" color="#ffffff">
+    <circle cx="0" cy="0" r="3.9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5.2 2.2" opacity="0.95"/>
+    <circle cx="0" cy="0" r="1.6" fill="currentColor" opacity="0.95"/>
+  </g>
+    <text x="374.5" y="160.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">TB</text>
+    <text x="406.0" y="161.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Turborepo</text>
+  </g>
+  <g class="rv-node" data-node="Inngest" data-cluster="Core Monorepo" data-step="1">
+    <rect x="342.0" y="211.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+    <rect x="342.0" y="211.0" width="168.0" height="4" rx="2" fill="#a78bfa"/>
+    <rect x="354.0" y="229.0" width="42.0" height="24.0" rx="6" fill="#0f172a" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <g transform="translate(365.0,241.0)" color="#ffffff">
+    <rect x="-3.9" y="-3.9" width="7.8" height="7.8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.3" opacity="0.95"/>
+    <path d="M -1.8 1.5 L -0.3 1.5 L 0.4 -1.5 L 2.0 -1.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/>
+  </g>
+    <text x="374.5" y="244.8" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">IG</text>
+    <text x="406.0" y="245.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Inngest</text>
+  </g>
+  <g class="rv-node" data-node="Drizzle" data-cluster="Data &amp; Storage" data-step="2">
+    <rect x="626.0" y="114.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+    <rect x="626.0" y="114.0" width="168.0" height="4" rx="2" fill="#34d399"/>
+    <rect x="638.0" y="132.0" width="42.0" height="24.0" rx="6" fill="#84cc16" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <g transform="translate(649.0,144.0)" color="#0f172a">
+    <ellipse cx="0" cy="-2.4" rx="3.8" ry="1.7" fill="none" stroke="currentColor" stroke-width="1.3" opacity="0.95"/>
+    <path d="M -3.8 -2.4 L -3.8 2.4 A 3.8 1.7 0 0 0 3.8 2.4 L 3.8 -2.4" fill="none" stroke="currentColor" stroke-width="1.3" opacity="0.95"/>
+  </g>
+    <text x="658.5" y="147.8" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">DZ</text>
+    <text x="690.0" y="148.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Drizzle</text>
+  </g>
+  <g class="rv-node" data-node="Neon" data-cluster="Data &amp; Storage" data-step="2">
+    <rect x="910.0" y="114.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+    <rect x="910.0" y="114.0" width="168.0" height="4" rx="2" fill="#60a5fa"/>
+    <rect x="922.0" y="132.0" width="42.0" height="24.0" rx="6" fill="#00e599" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <g transform="translate(933.0,144.0)" color="#0f172a">
+    <polygon points="0.6,-4.4 -3.2,0.4 -0.3,0.4 -0.9,4.4 3.2,-0.4 0.3,-0.4" fill="currentColor" opacity="0.96"/>
+  </g>
+    <text x="942.5" y="147.8" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">NE</text>
+    <text x="974.0" y="148.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Neon</text>
+  </g>
+  <g class="rv-node" data-node="Biome" data-cluster="Quality" data-step="3">
+    <rect x="626.0" y="234.0" width="168.0" height="56.0" rx="10" fill="#161a2b" stroke="#2f3756" stroke-width="1.4"/>
+    <rect x="626.0" y="234.0" width="168.0" height="4" rx="2" fill="#34d399"/>
+    <rect x="638.0" y="252.0" width="42.0" height="24.0" rx="6" fill="#60a5fa" stroke="#eef2ff" stroke-opacity="0.25" stroke-width="1"/>
+  <g transform="translate(649.0,264.0)" color="#0f172a">
+    <path d="M -3.4 3.4 L 0.2 -3.6 L 3.8 3.4 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" opacity="0.95"/>
+    <line x1="-2.0" y1="1.2" x2="2.4" y2="1.2" stroke="currentColor" stroke-width="1.3" opacity="0.95"/>
+  </g>
+    <text x="658.5" y="267.8" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10.5" font-weight="700">BM</text>
+    <text x="690.0" y="268.8" text-anchor="start" fill="#eef2ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13.5" font-weight="600">Biome</text>
+  </g>
+</svg>

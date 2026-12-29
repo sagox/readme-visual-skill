@@ -2,6 +2,15 @@
 
 All notable changes to `readme-visual-skill` are documented in this file.
 
+## [0.5.0] — 2026-12-29
+
+### Added
+- **Interactive Step-Through Architecture & Git-Diff Explainer (`explain`):** Added `readme-visual-skill explain [PATH] [--diff REF] [--changed-files A,B,C] [--theme ...] [--out PATH] [--format text|json]`, MCP tool `explain_repo`, WASM export `explain_repo_json`, and the `Explain / Diff` tab in `web/` Studio. Flow SVGs now annotate clusters, edges, and nodes with lightweight `data-cluster`, `data-node`, `data-step`, and `data-edge` attributes (`0` visual change in static READMEs), powering step-by-step playback (`Prev` / `Next`, `Step 1..N` pills, `←` / `→` keys, click-to-highlight SVG nodes/clusters) and `[CHANGED]` file impact cards inside strict-CSP (`connect-src 'none'`) `walkthrough.html`.
+- **Editable `.drawio` Export (`flow --format drawio`):** Added `render_flow_drawio` (`<mxfile><diagram><mxGraphModel>`) to `readme-visual-core`, CLI `flow --format svg|drawio`, and MCP `generate_flow_svg` (`format: "drawio"`), compatible with draw.io / diagrams.net / VS Code.
+- **54 Vector Brand Marks (`+6` Ecosystems):** Expanded `BrandMark` and `BADGE_TABLE` in `svg.rs` from 48 to **54** ecosystems by adding `hono`, `turborepo` (`turbo`), `biome`, `inngest`, `herdr`, and `alma`, plus automatic manifest detection (`turbo.json`, `biome.json`, `package.json`).
+- **Zero-Install `npx readme-visual-skill` (`npm/`):** Added `npm/package.json` and `npm/bin/readme-visual-skill.js` with SHA-256 verification against GitHub Releases `sha256sums.txt`.
+- **Mode D Conversion Proof:** Added `docs/before-after.svg` above the fold and `docs/showcase/fullstack-hono.svg` in `SHOWCASE.md`, keeping all 3 READMEs (`README.md`, `README.zh-CN.md`, `README.ja.md`) at `100/100` under `--strict --min-score 100`.
+
 ## [0.4.0] — 2026-12-26
 
 ### Added

@@ -20,6 +20,7 @@
         <button id="tab-bench" class="tab" type="button" data-tab="bench">Benchmark Card</button>
         <button id="tab-audit" class="tab" type="button" data-tab="audit">README Audit</button>
         <button id="tab-transform" class="tab" type="button" data-tab="transform">Transform</button>
+        <button id="tab-explain" class="tab" type="button" data-tab="explain">Explain / Diff</button>
       </div>
       <select id="select-theme" class="select" aria-label="SVG Theme">
         <option value="swiss">Theme: Swiss</option>
@@ -38,12 +39,13 @@
       <span class="label">Presets:</span>
       <button class="chip" type="button" data-preset="hero-studio">Hero: CLI Flagship</button>
       <button class="chip" type="button" data-preset="flow-stack">Flow: Stack Icons</button>
-      <button class="chip" type="button" data-preset="flow-fullstack">Flow: Clustered Full-Stack (48 Icons)</button>
+      <button class="chip" type="button" data-preset="flow-fullstack">Flow: Clustered Full-Stack (54 Icons)</button>
       <button class="chip" type="button" data-preset="flow-agent">Flow: Agent Pipeline</button>
       <button class="chip" type="button" data-preset="bench-rust">Bench: Rust vs Python</button>
       <button class="chip" type="button" data-preset="audit-slop">Audit: AI-Slop README</button>
       <button class="chip" type="button" data-preset="audit-gold">Audit: 100/100 Gold</button>
       <button class="chip" type="button" data-preset="transform-rust">Transform: 6-Archetype</button>
+      <button class="chip" type="button" data-preset="explain-hono">Explain: Hono + Diff</button>
     </section>
 
     <section class="panel" id="panel-hero">
@@ -58,23 +60,23 @@
         </label>
         <label class="field">
           <span>Eyebrow</span>
-          <input id="hero-eyebrow" type="text" value="ZERO-DEPENDENCY VISUAL KIT v0.4" />
+          <input id="hero-eyebrow" type="text" value="ZERO-DEPENDENCY VISUAL KIT v0.5" />
         </label>
         <label class="field full">
           <span>Subtitle</span>
-          <input id="hero-subtitle" type="text" value="Clustered flow --from ., 48 brand vector icons, interactive HTML walkthroughs, 6-archetype transform in ~3 ms." />
+          <input id="hero-subtitle" type="text" value="Explain --diff walkthroughs, flow --format drawio, 54 brand vector icons, and 100/100 README transform in ~2 ms." />
         </label>
         <label class="field full">
           <span>Metrics (comma-separated pills)</span>
-          <input id="hero-metrics" type="text" value="600 KB Rust binary, 48 brand vector icons, [group:Cluster] layout, --html walkthrough" />
+          <input id="hero-metrics" type="text" value="698 KB Rust binary, 54 brand vector icons, explain --diff, flow --format drawio" />
         </label>
       </div>
     </section>
 
     <section class="panel hidden" id="panel-flow">
       <div class="panel-head">
-        <h2>System Flow Spec (48 Brand Vector Icons + Cluster Containers)</h2>
-        <span class="hint">Supports A -&gt; B, fan-out, -[RPC]-&gt;, 48 [tag] brand marks, [group:Label] clusters, or CLI: readme-visual-skill flow --from . --out docs/flow.svg</span>
+        <h2>System Flow Spec (54 Brand Vector Icons + Cluster Containers)</h2>
+        <span class="hint">Supports A -&gt; B, fan-out, -[RPC]-&gt;, 54 [tag] brand marks, [group:Label] clusters, or CLI: readme-visual-skill flow --from . --format drawio</span>
       </div>
       <div class="form-grid">
         <label class="field full">
@@ -160,6 +162,31 @@ Python3 audit baseline:41.73:ms</textarea>
       </div>
     </section>
 
+    <section class="panel hidden" id="panel-explain">
+      <div class="panel-head">
+        <h2>Interactive Architecture &amp; Git-Diff Explainer</h2>
+        <span class="hint">Maps git diff / changed files to architectural clusters · step-by-step playback · strict-CSP walkthrough.html</span>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span>Project Name</span>
+          <input id="ex-name" type="text" value="hono-edge-kit" />
+        </label>
+        <label class="field">
+          <span>Changed Files (comma or newline separated)</span>
+          <input id="ex-changed" type="text" value="src/api.ts, db/schema.sql, .github/workflows/ci.yml" />
+        </label>
+        <label class="field">
+          <span>Manifests JSON ([{&quot;path&quot;,&quot;content&quot;}])</span>
+          <textarea id="ex-files" spellcheck="false"></textarea>
+        </label>
+        <label class="field">
+          <span>Existing README.md (optional)</span>
+          <textarea id="ex-readme" spellcheck="false"></textarea>
+        </label>
+      </div>
+    </section>
+
     <section class="panel" id="preview-panel">
       <div class="panel-head">
         <h2 id="preview-title">Live SVG Preview</h2>
@@ -182,11 +209,24 @@ Python3 audit baseline:41.73:ms</textarea>
         <div id="tf-commands" class="card-fix"></div>
         <textarea id="tf-output" class="tall" readonly spellcheck="false"></textarea>
       </div>
+      <div id="explain-results" class="hidden">
+        <div id="ex-summary" class="summary-bar"></div>
+        <div class="walk-toolbar">
+          <div class="walk-nav">
+            <button id="ex-prev" class="btn small" type="button">&larr; Prev</button>
+            <button id="ex-next" class="btn small" type="button">Next &rarr;</button>
+            <button id="ex-all" class="btn small" type="button">Show All</button>
+          </div>
+          <div id="ex-step-pills" class="step-pills"></div>
+        </div>
+        <div id="ex-svg" class="svg-preview"></div>
+        <div id="ex-step-card" class="step-card"></div>
+      </div>
     </section>
   </main>
 
   <footer class="footer">
-    <span>readme-visual-skill v0.4.0 runs pure Rust std compiled to WebAssembly. Zero uploads, zero telemetry, zero external requests.</span>
+    <span>readme-visual-skill v0.5.0 runs pure Rust std compiled to WebAssembly. Zero uploads, zero telemetry, zero external requests.</span>
     <span><a href="https://github.com/sagox/readme-visual-skill#limitations--non-goals" target="_blank" rel="noopener noreferrer">Limitations &amp; Non-Goals</a></span>
   </footer>
 

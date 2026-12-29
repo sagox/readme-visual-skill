@@ -368,6 +368,105 @@ textarea.tall {
   min-height: 260px;
 }
 
+.walk-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.walk-nav,
+.step-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.btn.active-step {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--surface-2);
+}
+
+.btn.changed-step {
+  border-color: var(--warn);
+}
+
+.step-card {
+  margin-top: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.step-card.has-changes {
+  border-left-color: var(--warn);
+}
+
+.step-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.badge-chg {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--warn);
+  color: var(--warn);
+}
+
+.file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.file-chip {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.file-chip.chg {
+  border-color: var(--warn);
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.rv-node,
+.rv-cluster {
+  cursor: pointer;
+}
+
+.dimmed {
+  opacity: 0.22;
+}
+
+.highlighted {
+  opacity: 1;
+}
+
+.active-node > rect:first-child {
+  stroke: var(--accent);
+  stroke-width: 2.5px;
+}
+
 .hidden { display: none !important; }
 
 .footer {
