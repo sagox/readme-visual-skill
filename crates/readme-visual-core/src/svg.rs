@@ -1972,46 +1972,39 @@ pub fn render_flow_react(spec: &str, opts: &FlowOptions) -> Result<String, Strin
 
 fn format_icon_label(raw: &str) -> String {
     let t = raw.trim();
-    if t.chars().any(|c| c.is_ascii_uppercase()) {
+    if t.bytes().any(|b| b.is_ascii_uppercase()) {
         return t.to_string();
     }
-    let lower = t.to_ascii_lowercase();
-    for &(k, v) in &[
-        ("nextjs", "Next.js"),
-        ("next", "Next.js"),
-        ("nodejs", "Node.js"),
-        ("node", "Node.js"),
-        ("typescript", "TypeScript"),
-        ("ts", "TypeScript"),
-        ("javascript", "JavaScript"),
-        ("js", "JavaScript"),
-        ("mcp", "MCP"),
-        ("aws", "AWS"),
-        ("gcp", "GCP"),
-        ("wasm", "WASM"),
-        ("grpc", "gRPC"),
-        ("graphql", "GraphQL"),
-        ("gql", "GraphQL"),
-        ("k8s", "Kubernetes"),
-        ("postgresql", "Postgres"),
-        ("psql", "Postgres"),
-        ("pg", "Postgres"),
-        ("github", "GitHub"),
-        ("gh", "GitHub"),
-        ("duckdb", "DuckDB"),
-        ("sqlite", "SQLite"),
-        ("openai", "OpenAI"),
-        ("tailwindcss", "Tailwind"),
-    ] {
-        if lower == k {
-            return v.to_string();
-        }
+    let known = match t {
+        "nextjs" | "next" => Some("Next.js"),
+        "nodejs" | "node" => Some("Node.js"),
+        "typescript" | "ts" => Some("TypeScript"),
+        "javascript" | "js" => Some("JavaScript"),
+        "mcp" => Some("MCP"),
+        "aws" => Some("AWS"),
+        "gcp" => Some("GCP"),
+        "wasm" => Some("WASM"),
+        "grpc" => Some("gRPC"),
+        "graphql" | "gql" => Some("GraphQL"),
+        "k8s" => Some("Kubernetes"),
+        "postgresql" | "psql" | "pg" => Some("Postgres"),
+        "github" | "gh" => Some("GitHub"),
+        "duckdb" => Some("DuckDB"),
+        "sqlite" => Some("SQLite"),
+        "openai" => Some("OpenAI"),
+        "tailwindcss" => Some("Tailwind"),
+        _ => None,
+    };
+    if let Some(lbl) = known {
+        return lbl.to_string();
     }
-    let mut chs = lower.chars();
-    match chs.next() {
-        Some(first) => format!("{}{}", first.to_ascii_uppercase(), chs.as_str()),
-        None => String::new(),
+    let mut out = String::with_capacity(t.len());
+    let mut chars = t.chars();
+    if let Some(first) = chars.next() {
+        out.push(first.to_ascii_uppercase());
+        out.push_str(chars.as_str());
     }
+    out
 }
 
 pub fn render_icon_strip_svg(opts: &IconsOptions) -> Result<String, String> {
@@ -2026,9 +2019,7 @@ pub fn render_icon_strip_svg(opts: &IconsOptions) -> Result<String, String> {
         }
     }
     if items.is_empty() {
-        return Err(
-            "at least one icon token is required (e.g. rust,hono,drizzle,typst)".to_string(),
-        );
+        return Err("at least one icon token is required".to_string());
     }
 
     let p = palette_for(opts.theme, opts.mode);
@@ -2038,27 +2029,24 @@ pub fn render_icon_strip_svg(opts: &IconsOptions) -> Result<String, String> {
     let gap_x = 10.0_f64;
     let gap_y = 10.0_f64;
     let tile_h = 40.0_f64;
-    let header_h = if opts.title.as_deref().is_some_and(|s| !s.trim().is_empty()) {
-        34.0_f64
-    } else {
-        0.0_f64
-    };
+    let has_title = opts.title.as_deref().is_some_and(|s| !s.trim().is_empty());
+    let header_h = if has_title { 34.0_f64 } else { 0.0_f64 };
 
     let widths: Vec<f64> = items
         .iter()
         .map(|(lbl, _)| (46.0 + approx_text_width(lbl, 12.5, true) + 14.0).max(96.0))
         .collect();
 
-    let rows: Vec<&[f64]> = widths.chunks(per_row).collect();
-    let max_row_w = rows
-        .iter()
+    let row_count = widths.len().div_ceil(per_row);
+    let max_row_w = widths
+        .chunks(per_row)
         .map(|r| r.iter().sum::<f64>() + (r.len().saturating_sub(1) as f64) * gap_x)
         .fold(280.0_f64, f64::max);
     let width = (max_row_w + pad_x * 2.0).max(320.0);
     let height = pad_y * 2.0
         + header_h
-        + (rows.len() as f64) * tile_h
-        + (rows.len().saturating_sub(1) as f64) * gap_y;
+        + (row_count as f64) * tile_h
+        + (row_count.saturating_sub(1) as f64) * gap_y;
 
     let mut svg = String::with_capacity(4096);
     let _ = writeln!(
@@ -2093,10 +2081,10 @@ pub fn render_icon_strip_svg(opts: &IconsOptions) -> Result<String, String> {
     }
 
     let mut idx = 0usize;
-    for (ri, row_widths) in rows.iter().enumerate() {
+    for (ri, row_widths) in widths.chunks(per_row).enumerate() {
         let y = pad_y + header_h + (ri as f64) * (tile_h + gap_y);
         let mut x = pad_x;
-        for &w in *row_widths {
+        for &w in row_widths {
             let (lbl, badge) = &items[idx];
             idx += 1;
             let _ = writeln!(

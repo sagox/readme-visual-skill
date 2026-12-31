@@ -88,27 +88,26 @@ fn detect_hype_phrases(readme_text: &str) -> Vec<String> {
     ];
     let mut found = Vec::new();
     let mut in_fence = false;
+    let mut clean = String::new();
     for line in readme_text.lines() {
-        let trimmed = line.trim_start();
-        if trimmed.starts_with("```") {
+        if line.trim_start().starts_with("```") {
             in_fence = !in_fence;
             continue;
         }
         if in_fence {
             continue;
         }
-        let mut clean = String::with_capacity(line.len());
+        clean.clear();
         let mut in_tick = false;
         for ch in line.chars() {
             if ch == '`' {
                 in_tick = !in_tick;
             } else if !in_tick {
-                clean.push(ch);
+                clean.push(ch.to_ascii_lowercase());
             }
         }
-        let lower = clean.to_ascii_lowercase();
         for &term in HYPE_TERMS {
-            if lower.contains(term) && !found.iter().any(|x| x == term) {
+            if clean.contains(term) && !found.iter().any(|x| x == term) {
                 found.push(term.to_string());
             }
         }
