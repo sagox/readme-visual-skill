@@ -1846,150 +1846,126 @@ pub fn render_flow_drawio(spec: &str, opts: &FlowOptions) -> Result<String, Stri
     Ok(xml)
 }
 
+fn push_quoted(out: &mut String, s: &str) {
+    out.push_str(&crate::json::escape_json_str(s));
+}
+
 pub fn render_flow_react(spec: &str, opts: &FlowOptions) -> Result<String, String> {
     let layout = compute_flow_layout(spec)?;
     let p = palette_for(opts.theme, opts.mode);
     let mut tsx = String::with_capacity(4096);
-    tsx.push_str("import { useState } from \"react\";\n\n");
-    let _ = writeln!(
-        tsx,
-        "const CLUSTERS = [{}];",
-        layout
-            .group_order
-            .iter()
-            .enumerate()
-            .filter_map(|(gi, name)| {
-                layout.cluster_boxes[gi].map(|(gx, gy, gw, gh)| {
-                    let accent = match gi % 3 {
-                        0 => p.accent,
-                        1 => p.accent2,
-                        _ => p.good,
-                    };
-                    format!(
-                        "{{id:{gi},name:{},x:{gx:.1},y:{gy:.1},w:{gw:.1},h:{gh:.1},accent:{}}}",
-                        crate::json::escape_json_str(&name.to_ascii_uppercase()),
-                        crate::json::escape_json_str(accent)
-                    )
-                })
-            })
-            .collect::<Vec<_>>()
-            .join(",")
-    );
-    let _ = writeln!(
-        tsx,
-        "const NODES = [{}];",
-        layout
-            .nodes
-            .iter()
-            .enumerate()
-            .map(|(ni, name)| {
-                let (nx, ny, nw, nh) = layout.coords[ni];
-                let stripe = match layout.layer[ni] % 3 {
-                    0 => p.accent,
-                    1 => p.accent2,
-                    _ => p.good,
-                };
-                let code = layout.badges[ni]
-                    .as_ref()
-                    .map(|b| b.code.as_str())
-                    .unwrap_or("");
-                let bg = layout.badges[ni]
-                    .as_ref()
-                    .map(|b| b.bg)
-                    .unwrap_or(p.badge_bg);
-                let fg = layout.badges[ni]
-                    .as_ref()
-                    .map(|b| b.fg)
-                    .unwrap_or(p.badge_text);
-                format!(
-                    "{{id:{ni},name:{},step:{},x:{nx:.1},y:{ny:.1},w:{nw:.1},h:{nh:.1},stripe:{},code:{},bg:{},fg:{}}}",
-                    crate::json::escape_json_str(name),
-                    layout.node_steps[ni],
-                    crate::json::escape_json_str(stripe),
-                    crate::json::escape_json_str(code),
-                    crate::json::escape_json_str(bg),
-                    crate::json::escape_json_str(fg)
-                )
-            })
-            .collect::<Vec<_>>()
-            .join(",")
-    );
-    let _ = writeln!(
-        tsx,
-        "const EDGES = [{}];",
-        layout
-            .edges
-            .iter()
-            .enumerate()
-            .map(|(ei, e)| {
-                let (x1, y1, w1, h1) = layout.coords[e.from];
-                let (x2, y2, w2, h2) = layout.coords[e.to];
-                let (sx, sy, tx, ty) = if x1 + w1 <= x2 {
-                    (x1 + w1, y1 + h1 / 2.0, x2 - 2.0, y2 + h2 / 2.0)
-                } else if x2 + w2 <= x1 {
-                    (x1, y1 + h1 / 2.0, x2 + w2 + 2.0, y2 + h2 / 2.0)
-                } else {
-                    (x1 + w1 / 2.0, y1 + h1, x2 + w2 / 2.0, y2 - 2.0)
-                };
-                let dx = (tx - sx) * 0.48;
-                let d = format!(
-                    "M {sx:.1} {sy:.1} C {:.1} {sy:.1}, {:.1} {ty:.1}, {tx:.1} {ty:.1}",
-                    sx + dx,
-                    tx - dx
-                );
-                format!(
-                    "{{id:{ei},from:{},to:{},d:{},mx:{:.1},my:{:.1},label:{}}}",
-                    e.from,
-                    e.to,
-                    crate::json::escape_json_str(&d),
-                    (sx + tx) / 2.0,
-                    (sy + ty) / 2.0,
-                    crate::json::escape_json_str(e.label.as_deref().unwrap_or(""))
-                )
-            })
-            .collect::<Vec<_>>()
-            .join(",")
-    );
+    tsx.push_str("import { useState } from \"react\";\n\nconst CLUSTERS = [");
+    let mut first = true;
+    for (gi, name) in layout.group_order.iter().enumerate() {
+        if let Some((gx, gy, gw, gh)) = layout.cluster_boxes[gi] {
+            if !first {
+                tsx.push(',');
+            }
+            first = false;
+            let accent = match gi % 3 {
+                0 => p.accent,
+                1 => p.accent2,
+                _ => p.good,
+            };
+            let _ = write!(tsx, "{{id:{gi},name:");
+            push_quoted(&mut tsx, &name.to_ascii_uppercase());
+            let _ = write!(
+                tsx,
+                ",x:{gx:.1},y:{gy:.1},w:{gw:.1},h:{gh:.1},accent:\"{accent}\"}}"
+            );
+        }
+    }
+    tsx.push_str("];\nconst NODES = [");
+    for (ni, name) in layout.nodes.iter().enumerate() {
+        if ni > 0 {
+            tsx.push(',');
+        }
+        let (nx, ny, nw, nh) = layout.coords[ni];
+        let stripe = match layout.layer[ni] % 3 {
+            0 => p.accent,
+            1 => p.accent2,
+            _ => p.good,
+        };
+        let (code, bg, fg) = match &layout.badges[ni] {
+            Some(b) => (b.code.as_str(), b.bg, b.fg),
+            None => ("", p.badge_bg, p.badge_text),
+        };
+        let _ = write!(tsx, "{{id:{ni},name:");
+        push_quoted(&mut tsx, name);
+        let _ = write!(
+            tsx,
+            ",step:{},x:{nx:.1},y:{ny:.1},w:{nw:.1},h:{nh:.1},stripe:\"{stripe}\",code:",
+            layout.node_steps[ni]
+        );
+        push_quoted(&mut tsx, code);
+        let _ = write!(tsx, ",bg:\"{bg}\",fg:\"{fg}\"}}");
+    }
+    tsx.push_str("];\nconst EDGES = [");
+    for (ei, e) in layout.edges.iter().enumerate() {
+        if ei > 0 {
+            tsx.push(',');
+        }
+        let (x1, y1, w1, h1) = layout.coords[e.from];
+        let (x2, y2, w2, h2) = layout.coords[e.to];
+        let (sx, sy, tx, ty) = if x1 + w1 <= x2 {
+            (x1 + w1, y1 + h1 / 2.0, x2 - 2.0, y2 + h2 / 2.0)
+        } else if x2 + w2 <= x1 {
+            (x1, y1 + h1 / 2.0, x2 + w2 + 2.0, y2 + h2 / 2.0)
+        } else {
+            (x1 + w1 / 2.0, y1 + h1, x2 + w2 / 2.0, y2 - 2.0)
+        };
+        let dx = (tx - sx) * 0.48;
+        let _ = write!(
+            tsx,
+            "{{id:{ei},from:{},to:{},d:\"M {sx:.1} {sy:.1} C {:.1} {sy:.1}, {:.1} {ty:.1}, {tx:.1} {ty:.1}\",mx:{:.1},my:{:.1},label:",
+            e.from,
+            e.to,
+            sx + dx,
+            tx - dx,
+            (sx + tx) / 2.0,
+            (sy + ty) / 2.0
+        );
+        push_quoted(&mut tsx, e.label.as_deref().unwrap_or(""));
+        tsx.push('}');
+    }
     let _ = write!(
         tsx,
         concat!(
-            "\nexport function ArchitectureFlow() {{\n",
+            "];\n\nexport function ArchitectureFlow() {{\n",
             "  const [focus, setFocus] = useState<number | null>(null);\n",
             "  const [step, setStep] = useState<number | null>(null);\n",
             "  const active = (n: {{id:number;step:number}}) =>\n",
             "    (focus === null && step === null) || focus === n.id || step === n.step ||\n",
             "    (focus !== null && EDGES.some((e) => (e.from === focus && e.to === n.id) || (e.to === focus && e.from === n.id)));\n",
             "  return (\n",
-            "    <div style={{{{background:{},color:{},border:\"1px solid \"+{border},borderRadius:12,padding:16,fontFamily:\"ui-monospace,monospace\"}}}}>\n",
+            "    <div style={{{{background:\"{bg}\",color:\"{txt}\",border:\"1px solid {bd}\",borderRadius:12,padding:16,fontFamily:\"ui-monospace,monospace\"}}}}>\n",
             "      <div style={{{{display:\"flex\",justifyContent:\"space-between\",alignItems:\"center\",marginBottom:10,gap:8,flexWrap:\"wrap\"}}}}>\n",
-            "        <strong>{}</strong>\n",
+            "        <strong>{ttl}</strong>\n",
             "        <div style={{{{display:\"flex\",gap:6}}}}>\n",
             "          <button type=\"button\" onClick={{() => {{setFocus(null);setStep(null);}}}}>All</button>\n",
             "          {{CLUSTERS.map((c) => <button key={{c.id}} type=\"button\" onClick={{() => {{setFocus(null);setStep(c.id);}}}}>{{c.name}}</button>)}}\n",
             "        </div>\n",
             "      </div>\n",
-            "      <svg viewBox=\"0 0 {:.0} {:.0}\" style={{{{width:\"100%\",height:\"auto\",display:\"block\"}}}}>\n",
-            "        <defs><marker id=\"rv-arr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 10 5 L 0 9 z\" fill={}/></marker></defs>\n",
-            "        {{CLUSTERS.map((c) => <g key={{c.id}} opacity={{step === null || step === c.id ? 1 : 0.25}}><rect x={{c.x}} y={{c.y}} width={{c.w}} height={{c.h}} rx={{12}} fill={} fillOpacity={{0.35}} stroke={{c.accent}} strokeDasharray=\"5 4\"/><text x={{c.x+14}} y={{c.y+4}} fill={{c.accent}} fontSize={{10}} fontWeight={{700}}>{{c.name}}</text></g>)}}\n",
-            "        {{EDGES.map((e) => <g key={{e.id}} opacity={{focus === null || e.from === focus || e.to === focus ? 1 : 0.2}}><path d={{e.d}} fill=\"none\" stroke={} strokeWidth={{2}} markerEnd=\"url(#rv-arr)\"/>{{e.label && <text x={{e.mx}} y={{e.my-6}} textAnchor=\"middle\" fill={} fontSize={{11}}>{{e.label}}</text>}}</g>)}}\n",
-            "        {{NODES.map((n) => <g key={{n.id}} onClick={{() => setFocus(focus === n.id ? null : n.id)}} style={{{{cursor:\"pointer\"}}}} opacity={{active(n) ? 1 : 0.25}}><rect x={{n.x}} y={{n.y}} width={{n.w}} height={{n.h}} rx={{10}} fill={} stroke={{focus === n.id ? n.stripe : {border}}} strokeWidth={{1.5}}/><rect x={{n.x}} y={{n.y}} width={{n.w}} height={{4}} rx={{2}} fill={{n.stripe}}/>{{n.code && <><rect x={{n.x+12}} y={{n.y+18}} width={{32}} height={{22}} rx={{6}} fill={{n.bg}}/><text x={{n.x+28}} y={{n.y+33}} textAnchor=\"middle\" fill={{n.fg}} fontSize={{10}} fontWeight={{700}}>{{n.code}}</text></>}}<text x={{n.code ? n.x+54 : n.x+n.w/2}} y={{n.y+34}} textAnchor={{n.code ? \"start\" : \"middle\"}} fill={} fontSize={{13}} fontWeight={{600}}>{{n.name}}</text></g>)}}\n",
+            "      <svg viewBox=\"0 0 {w:.0} {h:.0}\" style={{{{width:\"100%\",height:\"auto\",display:\"block\"}}}}>\n",
+            "        <defs><marker id=\"rv-arr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"{a2}\"/></marker></defs>\n",
+            "        {{CLUSTERS.map((c) => <g key={{c.id}} opacity={{step === null || step === c.id ? 1 : 0.25}}><rect x={{c.x}} y={{c.y}} width={{c.w}} height={{c.h}} rx={{12}} fill=\"{sa}\" fillOpacity={{0.35}} stroke={{c.accent}} strokeDasharray=\"5 4\"/><text x={{c.x+14}} y={{c.y+4}} fill={{c.accent}} fontSize={{10}} fontWeight={{700}}>{{c.name}}</text></g>)}}\n",
+            "        {{EDGES.map((e) => <g key={{e.id}} opacity={{focus === null || e.from === focus || e.to === focus ? 1 : 0.2}}><path d={{e.d}} fill=\"none\" stroke=\"{a2}\" strokeWidth={{2}} markerEnd=\"url(#rv-arr)\"/>{{e.label && <text x={{e.mx}} y={{e.my-6}} textAnchor=\"middle\" fill=\"{bt}\" fontSize={{11}}>{{e.label}}</text>}}</g>)}}\n",
+            "        {{NODES.map((n) => <g key={{n.id}} onClick={{() => setFocus(focus === n.id ? null : n.id)}} style={{{{cursor:\"pointer\"}}}} opacity={{active(n) ? 1 : 0.25}}><rect x={{n.x}} y={{n.y}} width={{n.w}} height={{n.h}} rx={{10}} fill=\"{sf}\" stroke={{focus === n.id ? n.stripe : \"{bd}\"}} strokeWidth={{1.5}}/><rect x={{n.x}} y={{n.y}} width={{n.w}} height={{4}} rx={{2}} fill={{n.stripe}}/>{{n.code && <><rect x={{n.x+12}} y={{n.y+18}} width={{32}} height={{22}} rx={{6}} fill={{n.bg}}/><text x={{n.x+28}} y={{n.y+33}} textAnchor=\"middle\" fill={{n.fg}} fontSize={{10}} fontWeight={{700}}>{{n.code}}</text></>}}<text x={{n.code ? n.x+54 : n.x+n.w/2}} y={{n.y+34}} textAnchor={{n.code ? \"start\" : \"middle\"}} fill=\"{txt}\" fontSize={{13}} fontWeight={{600}}>{{n.name}}</text></g>)}}\n",
             "      </svg>\n",
             "    </div>\n",
             "  );\n",
             "}}\n"
         ),
-        crate::json::escape_json_str(p.bg_start),
-        crate::json::escape_json_str(p.text),
-        escape_xml(&opts.title),
-        layout.width,
-        layout.height,
-        crate::json::escape_json_str(p.accent2),
-        crate::json::escape_json_str(p.surface_alt),
-        crate::json::escape_json_str(p.accent2),
-        crate::json::escape_json_str(p.badge_text),
-        crate::json::escape_json_str(p.surface),
-        crate::json::escape_json_str(p.text),
-        border = crate::json::escape_json_str(p.border),
+        bg = p.bg_start,
+        txt = p.text,
+        bd = p.border,
+        ttl = escape_xml(&opts.title),
+        w = layout.width,
+        h = layout.height,
+        a2 = p.accent2,
+        sa = p.surface_alt,
+        bt = p.badge_text,
+        sf = p.surface,
     );
     Ok(tsx)
 }
@@ -1999,31 +1975,42 @@ fn format_icon_label(raw: &str) -> String {
     if t.chars().any(|c| c.is_ascii_uppercase()) {
         return t.to_string();
     }
-    match t.to_ascii_lowercase().as_str() {
-        "nextjs" | "next" => "Next.js".to_string(),
-        "nodejs" | "node" => "Node.js".to_string(),
-        "typescript" | "ts" => "TypeScript".to_string(),
-        "javascript" | "js" => "JavaScript".to_string(),
-        "mcp" => "MCP".to_string(),
-        "aws" => "AWS".to_string(),
-        "gcp" => "GCP".to_string(),
-        "wasm" => "WASM".to_string(),
-        "grpc" => "gRPC".to_string(),
-        "graphql" | "gql" => "GraphQL".to_string(),
-        "k8s" => "Kubernetes".to_string(),
-        "postgresql" | "psql" | "pg" => "Postgres".to_string(),
-        "github" | "gh" => "GitHub".to_string(),
-        "duckdb" => "DuckDB".to_string(),
-        "sqlite" => "SQLite".to_string(),
-        "openai" => "OpenAI".to_string(),
-        "tailwindcss" => "Tailwind".to_string(),
-        lower => {
-            let mut chs = lower.chars();
-            match chs.next() {
-                Some(first) => format!("{}{}", first.to_ascii_uppercase(), chs.as_str()),
-                None => String::new(),
-            }
+    let lower = t.to_ascii_lowercase();
+    for &(k, v) in &[
+        ("nextjs", "Next.js"),
+        ("next", "Next.js"),
+        ("nodejs", "Node.js"),
+        ("node", "Node.js"),
+        ("typescript", "TypeScript"),
+        ("ts", "TypeScript"),
+        ("javascript", "JavaScript"),
+        ("js", "JavaScript"),
+        ("mcp", "MCP"),
+        ("aws", "AWS"),
+        ("gcp", "GCP"),
+        ("wasm", "WASM"),
+        ("grpc", "gRPC"),
+        ("graphql", "GraphQL"),
+        ("gql", "GraphQL"),
+        ("k8s", "Kubernetes"),
+        ("postgresql", "Postgres"),
+        ("psql", "Postgres"),
+        ("pg", "Postgres"),
+        ("github", "GitHub"),
+        ("gh", "GitHub"),
+        ("duckdb", "DuckDB"),
+        ("sqlite", "SQLite"),
+        ("openai", "OpenAI"),
+        ("tailwindcss", "Tailwind"),
+    ] {
+        if lower == k {
+            return v.to_string();
         }
+    }
+    let mut chs = lower.chars();
+    match chs.next() {
+        Some(first) => format!("{}{}", first.to_ascii_uppercase(), chs.as_str()),
+        None => String::new(),
     }
 }
 

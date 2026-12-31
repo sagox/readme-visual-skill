@@ -376,48 +376,58 @@ pub struct AgentLicenseReadiness {
     pub readiness_summary: String,
 }
 
+fn push_json_array(out: &mut String, items: &[String]) {
+    out.push('[');
+    for (i, s) in items.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str(&escape_json_str(s));
+    }
+    out.push(']');
+}
+
 impl AgentLicenseReadiness {
     pub fn to_json(&self) -> String {
-        let skills_json: Vec<String> = self
-            .skill_files
-            .iter()
-            .map(|s| escape_json_str(s))
-            .collect();
-        let warn_json: Vec<String> = self
-            .security_warnings
-            .iter()
-            .map(|s| escape_json_str(s))
-            .collect();
-        let hype_json: Vec<String> = self
-            .hype_phrases
-            .iter()
-            .map(|s| escape_json_str(s))
-            .collect();
-        format!(
-            concat!(
-                "{{\"has_agents_md\":{},\"has_claude_md\":{},\"has_ai_md\":{},\"has_design_md\":{},\"has_guides_index\":{},",
-                "\"has_claude_plugin\":{},\"has_codex_plugin\":{},\"has_cursor_plugin\":{},\"has_gemini_extension\":{},",
-                "\"has_mcp_json\":{},\"has_server_json\":{},\"has_readme_spec\":{},\"skill_files\":[{}],",
-                "\"license_type\":{},\"security_warnings\":[{}],\"hype_phrases\":[{}],\"readiness_summary\":{}}}"
-            ),
-            self.has_agents_md,
-            self.has_claude_md,
-            self.has_ai_md,
-            self.has_design_md,
-            self.has_guides_index,
-            self.has_claude_plugin,
-            self.has_codex_plugin,
-            self.has_cursor_plugin,
-            self.has_gemini_extension,
-            self.has_mcp_json,
-            self.has_server_json,
-            self.has_readme_spec,
-            skills_json.join(","),
-            escape_json_str(&self.license_type),
-            warn_json.join(","),
-            hype_json.join(","),
-            escape_json_str(&self.readiness_summary),
-        )
+        let mut out = String::with_capacity(384);
+        out.push('{');
+        for (i, (k, v)) in [
+            ("has_agents_md", self.has_agents_md),
+            ("has_claude_md", self.has_claude_md),
+            ("has_ai_md", self.has_ai_md),
+            ("has_design_md", self.has_design_md),
+            ("has_guides_index", self.has_guides_index),
+            ("has_claude_plugin", self.has_claude_plugin),
+            ("has_codex_plugin", self.has_codex_plugin),
+            ("has_cursor_plugin", self.has_cursor_plugin),
+            ("has_gemini_extension", self.has_gemini_extension),
+            ("has_mcp_json", self.has_mcp_json),
+            ("has_server_json", self.has_server_json),
+            ("has_readme_spec", self.has_readme_spec),
+        ]
+        .iter()
+        .enumerate()
+        {
+            if i > 0 {
+                out.push(',');
+            }
+            out.push('"');
+            out.push_str(k);
+            out.push_str("\":");
+            out.push_str(if *v { "true" } else { "false" });
+        }
+        out.push_str(",\"skill_files\":");
+        push_json_array(&mut out, &self.skill_files);
+        out.push_str(",\"license_type\":");
+        out.push_str(&escape_json_str(&self.license_type));
+        out.push_str(",\"security_warnings\":");
+        push_json_array(&mut out, &self.security_warnings);
+        out.push_str(",\"hype_phrases\":");
+        push_json_array(&mut out, &self.hype_phrases);
+        out.push_str(",\"readiness_summary\":");
+        out.push_str(&escape_json_str(&self.readiness_summary));
+        out.push('}');
+        out
     }
 }
 

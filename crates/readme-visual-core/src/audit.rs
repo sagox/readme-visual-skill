@@ -213,38 +213,49 @@ pub fn compute_agent_license_readiness(
         "missing".to_string()
     };
 
-    let warn_note = if security_warnings.is_empty() {
-        String::new()
+    let mut readiness_summary = String::with_capacity(256);
+    for (i, (label, present)) in [
+        ("AGENTS.md", has_agents_md),
+        ("CLAUDE.md", has_claude_md),
+        ("AI.md", has_ai_md),
+        ("DESIGN.md", has_design_md),
+        ("guides/index.json", has_guides_index),
+        (".claude-plugin", has_claude_plugin),
+        ("gemini-extension.json", has_gemini_extension),
+        (".mcp.json", has_mcp_json),
+        ("server.json", has_server_json),
+        ("readme.spec.json", has_readme_spec),
+    ]
+    .iter()
+    .enumerate()
+    {
+        if i > 0 {
+            readiness_summary.push_str(" | ");
+        }
+        readiness_summary.push_str(label);
+        readiness_summary.push_str(": ");
+        readiness_summary.push_str(if *present { "present" } else { "missing" });
+    }
+    readiness_summary.push_str(" | Skills: ");
+    if skill_files.is_empty() {
+        readiness_summary.push('0');
     } else {
-        format!(" | Security: {} warning(s)", security_warnings.len())
-    };
-    let hype_note = if hype_phrases.is_empty() {
-        String::new()
-    } else {
-        format!(" | Hype prose: {}", hype_phrases.join(", "))
-    };
-
-    let readiness_summary = format!(
-        "AGENTS.md: {} | CLAUDE.md: {} | AI.md: {} | DESIGN.md: {} | guides/index.json: {} | .claude-plugin: {} | gemini-extension.json: {} | .mcp.json: {} | server.json: {} | readme.spec.json: {} | Skills: {} | LICENSE: {}{}{}",
-        if has_agents_md { "present" } else { "missing" },
-        if has_claude_md { "present" } else { "missing" },
-        if has_ai_md { "present" } else { "missing" },
-        if has_design_md { "present" } else { "missing" },
-        if has_guides_index { "present" } else { "missing" },
-        if has_claude_plugin { "present" } else { "missing" },
-        if has_gemini_extension { "present" } else { "missing" },
-        if has_mcp_json { "present" } else { "missing" },
-        if has_server_json { "present" } else { "missing" },
-        if has_readme_spec { "present" } else { "missing" },
-        if skill_files.is_empty() {
-            "0".to_string()
-        } else {
-            format!("{} ({})", skill_files.len(), skill_files.join(", "))
-        },
-        license_type,
-        warn_note,
-        hype_note,
-    );
+        readiness_summary.push_str(&skill_files.len().to_string());
+        readiness_summary.push_str(" (");
+        readiness_summary.push_str(&skill_files.join(", "));
+        readiness_summary.push(')');
+    }
+    readiness_summary.push_str(" | LICENSE: ");
+    readiness_summary.push_str(&license_type);
+    if !security_warnings.is_empty() {
+        readiness_summary.push_str(" | Security: ");
+        readiness_summary.push_str(&security_warnings.len().to_string());
+        readiness_summary.push_str(" warning(s)");
+    }
+    if !hype_phrases.is_empty() {
+        readiness_summary.push_str(" | Hype prose: ");
+        readiness_summary.push_str(&hype_phrases.join(", "));
+    }
 
     AgentLicenseReadiness {
         has_agents_md,
