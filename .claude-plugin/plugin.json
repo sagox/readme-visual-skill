@@ -1,7 +1,7 @@
 {
   "name": "readme-visual-skill",
-  "version": "0.5.0",
-  "description": "Zero-dependency README transformer (6 archetypes + interactive step-through & git-diff explain walkthroughs), visual auditor (0-100 + AGENTS.md/AI.md/DESIGN.md/guides/index.json/server.json/safety readiness), and clustered 54-icon dark/light SVG + draw.io generator.",
+  "version": "0.6.0",
+  "description": "Zero-dependency README transformer (6 archetypes + interactive explain --diff walkthroughs), visual & anti-slop auditor (0-100 + AGENTS.md/AI.md/DESIGN.md/gemini-extension.json/server.json/readme.spec.json/safety), 58-icon strip generator, and clustered SVG + draw.io + React TSX exporter.",
   "author": {
     "name": "sagox",
     "url": "https://github.com/sagox"

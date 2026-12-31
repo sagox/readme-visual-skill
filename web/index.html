@@ -17,6 +17,7 @@
       <div class="mode-switch" role="tablist" aria-label="Studio Tabs">
         <button id="tab-hero" class="tab active" type="button" data-tab="hero">Hero Banner</button>
         <button id="tab-flow" class="tab" type="button" data-tab="flow">System Flow</button>
+        <button id="tab-icons" class="tab" type="button" data-tab="icons">Icon Strip</button>
         <button id="tab-bench" class="tab" type="button" data-tab="bench">Benchmark Card</button>
         <button id="tab-audit" class="tab" type="button" data-tab="audit">README Audit</button>
         <button id="tab-transform" class="tab" type="button" data-tab="transform">Transform</button>
@@ -39,7 +40,8 @@
       <span class="label">Presets:</span>
       <button class="chip" type="button" data-preset="hero-studio">Hero: CLI Flagship</button>
       <button class="chip" type="button" data-preset="flow-stack">Flow: Stack Icons</button>
-      <button class="chip" type="button" data-preset="flow-fullstack">Flow: Clustered Full-Stack (54 Icons)</button>
+      <button class="chip" type="button" data-preset="flow-fullstack">Flow: Clustered Full-Stack (58 Icons)</button>
+      <button class="chip" type="button" data-preset="icons-strip">Icons: 58-Icon Strip</button>
       <button class="chip" type="button" data-preset="flow-agent">Flow: Agent Pipeline</button>
       <button class="chip" type="button" data-preset="bench-rust">Bench: Rust vs Python</button>
       <button class="chip" type="button" data-preset="audit-slop">Audit: AI-Slop README</button>
@@ -60,23 +62,23 @@
         </label>
         <label class="field">
           <span>Eyebrow</span>
-          <input id="hero-eyebrow" type="text" value="ZERO-DEPENDENCY VISUAL KIT v0.5" />
+          <input id="hero-eyebrow" type="text" value="ZERO-DEPENDENCY VISUAL KIT v0.6" />
         </label>
         <label class="field full">
           <span>Subtitle</span>
-          <input id="hero-subtitle" type="text" value="Explain --diff walkthroughs, flow --format drawio, 54 brand vector icons, and 100/100 README transform in ~2 ms." />
+          <input id="hero-subtitle" type="text" value="Explain --diff walkthroughs, 58-icon strips, flow --format react/drawio, and 100/100 README transform in ~2 ms." />
         </label>
         <label class="field full">
           <span>Metrics (comma-separated pills)</span>
-          <input id="hero-metrics" type="text" value="698 KB Rust binary, 54 brand vector icons, explain --diff, flow --format drawio" />
+          <input id="hero-metrics" type="text" value="58 brand vector icons, 1-line icon strips, flow --format react, explain --diff" />
         </label>
       </div>
     </section>
 
     <section class="panel hidden" id="panel-flow">
       <div class="panel-head">
-        <h2>System Flow Spec (54 Brand Vector Icons + Cluster Containers)</h2>
-        <span class="hint">Supports A -&gt; B, fan-out, -[RPC]-&gt;, 54 [tag] brand marks, [group:Label] clusters, or CLI: readme-visual-skill flow --from . --format drawio</span>
+        <h2>System Flow Spec (58 Brand Vector Icons + Cluster Containers + React TSX)</h2>
+        <span class="hint">Supports A -&gt; B, fan-out, -[RPC]-&gt;, 58 [tag] brand marks, [group:Label] clusters, or CLI: readme-visual-skill flow --from . --format react</span>
       </div>
       <div class="form-grid">
         <label class="field full">
@@ -88,6 +90,27 @@
           <textarea id="flow-spec" spellcheck="false">Next.js UI [nextjs][group:Client &amp; Edge] -[edge]-&gt; Vercel [vercel][group:Client &amp; Edge], Clerk [clerk][group:Client &amp; Edge]
 Vercel [vercel][group:Client &amp; Edge] -[query]-&gt; Drizzle ORM [drizzle][group:Data &amp; Storage] -&gt; Neon DB [neon][group:Data &amp; Storage]
 Vercel [vercel][group:Client &amp; Edge] -[agents]-&gt; Claude [anthropic][group:AI &amp; Billing], Stripe [stripe][group:AI &amp; Billing], MCP [mcp][group:AI &amp; Billing]</textarea>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="panel-icons">
+      <div class="panel-head">
+        <h2>Adaptive Tech-Stack Icon Strip (58 Vector Brand Marks)</h2>
+        <span class="hint">Zero external CDNs · CLI: readme-visual-skill icons --list rust,hono,drizzle,typst,aseprite,trino --mode both --picture</span>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span>Strip Title (optional)</span>
+          <input id="icons-title" type="text" value="Core Stack &amp; Ecosystem Support" />
+        </label>
+        <label class="field">
+          <span>Icons Per Row</span>
+          <input id="icons-per-row" type="number" min="1" max="16" value="7" />
+        </label>
+        <label class="field full">
+          <span>Ecosystems (comma-separated: rust, go, hono, drizzle, neon, typst, aseprite, presto, trino, claude, mcp, wasm...)</span>
+          <textarea id="icons-list" spellcheck="false">rust, hono, drizzle, neon, turborepo, biome, typst, aseprite, presto, trino, claude, mcp, wasm, docker</textarea>
         </label>
       </div>
     </section>
@@ -123,8 +146,8 @@ Python3 audit baseline:41.73:ms</textarea>
 
     <section class="panel hidden" id="panel-audit">
       <div class="panel-head">
-        <h2>README.md Auditor (10 Checks · Agent, Security &amp; License Readiness)</h2>
-        <span class="hint">Detects ASCII box-drawing art, emoji bloat, missing &lt;picture&gt;, missing Limitations, AGENTS.md / CLAUDE.md / AI.md / DESIGN.md / guides/index.json / server.json / LICENSE</span>
+        <h2>README.md Auditor (10 Checks · Agent, Anti-Slop, Security &amp; License Readiness)</h2>
+        <span class="hint">Detects ASCII box-drawing art, hype prose, emoji bloat, missing &lt;picture&gt;, missing Limitations, AGENTS.md / CLAUDE.md / AI.md / DESIGN.md / gemini-extension.json / server.json / readme.spec.json / LICENSE</span>
       </div>
       <textarea id="audit-input" class="tall" spellcheck="false"></textarea>
     </section>
@@ -193,6 +216,7 @@ Python3 audit baseline:41.73:ms</textarea>
         <div class="head-actions">
           <button id="btn-copy-picture" class="btn secondary small" type="button">Copy &lt;picture&gt; Markdown</button>
           <button id="btn-download-svg" class="btn primary small" type="button">Download .svg</button>
+          <button id="btn-download-tsx" class="btn secondary small hidden" type="button">Download .tsx</button>
           <button id="btn-download-html" class="btn secondary small hidden" type="button">Download walkthrough.html</button>
           <button id="btn-copy-transform" class="btn primary small hidden" type="button">Copy Blueprint Markdown</button>
         </div>
@@ -226,7 +250,7 @@ Python3 audit baseline:41.73:ms</textarea>
   </main>
 
   <footer class="footer">
-    <span>readme-visual-skill v0.5.0 runs pure Rust std compiled to WebAssembly. Zero uploads, zero telemetry, zero external requests.</span>
+    <span>readme-visual-skill v0.6.0 runs pure Rust std compiled to WebAssembly. Zero uploads, zero telemetry, zero external requests.</span>
     <span><a href="https://github.com/sagox/readme-visual-skill#limitations--non-goals" target="_blank" rel="noopener noreferrer">Limitations &amp; Non-Goals</a></span>
   </footer>
 

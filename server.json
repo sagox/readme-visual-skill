@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sagox/readme-visual-skill",
+  "title": "readme-visual-skill",
+  "description": "Offline Rust CLI + 8-tool MCP 2.x server for 10-check README auditing, 58-icon strips, explain --diff walkthroughs, and clustered SVG / draw.io / React TSX generation.",
+  "version": "0.6.0",
+  "repository": {
+    "url": "https://github.com/sagox/readme-visual-skill",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "readme-visual-skill",
+      "version": "0.6.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

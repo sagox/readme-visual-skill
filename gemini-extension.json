@@ -1,0 +1,12 @@
+{
+  "name": "readme-visual-skill",
+  "version": "0.6.0",
+  "description": "Zero-dependency README transformer, 10-check anti-slop auditor, 58-icon strip generator, and clustered dark/light SVG + draw.io + React TSX exporter.",
+  "contextFileName": "SKILL.md",
+  "mcpServers": {
+    "readme-visual-skill": {
+      "command": "readme-visual-skill",
+      "args": ["mcp"]
+    }
+  }
+}

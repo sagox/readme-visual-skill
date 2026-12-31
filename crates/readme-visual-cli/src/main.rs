@@ -7,10 +7,10 @@ use std::process;
 
 use readme_visual_core::{
     audit_readme_with_files, collect_repo_files_with_content, explain_path, flow_drawio_from_path,
-    flow_from_path, inspect_project_files, parse_bench_rows, render_bench_card_svg,
-    render_flow_drawio, render_flow_svg, render_hero_svg, render_picture_snippet,
-    scaffold_project_from_files, transform_project, Archetype, AuditReport, BenchOptions,
-    ColorMode, FlowOptions, HeroOptions, Theme,
+    flow_from_path, flow_react_from_path, icons_from_path, inspect_project_files, parse_bench_rows,
+    render_bench_card_svg, render_flow_drawio, render_flow_react, render_flow_svg, render_hero_svg,
+    render_icon_strip_svg, render_picture_snippet, scaffold_project_from_files, transform_project,
+    Archetype, AuditReport, BenchOptions, ColorMode, FlowOptions, HeroOptions, IconsOptions, Theme,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,6 +23,7 @@ enum OutputFormat {
 enum FlowFormat {
     Svg,
     Drawio,
+    React,
 }
 
 impl FlowFormat {
@@ -30,8 +31,9 @@ impl FlowFormat {
         match s.trim().to_ascii_lowercase().as_str() {
             "svg" => Ok(FlowFormat::Svg),
             "drawio" | "mxfile" => Ok(FlowFormat::Drawio),
+            "react" | "tsx" => Ok(FlowFormat::React),
             other => Err(format!(
-                "unsupported flow format '{other}' (expected svg|drawio)"
+                "unsupported flow format '{other}' (expected svg|drawio|react)"
             )),
         }
     }
@@ -61,7 +63,8 @@ fn print_help() {
          USAGE:\n  \
            readme-visual-skill audit [PATH|-] [--format text|json] [--min-score N] [--strict]\n  \
            readme-visual-skill hero --title STR [--subtitle STR] [--metrics A,B,C] [--theme swiss|obsidian|editorial|terminal] [--mode dark|light|both] [--out PATH] [--picture]\n  \
-           readme-visual-skill flow [--spec STR | --from DIR | --file PATH | -] [--title STR] [--theme ...] [--mode dark|light|both] [--format svg|drawio] [--out PATH]\n  \
+           readme-visual-skill flow [--spec STR | --from DIR | --file PATH | -] [--title STR] [--theme ...] [--mode dark|light|both] [--format svg|drawio|react] [--out PATH]\n  \
+           readme-visual-skill icons [--list A,B,C | --from DIR] [--title STR] [--per-row N] [--theme ...] [--mode dark|light|both] [--out PATH] [--picture]\n  \
            readme-visual-skill bench-card --title STR --metric STR --rows \"name:val:unit,...\" [--theme ...] [--mode dark|light|both] [--out PATH] [--footer STR]\n  \
            readme-visual-skill scaffold [PATH] [--theme ...] [--out docs] [--write] [--format text|json]\n  \
            readme-visual-skill transform [PATH] [--archetype cli|agent-skill|mcp-server|library-sdk|web-app|research] [--theme ...] [--write] [--in-place] [--html] [--out docs] [--format text|json]\n  \
@@ -467,6 +470,28 @@ fn write_drawio_output(out_arg: Option<&str>, xml: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn write_react_output(out_arg: Option<&str>, tsx: &str) -> Result<(), String> {
+    match out_arg {
+        Some(raw_out) => {
+            let out_path = Path::new(raw_out);
+            let target = if matches!(
+                out_path.extension().and_then(|s| s.to_str()),
+                Some("tsx" | "jsx")
+            ) {
+                out_path.to_path_buf()
+            } else {
+                out_path.join("ArchitectureFlow.tsx")
+            };
+            ensure_parent(&target)?;
+            fs::write(&target, tsx)
+                .map_err(|e| format!("failed to write '{}': {e}", target.display()))?;
+            println!("wrote {}", target.display());
+        }
+        None => print!("{tsx}"),
+    }
+    Ok(())
+}
+
 fn run_flow(args: &[String]) -> Result<i32, String> {
     let mut spec: Option<String> = None;
     let mut from_dir: Option<String> = None;
@@ -568,6 +593,24 @@ fn run_flow(args: &[String]) -> Result<i32, String> {
             return Ok(0);
         }
 
+        if format == FlowFormat::React {
+            let react_mode = if mode == ModeArg::Light {
+                ColorMode::Light
+            } else {
+                ColorMode::Dark
+            };
+            let tsx = flow_react_from_path(
+                root,
+                &FlowOptions {
+                    title,
+                    theme,
+                    mode: react_mode,
+                },
+            )?;
+            write_react_output(out.as_deref(), &tsx)?;
+            return Ok(0);
+        }
+
         let dark_svg = if matches!(mode, ModeArg::Dark | ModeArg::Both) {
             Some(flow_from_path(
                 root,
@@ -643,6 +686,24 @@ fn run_flow(args: &[String]) -> Result<i32, String> {
         return Ok(0);
     }
 
+    if format == FlowFormat::React {
+        let react_mode = if mode == ModeArg::Light {
+            ColorMode::Light
+        } else {
+            ColorMode::Dark
+        };
+        let tsx = render_flow_react(
+            &final_spec,
+            &FlowOptions {
+                title,
+                theme,
+                mode: react_mode,
+            },
+        )?;
+        write_react_output(out.as_deref(), &tsx)?;
+        return Ok(0);
+    }
+
     let dark_svg = if matches!(mode, ModeArg::Dark | ModeArg::Both) {
         Some(render_flow_svg(
             &final_spec,
@@ -676,6 +737,156 @@ fn run_flow(args: &[String]) -> Result<i32, String> {
         light_svg.as_deref(),
         &title,
         false,
+    )?;
+    Ok(0)
+}
+
+fn run_icons(args: &[String]) -> Result<i32, String> {
+    let mut list_raw: Option<String> = None;
+    let mut from_dir: Option<String> = None;
+    let mut title: Option<String> = None;
+    let mut theme = Theme::Obsidian;
+    let mut mode = ModeArg::Dark;
+    let mut per_row: usize = 8;
+    let mut out: Option<String> = None;
+    let mut picture = false;
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--list" | "-l" => {
+                i += 1;
+                list_raw = Some(
+                    args.get(i)
+                        .ok_or("--list requires comma-separated icons")?
+                        .clone(),
+                );
+            }
+            "--from" => {
+                i += 1;
+                from_dir = Some(args.get(i).ok_or("--from requires a directory")?.clone());
+            }
+            "--title" => {
+                i += 1;
+                title = Some(args.get(i).ok_or("--title requires a value")?.clone());
+            }
+            "--per-row" => {
+                i += 1;
+                let v = args.get(i).ok_or("--per-row requires a number")?;
+                per_row = v.parse().map_err(|_| format!("invalid --per-row '{v}'"))?;
+            }
+            "--theme" => {
+                i += 1;
+                let v = args.get(i).ok_or("--theme requires a value")?;
+                theme = Theme::parse(v)?;
+            }
+            "--mode" => {
+                i += 1;
+                let v = args.get(i).ok_or("--mode requires a value")?;
+                mode = ModeArg::parse(v)?;
+            }
+            "--out" | "-o" => {
+                i += 1;
+                out = Some(args.get(i).ok_or("--out requires a path")?.clone());
+            }
+            "--picture" => picture = true,
+            "--help" | "-h" => {
+                print_help();
+                return Ok(0);
+            }
+            arg if arg.starts_with('-') => return Err(format!("unknown flag '{arg}'")),
+            arg => {
+                if list_raw.is_none() {
+                    list_raw = Some(arg.to_string());
+                } else {
+                    return Err(format!("unexpected argument '{arg}'"));
+                }
+            }
+        }
+        i += 1;
+    }
+
+    let alt = title.as_deref().unwrap_or("Tech Stack Icons").to_string();
+    if let Some(dir_str) = from_dir {
+        let root = Path::new(&dir_str);
+        let dark_svg = if matches!(mode, ModeArg::Dark | ModeArg::Both) {
+            Some(icons_from_path(
+                root,
+                &IconsOptions {
+                    title: title.clone(),
+                    items: Vec::new(),
+                    theme,
+                    mode: ColorMode::Dark,
+                    per_row,
+                },
+            )?)
+        } else {
+            None
+        };
+        let light_svg = if matches!(mode, ModeArg::Light | ModeArg::Both) {
+            Some(icons_from_path(
+                root,
+                &IconsOptions {
+                    title,
+                    items: Vec::new(),
+                    theme,
+                    mode: ColorMode::Light,
+                    per_row,
+                },
+            )?)
+        } else {
+            None
+        };
+        write_svg_output(
+            out.as_deref(),
+            "icons",
+            mode,
+            dark_svg.as_deref(),
+            light_svg.as_deref(),
+            &alt,
+            picture,
+        )?;
+        return Ok(0);
+    }
+
+    let raw = list_raw.ok_or("provide --list rust,hono,drizzle,typst or --from DIR")?;
+    let items: Vec<String> = raw
+        .split([',', '\n', ' '])
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    let dark_svg = if matches!(mode, ModeArg::Dark | ModeArg::Both) {
+        Some(render_icon_strip_svg(&IconsOptions {
+            title: title.clone(),
+            items: items.clone(),
+            theme,
+            mode: ColorMode::Dark,
+            per_row,
+        })?)
+    } else {
+        None
+    };
+    let light_svg = if matches!(mode, ModeArg::Light | ModeArg::Both) {
+        Some(render_icon_strip_svg(&IconsOptions {
+            title,
+            items,
+            theme,
+            mode: ColorMode::Light,
+            per_row,
+        })?)
+    } else {
+        None
+    };
+
+    write_svg_output(
+        out.as_deref(),
+        "icons",
+        mode,
+        dark_svg.as_deref(),
+        light_svg.as_deref(),
+        &alt,
+        picture,
     )?;
     Ok(0)
 }
@@ -1193,13 +1404,13 @@ fn run_completion(args: &[String]) -> Result<i32, String> {
     let shell = args.first().map(|s| s.as_str()).unwrap_or("");
     match shell {
         "bash" => println!(
-            "complete -W \"audit hero flow bench-card scaffold transform explain mcp completion\" readme-visual-skill"
+            "complete -W \"audit hero flow icons bench-card scaffold transform explain mcp completion\" readme-visual-skill"
         ),
         "zsh" => println!(
-            "#compdef readme-visual-skill\n_arguments '1:command:(audit hero flow bench-card scaffold transform explain mcp completion)'"
+            "#compdef readme-visual-skill\n_arguments '1:command:(audit hero flow icons bench-card scaffold transform explain mcp completion)'"
         ),
         "fish" => println!(
-            "complete -c readme-visual-skill -f -a \"audit hero flow bench-card scaffold transform explain mcp completion\""
+            "complete -c readme-visual-skill -f -a \"audit hero flow icons bench-card scaffold transform explain mcp completion\""
         ),
         _ => return Err("usage: readme-visual-skill completion <bash|zsh|fish>".to_string()),
     }
@@ -1220,6 +1431,7 @@ fn main() {
         Some("audit") => run_audit(&args[1..]),
         Some("hero") => run_hero(&args[1..]),
         Some("flow") => run_flow(&args[1..]),
+        Some("icons") => run_icons(&args[1..]),
         Some("bench-card") => run_bench_card(&args[1..]),
         Some("scaffold") => run_scaffold(&args[1..]),
         Some("transform") => run_transform(&args[1..]),

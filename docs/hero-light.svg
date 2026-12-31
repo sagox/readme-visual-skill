@@ -1,56 +1,57 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-label="readme-visual-skill">
   <defs>
     <linearGradient id="hero-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#f4f6f9"/>
+      <stop offset="0%" stop-color="#f8faff"/>
+      <stop offset="100%" stop-color="#eef2ff"/>
     </linearGradient>
     <linearGradient id="hero-accent" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#dc2626"/>
-      <stop offset="100%" stop-color="#0284c7"/>
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
     </linearGradient>
     <pattern id="hero-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e2e8f0" stroke-width="1" opacity="0.55"/>
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e0e7ff" stroke-width="1" opacity="0.55"/>
     </pattern>
   </defs>
   <rect width="1200" height="400" rx="16" fill="url(#hero-bg)"/>
   <rect x="1" y="1" width="1198" height="398" rx="15" fill="url(#hero-grid)"/>
-  <rect x="1" y="1" width="1198" height="398" rx="15" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
-  <rect x="24" y="44" width="6" height="312" rx="3" fill="url(#hero-accent)"/>
-  <line x1="64" y1="286" x2="760" y2="286" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4"/>
-  <rect x="64" y="48" width="307.8" height="28" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
-  <circle cx="79.0" cy="62" r="4" fill="#dc2626"/>
-  <text x="90.0" y="66" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="600" letter-spacing="0.06em">ZERO-DEPENDENCY VISUAL KIT v0.5</text>
-  <text x="64" y="128.0" fill="#0f172a" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="48" font-weight="700" letter-spacing="-0.02em">readme-visual-skill</text>
-  <text x="64" y="166.0" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="400">Interactive explain --diff walkthroughs, flow --format drawio, 54 brand</text>
-  <text x="64" y="194.0" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="400">icons &amp; 100/100 README transform.</text>
-  <rect x="816" y="48" width="320" height="232" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
-  <text x="834" y="74" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="0.08em">SWISS · LIGHT</text>
-  <line x1="832" y1="86" x2="1120" y2="86" stroke="#cbd5e1" stroke-width="1"/>
-  <rect x="834" y="108" width="78" height="32" rx="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
-  <text x="873" y="128" text-anchor="middle" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">INPUT</text>
-  <line x1="912" y1="124" x2="932" y2="124" stroke="#0284c7" stroke-width="1.5"/>
-  <rect x="932" y="108" width="78" height="32" rx="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
-  <text x="971" y="128" text-anchor="middle" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">CORE</text>
-  <line x1="1010" y1="124" x2="1030" y2="124" stroke="#0284c7" stroke-width="1.5"/>
-  <rect x="1030" y="108" width="78" height="32" rx="6" fill="#f1f5f9" stroke="#dc2626" stroke-width="1"/>
-  <text x="1069" y="128" text-anchor="middle" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">SVG</text>
-  <rect x="834" y="172" width="284" height="12" rx="6" fill="#f1f5f9"/>
-  <rect x="834" y="172" width="261.3" height="12" rx="6" fill="#16a34a"/>
-  <rect x="834" y="200" width="284" height="12" rx="6" fill="#f1f5f9"/>
-  <rect x="834" y="200" width="181.8" height="12" rx="6" fill="#0284c7"/>
-  <rect x="834" y="228" width="284" height="12" rx="6" fill="#f1f5f9"/>
-  <rect x="834" y="228" width="102.2" height="12" rx="6" fill="#dc2626"/>
-  <text x="834" y="262" fill="#475569" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">prefers-color-scheme: light</text>
-  <rect x="64.0" y="316.0" width="148.8" height="34.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
-  <circle cx="79.0" cy="333.0" r="4" fill="#16a34a"/>
-  <text x="90.0" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">681 KB binary</text>
-  <rect x="224.8" y="316.0" width="156.8" height="34.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
-  <circle cx="239.8" cy="333.0" r="4" fill="#0284c7"/>
-  <text x="250.8" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">54 brand icons</text>
-  <rect x="393.6" y="316.0" width="156.8" height="34.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
-  <circle cx="408.6" cy="333.0" r="4" fill="#dc2626"/>
-  <text x="419.6" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">explain --diff</text>
-  <rect x="562.5" y="316.0" width="205.2" height="34.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
-  <circle cx="577.5" cy="333.0" r="4" fill="#16a34a"/>
-  <text x="588.5" y="337.5" fill="#1e293b" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">flow --format drawio</text>
+  <rect x="1" y="1" width="1198" height="398" rx="15" fill="none" stroke="#c7d2fe" stroke-width="1.5"/>
+  <circle cx="980" cy="110" r="210" fill="#2563eb" opacity="0.08"/>
+  <circle cx="1060" cy="260" r="160" fill="#7c3aed" opacity="0.08"/>
+  <rect x="0" y="0" width="1200" height="4" rx="2" fill="url(#hero-accent)"/>
+  <rect x="64" y="48" width="307.8" height="28" rx="14" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1"/>
+  <circle cx="79.0" cy="62" r="4" fill="#2563eb"/>
+  <text x="90.0" y="66" fill="#4b5563" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="600" letter-spacing="0.06em">ZERO-DEPENDENCY VISUAL KIT v0.6</text>
+  <text x="64" y="128.0" fill="#111827" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="48" font-weight="700" letter-spacing="-0.02em">readme-visual-skill</text>
+  <text x="64" y="166.0" fill="#4b5563" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="400">58-icon strips, explain --diff walkthroughs, flow --format react/drawio &amp;</text>
+  <text x="64" y="194.0" fill="#4b5563" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif" font-size="20" font-weight="400">100/100 README audits in ~3 ms.</text>
+  <rect x="816" y="48" width="320" height="232" rx="12" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.2"/>
+  <text x="834" y="74" fill="#4b5563" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="0.08em">OBSIDIAN · LIGHT</text>
+  <line x1="832" y1="86" x2="1120" y2="86" stroke="#c7d2fe" stroke-width="1"/>
+  <rect x="834" y="108" width="78" height="32" rx="6" fill="#e0e7ff" stroke="#c7d2fe" stroke-width="1"/>
+  <text x="873" y="128" text-anchor="middle" fill="#111827" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">INPUT</text>
+  <line x1="912" y1="124" x2="932" y2="124" stroke="#7c3aed" stroke-width="1.5"/>
+  <rect x="932" y="108" width="78" height="32" rx="6" fill="#e0e7ff" stroke="#c7d2fe" stroke-width="1"/>
+  <text x="971" y="128" text-anchor="middle" fill="#111827" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">CORE</text>
+  <line x1="1010" y1="124" x2="1030" y2="124" stroke="#7c3aed" stroke-width="1.5"/>
+  <rect x="1030" y="108" width="78" height="32" rx="6" fill="#e0e7ff" stroke="#2563eb" stroke-width="1"/>
+  <text x="1069" y="128" text-anchor="middle" fill="#111827" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700">SVG</text>
+  <rect x="834" y="172" width="284" height="12" rx="6" fill="#e0e7ff"/>
+  <rect x="834" y="172" width="261.3" height="12" rx="6" fill="#059669"/>
+  <rect x="834" y="200" width="284" height="12" rx="6" fill="#e0e7ff"/>
+  <rect x="834" y="200" width="181.8" height="12" rx="6" fill="#7c3aed"/>
+  <rect x="834" y="228" width="284" height="12" rx="6" fill="#e0e7ff"/>
+  <rect x="834" y="228" width="102.2" height="12" rx="6" fill="#2563eb"/>
+  <text x="834" y="262" fill="#4b5563" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11">prefers-color-scheme: light</text>
+  <rect x="64.0" y="316.0" width="148.8" height="34.0" rx="8" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1"/>
+  <circle cx="79.0" cy="333.0" r="4" fill="#059669"/>
+  <text x="90.0" y="337.5" fill="#1e3a8a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">711 KB binary</text>
+  <rect x="224.8" y="316.0" width="156.8" height="34.0" rx="8" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1"/>
+  <circle cx="239.8" cy="333.0" r="4" fill="#7c3aed"/>
+  <text x="250.8" y="337.5" fill="#1e3a8a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">58 brand icons</text>
+  <rect x="393.6" y="316.0" width="197.1" height="34.0" rx="8" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1"/>
+  <circle cx="408.6" cy="333.0" r="4" fill="#2563eb"/>
+  <text x="419.6" y="337.5" fill="#1e3a8a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">React TSX + draw.io</text>
+  <rect x="602.8" y="316.0" width="148.8" height="34.0" rx="8" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1"/>
+  <circle cx="617.8" cy="333.0" r="4" fill="#059669"/>
+  <text x="628.8" y="337.5" fill="#1e3a8a" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="600">100/100 audit</text>
 </svg>

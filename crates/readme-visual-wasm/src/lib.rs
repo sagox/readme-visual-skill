@@ -3,9 +3,10 @@ use std::cell::RefCell;
 use readme_visual_core::json::parse_json;
 use readme_visual_core::{
     audit_readme_with_files, explain_project, parse_bench_rows,
-    render_bench_card_svg as core_render_bench, render_flow_svg as core_render_flow,
-    render_hero_svg as core_render_hero, transform_project, Archetype, BenchOptions, ColorMode,
-    FlowOptions, HeroOptions, Theme,
+    render_bench_card_svg as core_render_bench, render_flow_react as core_render_react,
+    render_flow_svg as core_render_flow, render_hero_svg as core_render_hero,
+    render_icon_strip_svg as core_render_icons, transform_project, Archetype, BenchOptions,
+    ColorMode, FlowOptions, HeroOptions, IconsOptions, Theme,
 };
 
 thread_local! {
@@ -100,57 +101,130 @@ pub unsafe extern "C" fn audit_readme_json(ptr: *const u8, len: usize) -> u32 {
     0
 }
 
-/// Expects JSON `{"title":"...","subtitle":"...","metrics":[...],"theme":"swiss","mode":"dark","eyebrow":null}`.
-/// # Safety
-/// `ptr` must point to `len` valid UTF-8 bytes.
-#[no_mangle]
-pub unsafe extern "C" fn render_hero_svg(ptr: *const u8, len: usize) -> u32 {
+unsafe fn parse_wasm_json(
+    ptr: *const u8,
+    len: usize,
+) -> Option<readme_visual_core::json::JsonValue> {
     let slice = std::slice::from_raw_parts(ptr, len);
     let Ok(input) = std::str::from_utf8(slice) else {
         set_result(b"invalid UTF-8 input".to_vec());
-        return 1;
+        return None;
     };
-    let json = match parse_json(input) {
-        Ok(v) => v,
+    match parse_json(input) {
+        Ok(v) => Some(v),
         Err(e) => {
             set_result(e.to_string().into_bytes());
-            return 1;
+            None
         }
-    };
-    let title = json.get_str("title").unwrap_or("Project").to_string();
-    let subtitle = json
-        .get_str("subtitle")
-        .unwrap_or("Zero-dependency local utility")
-        .to_string();
-    let metrics = match json.get("metrics") {
-        Some(v) if v.as_array().is_some() => v
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter_map(|x| x.as_str().map(|s| s.to_string()))
-            .collect(),
-        Some(v) if v.as_str().is_some() => v
-            .as_str()
-            .unwrap()
-            .split(',')
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .collect(),
-        _ => vec!["<1 MB binary".to_string(), "MIT License".to_string()],
-    };
-    let theme = match Theme::parse(json.get_str("theme").unwrap_or("swiss")) {
+    }
+}
+
+fn parse_theme_mode_with(
+    json: &readme_visual_core::json::JsonValue,
+    default_theme: &str,
+) -> Option<(Theme, ColorMode)> {
+    let theme = match Theme::parse(json.get_str("theme").unwrap_or(default_theme)) {
         Ok(t) => t,
         Err(e) => {
             set_result(e.into_bytes());
-            return 1;
+            return None;
         }
     };
     let mode = match ColorMode::parse(json.get_str("mode").unwrap_or("dark")) {
         Ok(m) => m,
         Err(e) => {
             set_result(e.into_bytes());
-            return 1;
+            return None;
         }
+    };
+    Some((theme, mode))
+}
+
+fn parse_theme_mode(json: &readme_visual_core::json::JsonValue) -> Option<(Theme, ColorMode)> {
+    parse_theme_mode_with(json, "obsidian")
+}
+
+fn parse_str_list(
+    json: &readme_visual_core::json::JsonValue,
+    key: &str,
+    split_spaces: bool,
+) -> Vec<String> {
+    match json.get(key) {
+        Some(v) if v.as_array().is_some() => v
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|x| x.as_str().map(|s| s.to_string()))
+            .collect(),
+        Some(v) if v.as_str().is_some() => {
+            let s = v.as_str().unwrap();
+            if split_spaces {
+                s.split([',', '\n', ' '])
+                    .map(|p| p.trim().to_string())
+                    .filter(|p| !p.is_empty())
+                    .collect()
+            } else {
+                s.split([',', '\n'])
+                    .map(|p| p.trim().to_string())
+                    .filter(|p| !p.is_empty())
+                    .collect()
+            }
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn parse_files_list(json: &readme_visual_core::json::JsonValue) -> Vec<(String, String)> {
+    json.get("files")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    let p = item.get_str("path")?.to_string();
+                    let c = item.get_str("content").unwrap_or("").to_string();
+                    Some((p, c))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn finish_result(res: Result<String, String>) -> u32 {
+    match res {
+        Ok(out) => {
+            set_result(out.into_bytes());
+            0
+        }
+        Err(e) => {
+            set_result(e.into_bytes());
+            1
+        }
+    }
+}
+
+/// Expects JSON `{"title":"...","subtitle":"...","metrics":[...],"theme":"swiss","mode":"dark","eyebrow":null}`.
+/// # Safety
+/// `ptr` must point to `len` valid UTF-8 bytes.
+#[no_mangle]
+pub unsafe extern "C" fn render_hero_svg(ptr: *const u8, len: usize) -> u32 {
+    let Some(json) = parse_wasm_json(ptr, len) else {
+        return 1;
+    };
+    let title = json.get_str("title").unwrap_or("Project").to_string();
+    let subtitle = json
+        .get_str("subtitle")
+        .unwrap_or("Zero-dependency local utility")
+        .to_string();
+    let metrics = if json
+        .get("metrics")
+        .is_some_and(|v| v.as_array().is_some() || v.as_str().is_some())
+    {
+        parse_str_list(&json, "metrics", false)
+    } else {
+        vec!["<1 MB binary".to_string(), "MIT License".to_string()]
+    };
+    let Some((theme, mode)) = parse_theme_mode_with(&json, "swiss") else {
+        return 1;
     };
     let eyebrow = json.get_str("eyebrow").map(|s| s.to_string());
 
@@ -171,48 +245,18 @@ pub unsafe extern "C" fn render_hero_svg(ptr: *const u8, len: usize) -> u32 {
 /// `ptr` must point to `len` valid UTF-8 bytes.
 #[no_mangle]
 pub unsafe extern "C" fn render_flow_svg(ptr: *const u8, len: usize) -> u32 {
-    let slice = std::slice::from_raw_parts(ptr, len);
-    let Ok(input) = std::str::from_utf8(slice) else {
-        set_result(b"invalid UTF-8 input".to_vec());
+    let Some(json) = parse_wasm_json(ptr, len) else {
         return 1;
-    };
-    let json = match parse_json(input) {
-        Ok(v) => v,
-        Err(e) => {
-            set_result(e.to_string().into_bytes());
-            return 1;
-        }
     };
     let spec = json.get_str("spec").unwrap_or("");
     let title = json
         .get_str("title")
         .unwrap_or("System Architecture")
         .to_string();
-    let theme = match Theme::parse(json.get_str("theme").unwrap_or("swiss")) {
-        Ok(t) => t,
-        Err(e) => {
-            set_result(e.into_bytes());
-            return 1;
-        }
+    let Some((theme, mode)) = parse_theme_mode_with(&json, "swiss") else {
+        return 1;
     };
-    let mode = match ColorMode::parse(json.get_str("mode").unwrap_or("dark")) {
-        Ok(m) => m,
-        Err(e) => {
-            set_result(e.into_bytes());
-            return 1;
-        }
-    };
-
-    match core_render_flow(spec, &FlowOptions { title, theme, mode }) {
-        Ok(svg) => {
-            set_result(svg.into_bytes());
-            0
-        }
-        Err(e) => {
-            set_result(e.into_bytes());
-            1
-        }
-    }
+    finish_result(core_render_flow(spec, &FlowOptions { title, theme, mode }))
 }
 
 /// Expects JSON `{"title":"...","metric":"Latency (ms)","rows":"A:1.2:ms,B:40:ms","theme":"swiss","mode":"dark","footer":"..."}`.
@@ -220,17 +264,8 @@ pub unsafe extern "C" fn render_flow_svg(ptr: *const u8, len: usize) -> u32 {
 /// `ptr` must point to `len` valid UTF-8 bytes.
 #[no_mangle]
 pub unsafe extern "C" fn render_bench_card_svg(ptr: *const u8, len: usize) -> u32 {
-    let slice = std::slice::from_raw_parts(ptr, len);
-    let Ok(input) = std::str::from_utf8(slice) else {
-        set_result(b"invalid UTF-8 input".to_vec());
+    let Some(json) = parse_wasm_json(ptr, len) else {
         return 1;
-    };
-    let json = match parse_json(input) {
-        Ok(v) => v,
-        Err(e) => {
-            set_result(e.to_string().into_bytes());
-            return 1;
-        }
     };
     let title = json
         .get_str("title")
@@ -245,39 +280,19 @@ pub unsafe extern "C" fn render_bench_card_svg(ptr: *const u8, len: usize) -> u3
             return 1;
         }
     };
-    let theme = match Theme::parse(json.get_str("theme").unwrap_or("swiss")) {
-        Ok(t) => t,
-        Err(e) => {
-            set_result(e.into_bytes());
-            return 1;
-        }
-    };
-    let mode = match ColorMode::parse(json.get_str("mode").unwrap_or("dark")) {
-        Ok(m) => m,
-        Err(e) => {
-            set_result(e.into_bytes());
-            return 1;
-        }
+    let Some((theme, mode)) = parse_theme_mode_with(&json, "swiss") else {
+        return 1;
     };
     let footer = json.get_str("footer").map(|s| s.to_string());
 
-    match core_render_bench(&BenchOptions {
+    finish_result(core_render_bench(&BenchOptions {
         title,
         metric_label,
         rows,
         theme,
         mode,
         footer,
-    }) {
-        Ok(svg) => {
-            set_result(svg.into_bytes());
-            0
-        }
-        Err(e) => {
-            set_result(e.into_bytes());
-            1
-        }
-    }
+    }))
 }
 
 /// Expects JSON `{"project_name":"...","files":[{"path":"...","content":"..."}],"readme":"...","archetype":"auto","theme":"swiss","out_dir":"docs"}`.
@@ -285,26 +300,12 @@ pub unsafe extern "C" fn render_bench_card_svg(ptr: *const u8, len: usize) -> u3
 /// `ptr` must point to `len` valid UTF-8 bytes.
 #[no_mangle]
 pub unsafe extern "C" fn transform_project_json(ptr: *const u8, len: usize) -> u32 {
-    let slice = std::slice::from_raw_parts(ptr, len);
-    let Ok(input) = std::str::from_utf8(slice) else {
-        set_result(b"invalid UTF-8 input".to_vec());
+    let Some(json) = parse_wasm_json(ptr, len) else {
         return 1;
     };
-    let json = match parse_json(input) {
-        Ok(v) => v,
-        Err(e) => {
-            set_result(e.to_string().into_bytes());
-            return 1;
-        }
-    };
-
     let project_name = json.get_str("project_name").unwrap_or("my-project");
-    let theme = match Theme::parse(json.get_str("theme").unwrap_or("swiss")) {
-        Ok(t) => t,
-        Err(e) => {
-            set_result(e.into_bytes());
-            return 1;
-        }
+    let Some((theme, _)) = parse_theme_mode_with(&json, "swiss") else {
+        return 1;
     };
     let archetype = match json.get_str("archetype") {
         Some(s) if !s.trim().is_empty() && !s.eq_ignore_ascii_case("auto") => {
@@ -320,20 +321,7 @@ pub unsafe extern "C" fn transform_project_json(ptr: *const u8, len: usize) -> u
     };
     let out_dir = json.get_str("out_dir").unwrap_or("docs");
     let readme = json.get_str("readme");
-    let files: Vec<(String, String)> = json
-        .get("files")
-        .and_then(|v| v.as_array())
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|item| {
-                    let p = item.get_str("path")?.to_string();
-                    let c = item.get_str("content").unwrap_or("").to_string();
-                    Some((p, c))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-
+    let files = parse_files_list(&json);
     let res = transform_project(&files, project_name, readme, archetype, theme, out_dir);
     set_result(res.to_json().into_bytes());
     0
@@ -344,61 +332,64 @@ pub unsafe extern "C" fn transform_project_json(ptr: *const u8, len: usize) -> u
 /// `ptr` must point to `len` valid UTF-8 bytes.
 #[no_mangle]
 pub unsafe extern "C" fn explain_repo_json(ptr: *const u8, len: usize) -> u32 {
-    let slice = std::slice::from_raw_parts(ptr, len);
-    let Ok(input) = std::str::from_utf8(slice) else {
-        set_result(b"invalid UTF-8 input".to_vec());
+    let Some(json) = parse_wasm_json(ptr, len) else {
         return 1;
     };
-    let json = match parse_json(input) {
-        Ok(v) => v,
-        Err(e) => {
-            set_result(e.to_string().into_bytes());
-            return 1;
-        }
-    };
-
     let project_name = json.get_str("project_name").unwrap_or("my-project");
-    let theme = match Theme::parse(json.get_str("theme").unwrap_or("obsidian")) {
-        Ok(t) => t,
-        Err(e) => {
-            set_result(e.into_bytes());
-            return 1;
-        }
+    let Some((theme, _)) = parse_theme_mode(&json) else {
+        return 1;
     };
     let readme = json.get_str("readme");
-    let files: Vec<(String, String)> = json
-        .get("files")
-        .and_then(|v| v.as_array())
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|item| {
-                    let p = item.get_str("path")?.to_string();
-                    let c = item.get_str("content").unwrap_or("").to_string();
-                    Some((p, c))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    let changed_files: Vec<String> = match json.get("changed_files") {
-        Some(v) if v.as_array().is_some() => v
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter_map(|x| x.as_str().map(|s| s.to_string()))
-            .collect(),
-        Some(v) if v.as_str().is_some() => v
-            .as_str()
-            .unwrap()
-            .split([',', '\n'])
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .collect(),
-        _ => Vec::new(),
-    };
-
+    let files = parse_files_list(&json);
+    let changed_files = parse_str_list(&json, "changed_files", false);
     let res = explain_project(&files, project_name, readme, &changed_files, theme);
     set_result(res.to_json().into_bytes());
     0
+}
+
+/// Expects JSON `{"items":"rust,hono,drizzle,typst","title":"Tech Stack","theme":"obsidian","mode":"dark","per_row":8}`.
+/// # Safety
+/// `ptr` must point to `len` valid UTF-8 bytes.
+#[no_mangle]
+pub unsafe extern "C" fn render_icons_svg(ptr: *const u8, len: usize) -> u32 {
+    let Some(json) = parse_wasm_json(ptr, len) else {
+        return 1;
+    };
+    let items = parse_str_list(&json, "items", true);
+    let title = json
+        .get_str("title")
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    let Some((theme, mode)) = parse_theme_mode(&json) else {
+        return 1;
+    };
+    let per_row = json.get_u64("per_row").unwrap_or(8) as usize;
+    finish_result(core_render_icons(&IconsOptions {
+        title,
+        items,
+        theme,
+        mode,
+        per_row,
+    }))
+}
+
+/// Expects JSON `{"spec":"A -> B","title":"Architecture","theme":"obsidian","mode":"dark"}`.
+/// # Safety
+/// `ptr` must point to `len` valid UTF-8 bytes.
+#[no_mangle]
+pub unsafe extern "C" fn render_flow_react(ptr: *const u8, len: usize) -> u32 {
+    let Some(json) = parse_wasm_json(ptr, len) else {
+        return 1;
+    };
+    let spec = json.get_str("spec").unwrap_or("");
+    let title = json
+        .get_str("title")
+        .unwrap_or("System Architecture")
+        .to_string();
+    let Some((theme, mode)) = parse_theme_mode(&json) else {
+        return 1;
+    };
+    finish_result(core_render_react(spec, &FlowOptions { title, theme, mode }))
 }
 
 #[cfg(test)]
@@ -438,6 +429,21 @@ mod tests {
         assert!(flow_svg.contains("Gateway"));
         assert!(flow_svg.contains(">RS</text>"));
         assert!(flow_svg.contains(">PG</text>"));
+
+        let (rc_icons, icons_svg) = call_fn(
+            render_icons_svg,
+            r#"{"items":"rust,typst,aseprite,trino","title":"Stack","theme":"obsidian","mode":"dark","per_row":4}"#,
+        );
+        assert_eq!(rc_icons, 0);
+        assert!(icons_svg.contains(">Typst</text>"));
+        assert!(icons_svg.contains(">Aseprite</text>"));
+
+        let (rc_react, react_tsx) = call_fn(
+            render_flow_react,
+            r#"{"spec":"Gateway [go] -> Engine [rust]","title":"Flow","theme":"obsidian","mode":"dark"}"#,
+        );
+        assert_eq!(rc_react, 0);
+        assert!(react_tsx.contains("export function ArchitectureFlow()"));
 
         let (rc_bench, bench_svg) = call_fn(
             render_bench_card_svg,

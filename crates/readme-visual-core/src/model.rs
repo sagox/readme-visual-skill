@@ -269,6 +269,27 @@ impl Default for FlowOptions {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct IconsOptions {
+    pub title: Option<String>,
+    pub items: Vec<String>,
+    pub theme: Theme,
+    pub mode: ColorMode,
+    pub per_row: usize,
+}
+
+impl Default for IconsOptions {
+    fn default() -> Self {
+        Self {
+            title: None,
+            items: Vec::new(),
+            theme: Theme::Swiss,
+            mode: ColorMode::Dark,
+            per_row: 8,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct BenchRow {
     pub name: String,
@@ -344,48 +365,102 @@ pub struct AgentLicenseReadiness {
     pub has_claude_plugin: bool,
     pub has_codex_plugin: bool,
     pub has_cursor_plugin: bool,
+    pub has_gemini_extension: bool,
     pub has_mcp_json: bool,
     pub has_server_json: bool,
+    pub has_readme_spec: bool,
     pub skill_files: Vec<String>,
     pub license_type: String,
     pub security_warnings: Vec<String>,
+    pub hype_phrases: Vec<String>,
     pub readiness_summary: String,
 }
 
+fn push_kv_raw(out: &mut String, first: bool, key: &str) {
+    if !first {
+        out.push(',');
+    }
+    out.push('"');
+    out.push_str(key);
+    out.push_str("\":");
+}
+
+fn push_kv_str(out: &mut String, first: bool, key: &str, val: &str) {
+    push_kv_raw(out, first, key);
+    out.push_str(&escape_json_str(val));
+}
+
+fn push_kv_bool(out: &mut String, first: bool, key: &str, val: bool) {
+    push_kv_raw(out, first, key);
+    out.push_str(if val { "true" } else { "false" });
+}
+
+fn push_kv_usize(out: &mut String, first: bool, key: &str, val: usize) {
+    use std::fmt::Write;
+    push_kv_raw(out, first, key);
+    let _ = write!(out, "{val}");
+}
+
+fn push_json_array(out: &mut String, items: &[String]) {
+    out.push('[');
+    for (i, s) in items.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str(&escape_json_str(s));
+    }
+    out.push(']');
+}
+
+fn push_usize_array(out: &mut String, items: &[usize]) {
+    use std::fmt::Write;
+    out.push('[');
+    for (i, v) in items.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        let _ = write!(out, "{v}");
+    }
+    out.push(']');
+}
+
 impl AgentLicenseReadiness {
+    pub fn push_json(&self, out: &mut String) {
+        out.push('{');
+        for (i, (k, v)) in [
+            ("has_agents_md", self.has_agents_md),
+            ("has_claude_md", self.has_claude_md),
+            ("has_ai_md", self.has_ai_md),
+            ("has_design_md", self.has_design_md),
+            ("has_guides_index", self.has_guides_index),
+            ("has_claude_plugin", self.has_claude_plugin),
+            ("has_codex_plugin", self.has_codex_plugin),
+            ("has_cursor_plugin", self.has_cursor_plugin),
+            ("has_gemini_extension", self.has_gemini_extension),
+            ("has_mcp_json", self.has_mcp_json),
+            ("has_server_json", self.has_server_json),
+            ("has_readme_spec", self.has_readme_spec),
+        ]
+        .iter()
+        .enumerate()
+        {
+            push_kv_bool(out, i == 0, k, *v);
+        }
+        push_kv_raw(out, false, "skill_files");
+        push_json_array(out, &self.skill_files);
+        push_kv_str(out, false, "license_type", &self.license_type);
+        push_kv_raw(out, false, "security_warnings");
+        push_json_array(out, &self.security_warnings);
+        push_kv_raw(out, false, "hype_phrases");
+        push_json_array(out, &self.hype_phrases);
+        push_kv_str(out, false, "readiness_summary", &self.readiness_summary);
+        out.push('}');
+    }
+
     pub fn to_json(&self) -> String {
-        let skills_json: Vec<String> = self
-            .skill_files
-            .iter()
-            .map(|s| escape_json_str(s))
-            .collect();
-        let warn_json: Vec<String> = self
-            .security_warnings
-            .iter()
-            .map(|s| escape_json_str(s))
-            .collect();
-        format!(
-            concat!(
-                "{{\"has_agents_md\":{},\"has_claude_md\":{},\"has_ai_md\":{},\"has_design_md\":{},\"has_guides_index\":{},",
-                "\"has_claude_plugin\":{},\"has_codex_plugin\":{},\"has_cursor_plugin\":{},",
-                "\"has_mcp_json\":{},\"has_server_json\":{},\"skill_files\":[{}],",
-                "\"license_type\":{},\"security_warnings\":[{}],\"readiness_summary\":{}}}"
-            ),
-            self.has_agents_md,
-            self.has_claude_md,
-            self.has_ai_md,
-            self.has_design_md,
-            self.has_guides_index,
-            self.has_claude_plugin,
-            self.has_codex_plugin,
-            self.has_cursor_plugin,
-            self.has_mcp_json,
-            self.has_server_json,
-            skills_json.join(","),
-            escape_json_str(&self.license_type),
-            warn_json.join(","),
-            escape_json_str(&self.readiness_summary),
-        )
+        let mut out = String::with_capacity(384);
+        self.push_json(&mut out);
+        out
     }
 }
 
@@ -416,59 +491,55 @@ pub struct AuditReport {
 }
 
 impl AuditReport {
-    pub fn to_json(&self) -> String {
-        let ascii_json: Vec<String> = self.ascii_art_lines.iter().map(|l| l.to_string()).collect();
-        let broken_json: Vec<String> = self
-            .broken_links
-            .iter()
-            .map(|l| escape_json_str(l))
-            .collect();
-        let findings_json: Vec<String> = self
-            .findings
-            .iter()
-            .map(|f| {
-                let line_str = match f.line {
-                    Some(l) => l.to_string(),
-                    None => "null".to_string(),
-                };
-                let fix_str = match &f.fix_snippet {
-                    Some(s) => escape_json_str(s),
-                    None => "null".to_string(),
-                };
-                format!(
-                    concat!(
-                        "{{\"check_id\":{},\"title\":{},\"passed\":{},\"points\":{},\"max_points\":{},",
-                        "\"line\":{},\"detail\":{},\"fix_snippet\":{}}}"
-                    ),
-                    escape_json_str(&f.check_id),
-                    escape_json_str(&f.title),
-                    f.passed,
-                    f.points,
-                    f.max_points,
-                    line_str,
-                    escape_json_str(&f.detail),
-                    fix_str
-                )
-            })
-            .collect();
+    pub fn push_json(&self, out: &mut String) {
+        use std::fmt::Write;
+        out.push('{');
+        push_kv_usize(out, true, "score", self.score as usize);
+        push_kv_usize(out, false, "max_score", self.max_score as usize);
+        push_kv_str(out, false, "grade", &self.grade);
+        push_kv_usize(out, false, "line_count", self.line_count);
+        push_kv_usize(out, false, "emoji_count", self.emoji_count);
+        push_kv_raw(out, false, "ascii_art_lines");
+        push_usize_array(out, &self.ascii_art_lines);
+        push_kv_raw(out, false, "broken_links");
+        push_json_array(out, &self.broken_links);
+        push_kv_str(out, false, "summary", &self.summary);
+        push_kv_raw(out, false, "agent_license_readiness");
+        self.agent_license_readiness.push_json(out);
+        push_kv_raw(out, false, "findings");
+        out.push('[');
+        for (i, f) in self.findings.iter().enumerate() {
+            if i > 0 {
+                out.push(',');
+            }
+            out.push('{');
+            push_kv_str(out, true, "check_id", &f.check_id);
+            push_kv_str(out, false, "title", &f.title);
+            push_kv_bool(out, false, "passed", f.passed);
+            push_kv_usize(out, false, "points", f.points as usize);
+            push_kv_usize(out, false, "max_points", f.max_points as usize);
+            push_kv_raw(out, false, "line");
+            match f.line {
+                Some(l) => {
+                    let _ = write!(out, "{l}");
+                }
+                None => out.push_str("null"),
+            }
+            push_kv_str(out, false, "detail", &f.detail);
+            push_kv_raw(out, false, "fix_snippet");
+            match &f.fix_snippet {
+                Some(s) => out.push_str(&escape_json_str(s)),
+                None => out.push_str("null"),
+            }
+            out.push('}');
+        }
+        out.push_str("]}");
+    }
 
-        format!(
-            concat!(
-                "{{\"score\":{},\"max_score\":{},\"grade\":{},\"line_count\":{},",
-                "\"emoji_count\":{},\"ascii_art_lines\":[{}],\"broken_links\":[{}],",
-                "\"summary\":{},\"agent_license_readiness\":{},\"findings\":[{}]}}"
-            ),
-            self.score,
-            self.max_score,
-            escape_json_str(&self.grade),
-            self.line_count,
-            self.emoji_count,
-            ascii_json.join(","),
-            broken_json.join(","),
-            escape_json_str(&self.summary),
-            self.agent_license_readiness.to_json(),
-            findings_json.join(",")
-        )
+    pub fn to_json(&self) -> String {
+        let mut out = String::with_capacity(2048);
+        self.push_json(&mut out);
+        out
     }
 }
 
@@ -486,28 +557,25 @@ pub struct ProjectMetadata {
 }
 
 impl ProjectMetadata {
+    pub fn push_json(&self, out: &mut String) {
+        out.push('{');
+        push_kv_str(out, true, "name", &self.name);
+        push_kv_str(out, false, "description", &self.description);
+        push_kv_str(out, false, "language", &self.language);
+        push_kv_str(out, false, "version", &self.version);
+        push_kv_bool(out, false, "license_present", self.license_present);
+        push_kv_bool(out, false, "has_skill", self.has_skill);
+        push_kv_bool(out, false, "has_mcp", self.has_mcp);
+        push_kv_str(out, false, "install_cmd", &self.install_cmd);
+        push_kv_raw(out, false, "detected_files");
+        push_json_array(out, &self.detected_files);
+        out.push('}');
+    }
+
     pub fn to_json(&self) -> String {
-        let files: Vec<String> = self
-            .detected_files
-            .iter()
-            .map(|f| escape_json_str(f))
-            .collect();
-        format!(
-            concat!(
-                "{{\"name\":{},\"description\":{},\"language\":{},\"version\":{},",
-                "\"license_present\":{},\"has_skill\":{},\"has_mcp\":{},",
-                "\"install_cmd\":{},\"detected_files\":[{}]}}"
-            ),
-            escape_json_str(&self.name),
-            escape_json_str(&self.description),
-            escape_json_str(&self.language),
-            escape_json_str(&self.version),
-            self.license_present,
-            self.has_skill,
-            self.has_mcp,
-            escape_json_str(&self.install_cmd),
-            files.join(",")
-        )
+        let mut out = String::with_capacity(512);
+        self.push_json(&mut out);
+        out
     }
 }
 
@@ -524,26 +592,28 @@ pub struct ScaffoldBundle {
 }
 
 impl ScaffoldBundle {
+    pub fn push_json(&self, out: &mut String) {
+        out.push('{');
+        push_kv_raw(out, true, "metadata");
+        self.metadata.push_json(out);
+        push_kv_str(out, false, "hero_dark_svg", &self.hero_dark_svg);
+        push_kv_str(out, false, "hero_light_svg", &self.hero_light_svg);
+        push_kv_str(out, false, "architecture_svg", &self.architecture_svg);
+        push_kv_str(out, false, "bench_card_svg", &self.bench_card_svg);
+        push_kv_str(out, false, "picture_markdown", &self.picture_markdown);
+        push_kv_str(out, false, "gallery_markdown", &self.gallery_markdown);
+        push_kv_raw(out, false, "audit_before");
+        match &self.audit_before {
+            Some(a) => a.push_json(out),
+            None => out.push_str("null"),
+        }
+        out.push('}');
+    }
+
     pub fn to_json(&self) -> String {
-        let audit_json = match &self.audit_before {
-            Some(a) => a.to_json(),
-            None => "null".to_string(),
-        };
-        format!(
-            concat!(
-                "{{\"metadata\":{},\"hero_dark_svg\":{},\"hero_light_svg\":{},",
-                "\"architecture_svg\":{},\"bench_card_svg\":{},",
-                "\"picture_markdown\":{},\"gallery_markdown\":{},\"audit_before\":{}}}"
-            ),
-            self.metadata.to_json(),
-            escape_json_str(&self.hero_dark_svg),
-            escape_json_str(&self.hero_light_svg),
-            escape_json_str(&self.architecture_svg),
-            escape_json_str(&self.bench_card_svg),
-            escape_json_str(&self.picture_markdown),
-            escape_json_str(&self.gallery_markdown),
-            audit_json
-        )
+        let mut out = String::with_capacity(4096);
+        self.push_json(&mut out);
+        out
     }
 }
 
@@ -566,35 +636,58 @@ pub struct TransformResult {
 
 impl TransformResult {
     pub fn to_json(&self) -> String {
-        let tags_json: Vec<String> = self.stack_tags.iter().map(|t| escape_json_str(t)).collect();
-        let notes_json: Vec<String> = self.notes.iter().map(|n| escape_json_str(n)).collect();
-        let audit_before_json = match &self.audit_before {
-            Some(a) => a.to_json(),
-            None => "null".to_string(),
-        };
-        format!(
-            concat!(
-                "{{\"metadata\":{},\"archetype\":{},\"archetype_label\":{},\"stack_tags\":[{}],",
-                "\"recommended_hero_cmd\":{},\"recommended_flow_spec\":{},",
-                "\"recommended_flow_cmd\":{},\"recommended_bench_cmd\":{},",
-                "\"transformed_readme\":{},\"walkthrough_html\":{},\"audit_before\":{},\"audit_after\":{},",
-                "\"scaffold\":{},\"notes\":[{}]}}"
-            ),
-            self.metadata.to_json(),
-            escape_json_str(self.archetype.as_str()),
-            escape_json_str(self.archetype.label()),
-            tags_json.join(","),
-            escape_json_str(&self.recommended_hero_cmd),
-            escape_json_str(&self.recommended_flow_spec),
-            escape_json_str(&self.recommended_flow_cmd),
-            escape_json_str(&self.recommended_bench_cmd),
-            escape_json_str(&self.transformed_readme),
-            escape_json_str(&self.walkthrough_html),
-            audit_before_json,
-            self.audit_after.to_json(),
-            self.scaffold.to_json(),
-            notes_json.join(","),
-        )
+        let mut out = String::with_capacity(8192);
+        out.push('{');
+        push_kv_raw(&mut out, true, "metadata");
+        self.metadata.push_json(&mut out);
+        push_kv_str(&mut out, false, "archetype", self.archetype.as_str());
+        push_kv_str(&mut out, false, "archetype_label", self.archetype.label());
+        push_kv_raw(&mut out, false, "stack_tags");
+        push_json_array(&mut out, &self.stack_tags);
+        push_kv_str(
+            &mut out,
+            false,
+            "recommended_hero_cmd",
+            &self.recommended_hero_cmd,
+        );
+        push_kv_str(
+            &mut out,
+            false,
+            "recommended_flow_spec",
+            &self.recommended_flow_spec,
+        );
+        push_kv_str(
+            &mut out,
+            false,
+            "recommended_flow_cmd",
+            &self.recommended_flow_cmd,
+        );
+        push_kv_str(
+            &mut out,
+            false,
+            "recommended_bench_cmd",
+            &self.recommended_bench_cmd,
+        );
+        push_kv_str(
+            &mut out,
+            false,
+            "transformed_readme",
+            &self.transformed_readme,
+        );
+        push_kv_str(&mut out, false, "walkthrough_html", &self.walkthrough_html);
+        push_kv_raw(&mut out, false, "audit_before");
+        match &self.audit_before {
+            Some(a) => a.push_json(&mut out),
+            None => out.push_str("null"),
+        }
+        push_kv_raw(&mut out, false, "audit_after");
+        self.audit_after.push_json(&mut out);
+        push_kv_raw(&mut out, false, "scaffold");
+        self.scaffold.push_json(&mut out);
+        push_kv_raw(&mut out, false, "notes");
+        push_json_array(&mut out, &self.notes);
+        out.push('}');
+        out
     }
 }
 
@@ -610,27 +703,25 @@ pub struct ExplainStep {
 }
 
 impl ExplainStep {
+    pub fn push_json(&self, out: &mut String) {
+        out.push('{');
+        push_kv_usize(out, true, "step_index", self.step_index);
+        push_kv_str(out, false, "title", &self.title);
+        push_kv_str(out, false, "cluster", &self.cluster);
+        push_kv_str(out, false, "role", &self.role);
+        push_kv_raw(out, false, "nodes");
+        push_json_array(out, &self.nodes);
+        push_kv_raw(out, false, "files");
+        push_json_array(out, &self.files);
+        push_kv_raw(out, false, "changed_files");
+        push_json_array(out, &self.changed_files);
+        out.push('}');
+    }
+
     pub fn to_json(&self) -> String {
-        let nodes_j: Vec<String> = self.nodes.iter().map(|s| escape_json_str(s)).collect();
-        let files_j: Vec<String> = self.files.iter().map(|s| escape_json_str(s)).collect();
-        let ch_j: Vec<String> = self
-            .changed_files
-            .iter()
-            .map(|s| escape_json_str(s))
-            .collect();
-        format!(
-            concat!(
-                "{{\"step_index\":{},\"title\":{},\"cluster\":{},\"role\":{},",
-                "\"nodes\":[{}],\"files\":[{}],\"changed_files\":[{}]}}"
-            ),
-            self.step_index,
-            escape_json_str(&self.title),
-            escape_json_str(&self.cluster),
-            escape_json_str(&self.role),
-            nodes_j.join(","),
-            files_j.join(","),
-            ch_j.join(","),
-        )
+        let mut out = String::with_capacity(256);
+        self.push_json(&mut out);
+        out
     }
 }
 
@@ -650,31 +741,32 @@ pub struct ExplainResult {
 
 impl ExplainResult {
     pub fn to_json(&self) -> String {
-        let tags_j: Vec<String> = self.stack_tags.iter().map(|s| escape_json_str(s)).collect();
-        let ch_j: Vec<String> = self
-            .changed_files
-            .iter()
-            .map(|s| escape_json_str(s))
-            .collect();
-        let imp_j: Vec<String> = self.impacted_steps.iter().map(|i| i.to_string()).collect();
-        let steps_j: Vec<String> = self.steps.iter().map(|s| s.to_json()).collect();
-        format!(
-            concat!(
-                "{{\"metadata\":{},\"archetype\":{},\"archetype_label\":{},\"stack_tags\":[{}],",
-                "\"flow_spec\":{},\"architecture_svg\":{},\"changed_files\":[{}],",
-                "\"impacted_steps\":[{}],\"steps\":[{}],\"walkthrough_html\":{},\"summary\":{}}}"
-            ),
-            self.metadata.to_json(),
-            escape_json_str(self.archetype.as_str()),
-            escape_json_str(self.archetype.label()),
-            tags_j.join(","),
-            escape_json_str(&self.flow_spec),
-            escape_json_str(&self.architecture_svg),
-            ch_j.join(","),
-            imp_j.join(","),
-            steps_j.join(","),
-            escape_json_str(&self.walkthrough_html),
-            escape_json_str(&self.summary),
-        )
+        let mut out = String::with_capacity(8192);
+        out.push('{');
+        push_kv_raw(&mut out, true, "metadata");
+        self.metadata.push_json(&mut out);
+        push_kv_str(&mut out, false, "archetype", self.archetype.as_str());
+        push_kv_str(&mut out, false, "archetype_label", self.archetype.label());
+        push_kv_raw(&mut out, false, "stack_tags");
+        push_json_array(&mut out, &self.stack_tags);
+        push_kv_str(&mut out, false, "flow_spec", &self.flow_spec);
+        push_kv_str(&mut out, false, "architecture_svg", &self.architecture_svg);
+        push_kv_raw(&mut out, false, "changed_files");
+        push_json_array(&mut out, &self.changed_files);
+        push_kv_raw(&mut out, false, "impacted_steps");
+        push_usize_array(&mut out, &self.impacted_steps);
+        push_kv_raw(&mut out, false, "steps");
+        out.push('[');
+        for (i, s) in self.steps.iter().enumerate() {
+            if i > 0 {
+                out.push(',');
+            }
+            s.push_json(&mut out);
+        }
+        out.push(']');
+        push_kv_str(&mut out, false, "walkthrough_html", &self.walkthrough_html);
+        push_kv_str(&mut out, false, "summary", &self.summary);
+        out.push('}');
+        out
     }
 }
