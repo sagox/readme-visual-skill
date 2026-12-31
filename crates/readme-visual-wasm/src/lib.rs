@@ -3,9 +3,10 @@ use std::cell::RefCell;
 use readme_visual_core::json::parse_json;
 use readme_visual_core::{
     audit_readme_with_files, explain_project, parse_bench_rows,
-    render_bench_card_svg as core_render_bench, render_flow_svg as core_render_flow,
-    render_hero_svg as core_render_hero, transform_project, Archetype, BenchOptions, ColorMode,
-    FlowOptions, HeroOptions, Theme,
+    render_bench_card_svg as core_render_bench, render_flow_react as core_render_react,
+    render_flow_svg as core_render_flow, render_hero_svg as core_render_hero,
+    render_icon_strip_svg as core_render_icons, transform_project, Archetype, BenchOptions,
+    ColorMode, FlowOptions, HeroOptions, IconsOptions, Theme,
 };
 
 thread_local! {
@@ -401,6 +402,124 @@ pub unsafe extern "C" fn explain_repo_json(ptr: *const u8, len: usize) -> u32 {
     0
 }
 
+/// Expects JSON `{"items":"rust,hono,drizzle,typst","title":"Tech Stack","theme":"obsidian","mode":"dark","per_row":8}`.
+/// # Safety
+/// `ptr` must point to `len` valid UTF-8 bytes.
+#[no_mangle]
+pub unsafe extern "C" fn render_icons_svg(ptr: *const u8, len: usize) -> u32 {
+    let slice = std::slice::from_raw_parts(ptr, len);
+    let Ok(input) = std::str::from_utf8(slice) else {
+        set_result(b"invalid UTF-8 input".to_vec());
+        return 1;
+    };
+    let json = match parse_json(input) {
+        Ok(v) => v,
+        Err(e) => {
+            set_result(e.to_string().into_bytes());
+            return 1;
+        }
+    };
+    let items: Vec<String> = match json.get("items") {
+        Some(v) if v.as_array().is_some() => v
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|x| x.as_str().map(|s| s.to_string()))
+            .collect(),
+        Some(v) if v.as_str().is_some() => v
+            .as_str()
+            .unwrap()
+            .split([',', '\n', ' '])
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect(),
+        _ => Vec::new(),
+    };
+    let title = json
+        .get_str("title")
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    let theme = match Theme::parse(json.get_str("theme").unwrap_or("obsidian")) {
+        Ok(t) => t,
+        Err(e) => {
+            set_result(e.into_bytes());
+            return 1;
+        }
+    };
+    let mode = match ColorMode::parse(json.get_str("mode").unwrap_or("dark")) {
+        Ok(m) => m,
+        Err(e) => {
+            set_result(e.into_bytes());
+            return 1;
+        }
+    };
+    let per_row = json.get_u64("per_row").unwrap_or(8) as usize;
+    match core_render_icons(&IconsOptions {
+        title,
+        items,
+        theme,
+        mode,
+        per_row,
+    }) {
+        Ok(svg) => {
+            set_result(svg.into_bytes());
+            0
+        }
+        Err(e) => {
+            set_result(e.into_bytes());
+            1
+        }
+    }
+}
+
+/// Expects JSON `{"spec":"A -> B","title":"Architecture","theme":"obsidian","mode":"dark"}`.
+/// # Safety
+/// `ptr` must point to `len` valid UTF-8 bytes.
+#[no_mangle]
+pub unsafe extern "C" fn render_flow_react(ptr: *const u8, len: usize) -> u32 {
+    let slice = std::slice::from_raw_parts(ptr, len);
+    let Ok(input) = std::str::from_utf8(slice) else {
+        set_result(b"invalid UTF-8 input".to_vec());
+        return 1;
+    };
+    let json = match parse_json(input) {
+        Ok(v) => v,
+        Err(e) => {
+            set_result(e.to_string().into_bytes());
+            return 1;
+        }
+    };
+    let spec = json.get_str("spec").unwrap_or("");
+    let title = json
+        .get_str("title")
+        .unwrap_or("System Architecture")
+        .to_string();
+    let theme = match Theme::parse(json.get_str("theme").unwrap_or("obsidian")) {
+        Ok(t) => t,
+        Err(e) => {
+            set_result(e.into_bytes());
+            return 1;
+        }
+    };
+    let mode = match ColorMode::parse(json.get_str("mode").unwrap_or("dark")) {
+        Ok(m) => m,
+        Err(e) => {
+            set_result(e.into_bytes());
+            return 1;
+        }
+    };
+    match core_render_react(spec, &FlowOptions { title, theme, mode }) {
+        Ok(tsx) => {
+            set_result(tsx.into_bytes());
+            0
+        }
+        Err(e) => {
+            set_result(e.into_bytes());
+            1
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -438,6 +557,21 @@ mod tests {
         assert!(flow_svg.contains("Gateway"));
         assert!(flow_svg.contains(">RS</text>"));
         assert!(flow_svg.contains(">PG</text>"));
+
+        let (rc_icons, icons_svg) = call_fn(
+            render_icons_svg,
+            r#"{"items":"rust,typst,aseprite,trino","title":"Stack","theme":"obsidian","mode":"dark","per_row":4}"#,
+        );
+        assert_eq!(rc_icons, 0);
+        assert!(icons_svg.contains(">Typst</text>"));
+        assert!(icons_svg.contains(">Aseprite</text>"));
+
+        let (rc_react, react_tsx) = call_fn(
+            render_flow_react,
+            r#"{"spec":"Gateway [go] -> Engine [rust]","title":"Flow","theme":"obsidian","mode":"dark"}"#,
+        );
+        assert_eq!(rc_react, 0);
+        assert!(react_tsx.contains("export function ArchitectureFlow()"));
 
         let (rc_bench, bench_svg) = call_fn(
             render_bench_card_svg,

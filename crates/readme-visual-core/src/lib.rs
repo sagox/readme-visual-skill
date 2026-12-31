@@ -8,22 +8,25 @@ pub mod transform;
 pub use audit::{audit_readme, audit_readme_with_files};
 pub use model::{
     AgentLicenseReadiness, Archetype, AuditFinding, AuditReport, BenchOptions, BenchRow, ColorMode,
-    ExplainResult, ExplainStep, FlowOptions, HeroOptions, ProjectMetadata, ScaffoldBundle, Theme,
-    TransformResult,
+    ExplainResult, ExplainStep, FlowOptions, HeroOptions, IconsOptions, ProjectMetadata,
+    ScaffoldBundle, Theme, TransformResult,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use scaffold::{collect_repo_files, collect_repo_files_with_content};
 pub use scaffold::{inspect_project_files, scaffold_project, scaffold_project_from_files};
 pub use svg::{
-    escape_xml, parse_bench_rows, render_bench_card_svg, render_flow_drawio, render_flow_svg,
-    render_hero_svg, render_picture_snippet,
+    escape_xml, parse_bench_rows, render_bench_card_svg, render_flow_drawio, render_flow_react,
+    render_flow_svg, render_hero_svg, render_icon_strip_svg, render_picture_snippet,
 };
 pub use transform::{
     classify_archetype, explain_project, extract_stack_tags, flow_drawio_from_files,
-    flow_from_files, flow_spec_from_files, synthesize_flow_spec, transform_project,
+    flow_from_files, flow_react_from_files, flow_spec_from_files, icons_from_files,
+    synthesize_flow_spec, transform_project,
 };
 #[cfg(not(target_arch = "wasm32"))]
-pub use transform::{explain_path, flow_drawio_from_path, flow_from_path};
+pub use transform::{
+    explain_path, flow_drawio_from_path, flow_from_path, flow_react_from_path, icons_from_path,
+};
 
 #[cfg(test)]
 mod tests {
@@ -837,5 +840,81 @@ my-cli scan ./migrations --strict
                 .len(),
             3
         );
+    }
+
+    #[test]
+    fn icons_strip_and_react_tsx_support_58_ecosystems() {
+        let strip = render_icon_strip_svg(&IconsOptions {
+            title: Some("Core Stack".to_string()),
+            items: vec![
+                "rust".to_string(),
+                "typst".to_string(),
+                "aseprite".to_string(),
+                "presto".to_string(),
+                "trino".to_string(),
+            ],
+            theme: Theme::Obsidian,
+            mode: ColorMode::Dark,
+            per_row: 4,
+        })
+        .unwrap();
+        assert!(strip.starts_with("<svg "));
+        assert!(strip.contains("Core Stack"));
+        assert!(strip.contains("5 icons"));
+        assert!(strip.contains(">Rust</text>"));
+        assert!(strip.contains(">Typst</text>"));
+        assert!(strip.contains(">Aseprite</text>"));
+        assert!(strip.contains(">Presto</text>"));
+        assert!(strip.contains(">Trino</text>"));
+
+        let spec = "Docs [typst][group:Authoring] -[build]-> Query [trino][group:Analytics], Sprite [aseprite][group:Assets]";
+        let tsx = render_flow_react(
+            spec,
+            &FlowOptions {
+                title: "Pipeline TSX".to_string(),
+                theme: Theme::Swiss,
+                mode: ColorMode::Dark,
+            },
+        )
+        .unwrap();
+        assert!(tsx.contains("export function ArchitectureFlow()"));
+        assert!(tsx.contains("useState"));
+        assert!(tsx.contains("\"TY\""));
+        assert!(tsx.contains("\"TR\""));
+        assert!(tsx.contains("\"AS\""));
+    }
+
+    #[test]
+    fn audit_detects_hype_prose_gemini_extension_and_readme_spec() {
+        let mut files: Vec<(String, String)> = sample_repo_files()
+            .into_iter()
+            .map(|p| (p, "MIT License".to_string()))
+            .collect();
+        files.push(("gemini-extension.json".to_string(), "{}".to_string()));
+        files.push(("readme.spec.json".to_string(), "{}".to_string()));
+        let hype_md = "# Demo\n\nA blazingly fast tool that seamlessly revolutionizes DX.\n\n```bash\n# blazing fast in fence is ignored\n```\n";
+        let rep = audit_readme_with_files(hype_md, &files);
+        assert!(rep.agent_license_readiness.has_gemini_extension);
+        assert!(rep.agent_license_readiness.has_readme_spec);
+        assert!(rep
+            .agent_license_readiness
+            .hype_phrases
+            .contains(&"blazingly fast".to_string()));
+        assert!(rep
+            .agent_license_readiness
+            .hype_phrases
+            .contains(&"seamlessly".to_string()));
+        assert!(rep
+            .agent_license_readiness
+            .readiness_summary
+            .contains("gemini-extension.json: present"));
+        assert!(rep
+            .agent_license_readiness
+            .readiness_summary
+            .contains("readme.spec.json: present"));
+
+        let clean = audit_readme_with_files(sample_gold_readme(), &files);
+        assert!(clean.agent_license_readiness.hype_phrases.is_empty());
+        assert_eq!(clean.score, 100);
     }
 }

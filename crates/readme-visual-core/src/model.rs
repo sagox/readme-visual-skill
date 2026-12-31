@@ -269,6 +269,27 @@ impl Default for FlowOptions {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct IconsOptions {
+    pub title: Option<String>,
+    pub items: Vec<String>,
+    pub theme: Theme,
+    pub mode: ColorMode,
+    pub per_row: usize,
+}
+
+impl Default for IconsOptions {
+    fn default() -> Self {
+        Self {
+            title: None,
+            items: Vec::new(),
+            theme: Theme::Swiss,
+            mode: ColorMode::Dark,
+            per_row: 8,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct BenchRow {
     pub name: String,
@@ -344,11 +365,14 @@ pub struct AgentLicenseReadiness {
     pub has_claude_plugin: bool,
     pub has_codex_plugin: bool,
     pub has_cursor_plugin: bool,
+    pub has_gemini_extension: bool,
     pub has_mcp_json: bool,
     pub has_server_json: bool,
+    pub has_readme_spec: bool,
     pub skill_files: Vec<String>,
     pub license_type: String,
     pub security_warnings: Vec<String>,
+    pub hype_phrases: Vec<String>,
     pub readiness_summary: String,
 }
 
@@ -364,12 +388,17 @@ impl AgentLicenseReadiness {
             .iter()
             .map(|s| escape_json_str(s))
             .collect();
+        let hype_json: Vec<String> = self
+            .hype_phrases
+            .iter()
+            .map(|s| escape_json_str(s))
+            .collect();
         format!(
             concat!(
                 "{{\"has_agents_md\":{},\"has_claude_md\":{},\"has_ai_md\":{},\"has_design_md\":{},\"has_guides_index\":{},",
-                "\"has_claude_plugin\":{},\"has_codex_plugin\":{},\"has_cursor_plugin\":{},",
-                "\"has_mcp_json\":{},\"has_server_json\":{},\"skill_files\":[{}],",
-                "\"license_type\":{},\"security_warnings\":[{}],\"readiness_summary\":{}}}"
+                "\"has_claude_plugin\":{},\"has_codex_plugin\":{},\"has_cursor_plugin\":{},\"has_gemini_extension\":{},",
+                "\"has_mcp_json\":{},\"has_server_json\":{},\"has_readme_spec\":{},\"skill_files\":[{}],",
+                "\"license_type\":{},\"security_warnings\":[{}],\"hype_phrases\":[{}],\"readiness_summary\":{}}}"
             ),
             self.has_agents_md,
             self.has_claude_md,
@@ -379,11 +408,14 @@ impl AgentLicenseReadiness {
             self.has_claude_plugin,
             self.has_codex_plugin,
             self.has_cursor_plugin,
+            self.has_gemini_extension,
             self.has_mcp_json,
             self.has_server_json,
+            self.has_readme_spec,
             skills_json.join(","),
             escape_json_str(&self.license_type),
             warn_json.join(","),
+            hype_json.join(","),
             escape_json_str(&self.readiness_summary),
         )
     }

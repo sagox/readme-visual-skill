@@ -1,15 +1,32 @@
-# Visual Showcase Gallery (`readme-visual-skill v0.5.0`)
+# Visual Showcase Gallery (`readme-visual-skill v0.6.0`)
 
-Every diagram below was generated 100% offline in `< 2 ms` by a single 681 KB pure-Rust binary (`0` external crates, `0` headless browser dependencies) using `[group:Cluster]` containers and **54 brand vector icons** (plus editable `.drawio` export via `--format drawio`).
+Every diagram below was generated 100% offline in `~3 ms` by a single 711 KB pure-Rust binary (`0` external crates, `0` headless browser dependencies) using `[group:Cluster]` containers, **58 brand vector icons**, adaptive icon strips (`icons`), editable `.drawio` (`--format drawio`), and interactive React TSX (`--format react`).
 
 ---
 
-## 1. Full-Stack Hono + Turborepo + Inngest — 54 Brand Icons (`Obsidian Dark`)
+## 1. Adaptive 1-Line Tech-Stack Icon Strip (`icons` · 58 Brand Marks)
+
+```bash
+readme-visual-skill icons \
+  --list rust,hono,drizzle,neon,turborepo,biome,typst,aseprite,presto,trino,claude,mcp,wasm,docker \
+  --title "58-Icon Adaptive Stack Strip (Zero CDNs)" --per-row 7 --theme obsidian --mode both \
+  --out docs/showcase/icon-strip.svg --picture
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/showcase/icon-strip-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/showcase/icon-strip-light.svg" />
+  <img alt="58-Icon Adaptive Stack Strip" src="docs/showcase/icon-strip-dark.svg" width="100%" />
+</picture>
+
+---
+
+## 2. Full-Stack Hono + Turborepo + Typst — 58 Brand Icons (`Obsidian Dark`)
 
 ```bash
 readme-visual-skill flow \
-  --spec "Hono [hono][group:Edge API] -[dispatch]-> Turborepo [turborepo][group:Core Monorepo], Inngest [inngest][group:Core Monorepo]; Turborepo [turborepo][group:Core Monorepo] -[query]-> Drizzle [drizzle][group:Data & Storage] -> Neon [neon][group:Data & Storage]; Turborepo [turborepo][group:Core Monorepo] -[lint]-> Biome [biome][group:Quality]" \
-  --title "Full-Stack Hono + Turborepo — 54 Brand Icons" \
+  --spec "Hono [hono][group:Edge API] -[dispatch]-> Turborepo [turborepo][group:Core Monorepo], Inngest [inngest][group:Core Monorepo]; Turborepo [turborepo][group:Core Monorepo] -[query]-> Drizzle [drizzle][group:Data & Storage] -> Neon [neon][group:Data & Storage]; Turborepo [turborepo][group:Core Monorepo] -[docs & lint]-> Biome [biome][group:Quality & Docs], Typst [typst][group:Quality & Docs]" \
+  --title "Full-Stack Hono + Turborepo — 58 Brand Icons" \
   --theme obsidian --mode dark --out docs/showcase/fullstack-hono.svg
 ```
 
@@ -17,7 +34,7 @@ readme-visual-skill flow \
 
 ---
 
-## 2. Full-Stack AI SaaS — Clustered Architecture (`Obsidian Dark`)
+## 3. Full-Stack AI SaaS — Clustered Architecture (`Obsidian Dark`)
 
 ```bash
 readme-visual-skill flow \
@@ -30,7 +47,7 @@ readme-visual-skill flow \
 
 ---
 
-## 3. Local MCP Server — Clustered Architecture (`Terminal Dark`)
+## 4. Local MCP Server — Clustered Architecture (`Terminal Dark`)
 
 ```bash
 readme-visual-skill flow \
@@ -43,7 +60,7 @@ readme-visual-skill flow \
 
 ---
 
-## 4. Blood Toolchain — Clustered Architecture (`Swiss Light`)
+## 5. Blood Toolchain — Clustered Architecture (`Swiss Light`)
 
 ```bash
 readme-visual-skill flow \
@@ -56,9 +73,8 @@ readme-visual-skill flow \
 
 ---
 
-## 5. Interactive Step-Through & Git-Diff Walkthrough (`explain --diff` / `transform --html`)
+## 6. Interactive Step-Through Walkthrough & React TSX (`explain --diff` & `flow --format react`)
 
-Run `readme-visual-skill explain . --diff HEAD~1 --theme obsidian --out docs/walkthrough.html` to emit a self-contained single-file `docs/walkthrough.html` (`connect-src 'none'`, `Prev` / `Next` / `Step 1..N` playback, `←` / `→` keys, clickable SVG nodes/clusters, and `[CHANGED]` file cards).
-
-- Example artifact: [`docs/walkthrough.html`](docs/walkthrough.html)
+- Interactive offline HTML walkthrough: [`docs/walkthrough.html`](docs/walkthrough.html) (`readme-visual-skill explain . --diff HEAD~1 --out docs/walkthrough.html`)
+- Self-contained React TSX component: [`docs/ArchitectureFlow.tsx`](docs/ArchitectureFlow.tsx) (`readme-visual-skill flow --from . --format react --out docs/ArchitectureFlow.tsx`)
 - Before/After vector comparison: [`docs/before-after.svg`](docs/before-after.svg)

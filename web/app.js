@@ -53,9 +53,9 @@ const PRESETS = {
     theme: "swiss",
     mode: "dark",
     title: "readme-visual-skill",
-    eyebrow: "ZERO-DEPENDENCY VISUAL KIT v0.5",
-    subtitle: "Explain --diff walkthroughs, flow --format drawio, 54 brand vector icons, and 100/100 README transform in ~2 ms.",
-    metrics: "698 KB Rust binary, 54 brand vector icons, explain --diff, flow --format drawio"
+    eyebrow: "ZERO-DEPENDENCY VISUAL KIT v0.6",
+    subtitle: "Explain --diff walkthroughs, 58-icon strips, flow --format react/drawio, and 100/100 README transform in ~2 ms.",
+    metrics: "58 brand vector icons, 1-line icon strips, flow --format react, explain --diff"
   },
   "flow-stack": {
     tab: "flow",
@@ -69,9 +69,17 @@ const PRESETS = {
     tab: "flow",
     theme: "obsidian",
     mode: "dark",
-    flowTitle: "Full-Stack Hono & Turborepo — 54 Brand Icons",
+    flowTitle: "Full-Stack Hono & Turborepo — 58 Brand Icons",
     flowSpec:
-      "Hono API [hono][group:Client & Edge] -[queue]-> Inngest [inngest][group:Core Runtime], Turborepo [turborepo][group:Core Runtime]\nTurborepo [turborepo][group:Core Runtime] -[query]-> Drizzle ORM [drizzle][group:Data & Storage] -> Neon DB [neon][group:Data & Storage]\nTurborepo [turborepo][group:Core Runtime] -[checks]-> Biome [biome][group:Quality & CI], Herdr [herdr][group:Quality & CI], Alma [alma][group:Quality & CI]"
+      "Hono API [hono][group:Client & Edge] -[queue]-> Inngest [inngest][group:Core Runtime], Turborepo [turborepo][group:Core Runtime]\nTurborepo [turborepo][group:Core Runtime] -[query]-> Drizzle ORM [drizzle][group:Data & Storage] -> Neon DB [neon][group:Data & Storage]\nTurborepo [turborepo][group:Core Runtime] -[checks]-> Biome [biome][group:Quality & CI], Typst [typst][group:Docs], Trino [trino][group:Data & Storage]"
+  },
+  "icons-strip": {
+    tab: "icons",
+    theme: "obsidian",
+    mode: "dark",
+    iconsTitle: "58-Icon Adaptive Stack Strip",
+    iconsList: "rust, hono, drizzle, neon, turborepo, biome, typst, aseprite, presto, trino, claude, mcp, wasm, docker",
+    iconsPerRow: "7"
   },
   "flow-agent": {
     tab: "flow",
@@ -116,7 +124,7 @@ const PRESETS = {
       "",
       "# readme-visual-skill",
       "",
-      "**698 KB single-binary, zero-dependency README transformer, explain --diff & dark/light SVG/draw.io generator — ~2 ms offline.**",
+      "**<1 MB single-binary, zero-dependency README transformer, 58-icon strip, explain --diff & SVG/draw.io/React generator — ~2 ms offline.**",
       "",
       "<picture>",
       "  <source media=\"(prefers-color-scheme: dark)\" srcset=\"docs/hero-dark.svg\" />",
@@ -171,6 +179,7 @@ const elBtnMode = document.getElementById("btn-mode");
 const elBtnShare = document.getElementById("btn-share");
 const elBtnCopyPic = document.getElementById("btn-copy-picture");
 const elBtnDownloadSvg = document.getElementById("btn-download-svg");
+const elBtnDownloadTsx = document.getElementById("btn-download-tsx");
 const elBtnDownloadHtml = document.getElementById("btn-download-html");
 const elBtnCopyTransform = document.getElementById("btn-copy-transform");
 
@@ -199,6 +208,7 @@ const elExAll = document.getElementById("ex-all");
 const panels = {
   hero: document.getElementById("panel-hero"),
   flow: document.getElementById("panel-flow"),
+  icons: document.getElementById("panel-icons"),
   bench: document.getElementById("panel-bench"),
   audit: document.getElementById("panel-audit"),
   transform: document.getElementById("panel-transform"),
@@ -212,6 +222,10 @@ const elHeroMetrics = document.getElementById("hero-metrics");
 
 const elFlowTitle = document.getElementById("flow-title");
 const elFlowSpec = document.getElementById("flow-spec");
+
+const elIconsTitle = document.getElementById("icons-title");
+const elIconsPerRow = document.getElementById("icons-per-row");
+const elIconsList = document.getElementById("icons-list");
 
 const elBenchTitle = document.getElementById("bench-title");
 const elBenchMetric = document.getElementById("bench-metric");
@@ -497,7 +511,6 @@ function renderExplainView(data) {
 }
 
 function runCurrent() {
-  if (!wasmExports) return;
   const theme = elTheme.value;
   const mode = currentMode;
 
@@ -509,6 +522,7 @@ function runCurrent() {
     elExplainResults.classList.add("hidden");
     elBtnCopyPic.classList.add("hidden");
     elBtnDownloadSvg.classList.add("hidden");
+    elBtnDownloadTsx.classList.add("hidden");
     elBtnDownloadHtml.classList.add("hidden");
     elBtnCopyTransform.classList.add("hidden");
 
@@ -527,6 +541,7 @@ function runCurrent() {
     elExplainResults.classList.add("hidden");
     elBtnCopyPic.classList.add("hidden");
     elBtnDownloadSvg.classList.add("hidden");
+    elBtnDownloadTsx.classList.add("hidden");
     elBtnDownloadHtml.classList.remove("hidden");
     elBtnCopyTransform.classList.remove("hidden");
 
@@ -567,6 +582,7 @@ function runCurrent() {
     elExplainResults.classList.remove("hidden");
     elBtnCopyPic.classList.add("hidden");
     elBtnDownloadSvg.classList.add("hidden");
+    elBtnDownloadTsx.classList.add("hidden");
     elBtnDownloadHtml.classList.remove("hidden");
     elBtnCopyTransform.classList.add("hidden");
 
@@ -608,8 +624,10 @@ function runCurrent() {
   elExplainResults.classList.add("hidden");
   elBtnCopyPic.classList.remove("hidden");
   elBtnDownloadSvg.classList.remove("hidden");
+  elBtnDownloadTsx.classList.toggle("hidden", currentTab !== "flow");
   elBtnDownloadHtml.classList.add("hidden");
   elBtnCopyTransform.classList.add("hidden");
+  if (!wasmExports) return;
 
   if (currentTab === "hero") {
     elPreviewTitle.textContent = `Live Hero SVG (${theme} · ${mode})`;
@@ -638,6 +656,21 @@ function runCurrent() {
       renderSvgInto(res.text);
     } else {
       elSvgPreview.textContent = `Flow parse error: ${res.text}`;
+    }
+  } else if (currentTab === "icons") {
+    elPreviewTitle.textContent = `Live Icon Strip SVG (${theme} · ${mode})`;
+    const payload = JSON.stringify({
+      title: elIconsTitle.value,
+      items: elIconsList.value,
+      per_row: Number(elIconsPerRow.value) || 8,
+      theme,
+      mode
+    });
+    const res = callWasm("render_icons_svg", payload);
+    if (res.ok) {
+      renderSvgInto(res.text);
+    } else {
+      elSvgPreview.textContent = `Icon strip error: ${res.text}`;
     }
   } else if (currentTab === "bench") {
     elPreviewTitle.textContent = `Live Benchmark SVG (${theme} · ${mode})`;
@@ -685,6 +718,9 @@ function applyState(state) {
   if (state.metrics !== undefined) elHeroMetrics.value = state.metrics;
   if (state.flowTitle !== undefined) elFlowTitle.value = state.flowTitle;
   if (state.flowSpec !== undefined) elFlowSpec.value = state.flowSpec;
+  if (state.iconsTitle !== undefined) elIconsTitle.value = state.iconsTitle;
+  if (state.iconsList !== undefined) elIconsList.value = state.iconsList;
+  if (state.iconsPerRow !== undefined) elIconsPerRow.value = state.iconsPerRow;
   if (state.benchTitle !== undefined) elBenchTitle.value = state.benchTitle;
   if (state.benchMetric !== undefined) elBenchMetric.value = state.benchMetric;
   if (state.benchRows !== undefined) elBenchRows.value = state.benchRows;
@@ -712,6 +748,9 @@ function collectState() {
     metrics: elHeroMetrics.value,
     flowTitle: elFlowTitle.value,
     flowSpec: elFlowSpec.value,
+    iconsTitle: elIconsTitle.value,
+    iconsList: elIconsList.value,
+    iconsPerRow: elIconsPerRow.value,
     benchTitle: elBenchTitle.value,
     benchMetric: elBenchMetric.value,
     benchRows: elBenchRows.value,
@@ -766,6 +805,9 @@ for (const el of [
   elHeroMetrics,
   elFlowTitle,
   elFlowSpec,
+  elIconsTitle,
+  elIconsPerRow,
+  elIconsList,
   elBenchTitle,
   elBenchMetric,
   elBenchRows,
@@ -793,6 +835,24 @@ elBtnDownloadSvg.addEventListener("click", () => {
   URL.revokeObjectURL(url);
 });
 
+elBtnDownloadTsx.addEventListener("click", () => {
+  const payload = JSON.stringify({
+    title: elFlowTitle.value,
+    spec: elFlowSpec.value,
+    theme: elTheme.value,
+    mode: currentMode
+  });
+  const res = callWasm("render_flow_react", payload);
+  if (!res.ok) return;
+  const blob = new Blob([res.text], { type: "text/plain" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "ArchitectureFlow.tsx";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
 elBtnDownloadHtml.addEventListener("click", () => {
   if (!lastWalkthroughHtml) return;
   const blob = new Blob([lastWalkthroughHtml], { type: "text/html" });
@@ -805,13 +865,22 @@ elBtnDownloadHtml.addEventListener("click", () => {
 });
 
 elBtnCopyPic.addEventListener("click", async () => {
-  const stem = currentTab === "hero" ? "hero" : currentTab === "flow" ? "flow" : "bench-card";
+  const stem =
+    currentTab === "hero"
+      ? "hero"
+      : currentTab === "flow"
+        ? "flow"
+        : currentTab === "icons"
+          ? "icons"
+          : "bench-card";
   const alt =
     currentTab === "hero"
       ? elHeroTitle.value
       : currentTab === "flow"
         ? elFlowTitle.value
-        : elBenchTitle.value;
+        : currentTab === "icons"
+          ? elIconsTitle.value || "Tech Stack Icons"
+          : elBenchTitle.value;
   const snippet = `<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="docs/${stem}-dark.svg" />\n  <source media="(prefers-color-scheme: light)" srcset="docs/${stem}-light.svg" />\n  <img alt="${alt}" src="docs/${stem}-dark.svg" width="100%" />\n</picture>`;
   try {
     await navigator.clipboard.writeText(snippet);

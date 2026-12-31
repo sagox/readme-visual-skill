@@ -71,6 +71,51 @@ fn detect_license_from_readme_hint(readme_text: &str) -> Option<String> {
     }
 }
 
+fn detect_hype_phrases(readme_text: &str) -> Vec<String> {
+    const HYPE_TERMS: &[&str] = &[
+        "blazingly fast",
+        "blazing fast",
+        "revolutionize",
+        "game-changing",
+        "game changing",
+        "unlock the power",
+        "next-generation",
+        "seamlessly",
+        "supercharge your",
+        "elevate your workflow",
+        "cutting-edge",
+        "unleash the power",
+    ];
+    let mut found = Vec::new();
+    let mut in_fence = false;
+    for line in readme_text.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence {
+            continue;
+        }
+        let mut clean = String::with_capacity(line.len());
+        let mut in_tick = false;
+        for ch in line.chars() {
+            if ch == '`' {
+                in_tick = !in_tick;
+            } else if !in_tick {
+                clean.push(ch);
+            }
+        }
+        let lower = clean.to_ascii_lowercase();
+        for &term in HYPE_TERMS {
+            if lower.contains(term) && !found.iter().any(|x| x == term) {
+                found.push(term.to_string());
+            }
+        }
+    }
+    found
+}
+
 pub fn compute_agent_license_readiness(
     readme_text: &str,
     files_with_content: &[(String, String)],
@@ -83,8 +128,10 @@ pub fn compute_agent_license_readiness(
     let mut has_claude_plugin = false;
     let mut has_codex_plugin = false;
     let mut has_cursor_plugin = false;
+    let mut has_gemini_extension = false;
     let mut has_mcp_json = false;
     let mut has_server_json = false;
+    let mut has_readme_spec = false;
     let mut skill_files: Vec<String> = Vec::new();
     let mut has_license_file = false;
     let mut detected_license: Option<String> = None;
@@ -118,6 +165,9 @@ pub fn compute_agent_license_readiness(
         if lower == ".cursor-plugin/plugin.json" {
             has_cursor_plugin = true;
         }
+        if lower == "gemini-extension.json" {
+            has_gemini_extension = true;
+        }
         if lower == ".mcp.json" || lower == "mcp_config.json" {
             has_mcp_json = true;
             if lower_c.contains("curl ") && (lower_c.contains("| sh") || lower_c.contains("| bash"))
@@ -133,6 +183,9 @@ pub fn compute_agent_license_readiness(
         if lower == "server.json" || lower == ".mcp/server.json" {
             has_server_json = true;
         }
+        if lower == "readme.spec.json" {
+            has_readme_spec = true;
+        }
         if lower == "skill.md" || lower.ends_with("/skill.md") {
             skill_files.push(norm.clone());
         }
@@ -146,6 +199,7 @@ pub fn compute_agent_license_readiness(
 
     skill_files.sort();
     skill_files.dedup();
+    let hype_phrases = detect_hype_phrases(readme_text);
 
     let license_type = if let Some(kind) = detected_license {
         if kind == "Custom" {
@@ -164,24 +218,32 @@ pub fn compute_agent_license_readiness(
     } else {
         format!(" | Security: {} warning(s)", security_warnings.len())
     };
+    let hype_note = if hype_phrases.is_empty() {
+        String::new()
+    } else {
+        format!(" | Hype prose: {}", hype_phrases.join(", "))
+    };
 
     let readiness_summary = format!(
-        "AGENTS.md: {} | CLAUDE.md: {} | AI.md: {} | DESIGN.md: {} | guides/index.json: {} | .claude-plugin: {} | .mcp.json: {} | server.json: {} | Skills: {} | LICENSE: {}{}",
+        "AGENTS.md: {} | CLAUDE.md: {} | AI.md: {} | DESIGN.md: {} | guides/index.json: {} | .claude-plugin: {} | gemini-extension.json: {} | .mcp.json: {} | server.json: {} | readme.spec.json: {} | Skills: {} | LICENSE: {}{}{}",
         if has_agents_md { "present" } else { "missing" },
         if has_claude_md { "present" } else { "missing" },
         if has_ai_md { "present" } else { "missing" },
         if has_design_md { "present" } else { "missing" },
         if has_guides_index { "present" } else { "missing" },
         if has_claude_plugin { "present" } else { "missing" },
+        if has_gemini_extension { "present" } else { "missing" },
         if has_mcp_json { "present" } else { "missing" },
         if has_server_json { "present" } else { "missing" },
+        if has_readme_spec { "present" } else { "missing" },
         if skill_files.is_empty() {
             "0".to_string()
         } else {
             format!("{} ({})", skill_files.len(), skill_files.join(", "))
         },
         license_type,
-        warn_note
+        warn_note,
+        hype_note,
     );
 
     AgentLicenseReadiness {
@@ -193,11 +255,14 @@ pub fn compute_agent_license_readiness(
         has_claude_plugin,
         has_codex_plugin,
         has_cursor_plugin,
+        has_gemini_extension,
         has_mcp_json,
         has_server_json,
+        has_readme_spec,
         skill_files,
         license_type,
         security_warnings,
+        hype_phrases,
         readiness_summary,
     }
 }

@@ -1,7 +1,7 @@
 {
   "name": "readme-visual-skill",
-  "version": "0.5.0",
-  "description": "Zero-dependency README transformer (6 archetypes + interactive walkthroughs & explain --diff), visual auditor (0-100), and clustered 54-icon dark/light SVG + draw.io generator",
+  "version": "0.6.0",
+  "description": "Zero-dependency README transformer (explain --diff walkthroughs), anti-slop visual auditor (0-100), 58-icon stack strip, and clustered SVG + draw.io + React TSX generator",
   "license": "MIT",
   "repository": {
     "type": "git",

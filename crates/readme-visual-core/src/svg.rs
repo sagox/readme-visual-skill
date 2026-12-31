@@ -1,6 +1,8 @@
 use std::fmt::Write;
 
-use crate::model::{palette_for, BenchOptions, BenchRow, FlowOptions, HeroOptions, Palette, Theme};
+use crate::model::{
+    palette_for, BenchOptions, BenchRow, FlowOptions, HeroOptions, IconsOptions, Palette, Theme,
+};
 
 pub fn escape_xml(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -499,6 +501,9 @@ enum BrandMark {
     InngestStep,
     HerdTriangle,
     AlmaPetal,
+    TypstSerif,
+    AsepritePixel,
+    TrinoOrbit,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -768,6 +773,28 @@ const BADGE_TABLE: &[(&str, &str, &str, &str, BrandMark)] = &[
         "#ffffff",
         BrandMark::AlmaPetal,
     ),
+    ("typst", "TY", "#239dad", "#ffffff", BrandMark::TypstSerif),
+    (
+        "aseprite",
+        "AS",
+        "#7d929e",
+        "#ffffff",
+        BrandMark::AsepritePixel,
+    ),
+    (
+        "presto|prestodb",
+        "PS",
+        "#5890ff",
+        "#ffffff",
+        BrandMark::TrinoOrbit,
+    ),
+    (
+        "trino|trinodb",
+        "TR",
+        "#dd00a1",
+        "#ffffff",
+        BrandMark::TrinoOrbit,
+    ),
 ];
 
 fn lookup_builtin_badge(token: &str) -> Option<StackBadge> {
@@ -881,7 +908,14 @@ fn parse_node_annotations(raw: &str) -> (String, Option<String>, Option<String>)
     (label, tag_opt, group_opt)
 }
 
-fn render_brand_mark(svg: &mut String, mark: BrandMark, cx: f64, cy: f64, fg: &str) {
+fn render_brand_mark_scaled(
+    svg: &mut String,
+    mark: BrandMark,
+    cx: f64,
+    cy: f64,
+    fg: &str,
+    scale: f64,
+) {
     let shape = match mark {
         BrandMark::RustGear => concat!(
             "    <circle cx=\"0\" cy=\"0\" r=\"3.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-dasharray=\"1.8 1.2\" opacity=\"0.96\"/>\n",
@@ -980,11 +1014,31 @@ fn render_brand_mark(svg: &mut String, mark: BrandMark, cx: f64, cy: f64, fg: &s
             "    <path d=\"M 0 -2.2 L -2.2 1.8 M 0 -2.2 L 2.2 1.8 M -2.0 2.2 L 2.0 2.2\" stroke=\"currentColor\" stroke-width=\"1.1\" opacity=\"0.9\"/>\n",
         ),
         BrandMark::AlmaPetal => "    <path d=\"M 0 -4.2 L 1.6 -1.2 L 4.2 0 L 1.6 1.2 L 0 4.2 L -1.6 1.2 L -4.2 0 L -1.6 -1.2 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-linejoin=\"round\" opacity=\"0.95\"/>\n",
+        BrandMark::TypstSerif => "    <path d=\"M -3.2 -2.6 H 3.2 M 0 -2.6 V 2.8 Q 0 4.0 2.0 3.6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.55\" stroke-linecap=\"round\" opacity=\"0.95\"/>\n",
+        BrandMark::AsepritePixel => concat!(
+            "    <rect x=\"-3.8\" y=\"-3.4\" width=\"7.6\" height=\"6.8\" rx=\"1.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" opacity=\"0.95\"/>\n",
+            "    <line x1=\"-1.4\" y1=\"-1.2\" x2=\"-1.4\" y2=\"0.6\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><line x1=\"1.4\" y1=\"-1.2\" x2=\"1.4\" y2=\"0.6\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\"/>\n",
+        ),
+        BrandMark::TrinoOrbit => concat!(
+            "    <circle cx=\"0\" cy=\"0\" r=\"3.7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" opacity=\"0.95\"/>\n",
+            "    <circle cx=\"-1.2\" cy=\"-0.8\" r=\"1.1\" fill=\"currentColor\"/><circle cx=\"1.4\" cy=\"1.1\" r=\"1.1\" fill=\"currentColor\"/>\n",
+        ),
     };
-    let _ = write!(
-        svg,
-        "  <g transform=\"translate({cx:.1},{cy:.1})\" color=\"{fg}\">\n{shape}  </g>\n"
-    );
+    if (scale - 1.0).abs() < 0.01 {
+        let _ = write!(
+            svg,
+            "  <g transform=\"translate({cx:.1},{cy:.1})\" color=\"{fg}\">\n{shape}  </g>\n"
+        );
+    } else {
+        let _ = write!(
+            svg,
+            "  <g transform=\"translate({cx:.1},{cy:.1}) scale({scale:.2})\" color=\"{fg}\">\n{shape}  </g>\n"
+        );
+    }
+}
+
+fn render_brand_mark(svg: &mut String, mark: BrandMark, cx: f64, cy: f64, fg: &str) {
+    render_brand_mark_scaled(svg, mark, cx, cy, fg, 1.0);
 }
 
 #[derive(Debug, Clone)]
@@ -1790,6 +1844,302 @@ pub fn render_flow_drawio(spec: &str, opts: &FlowOptions) -> Result<String, Stri
 
     xml.push_str("      </root>\n    </mxGraphModel>\n  </diagram>\n</mxfile>\n");
     Ok(xml)
+}
+
+pub fn render_flow_react(spec: &str, opts: &FlowOptions) -> Result<String, String> {
+    let layout = compute_flow_layout(spec)?;
+    let p = palette_for(opts.theme, opts.mode);
+    let mut tsx = String::with_capacity(4096);
+    tsx.push_str("import { useState } from \"react\";\n\n");
+    let _ = writeln!(
+        tsx,
+        "const CLUSTERS = [{}];",
+        layout
+            .group_order
+            .iter()
+            .enumerate()
+            .filter_map(|(gi, name)| {
+                layout.cluster_boxes[gi].map(|(gx, gy, gw, gh)| {
+                    let accent = match gi % 3 {
+                        0 => p.accent,
+                        1 => p.accent2,
+                        _ => p.good,
+                    };
+                    format!(
+                        "{{id:{gi},name:{},x:{gx:.1},y:{gy:.1},w:{gw:.1},h:{gh:.1},accent:{}}}",
+                        crate::json::escape_json_str(&name.to_ascii_uppercase()),
+                        crate::json::escape_json_str(accent)
+                    )
+                })
+            })
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    let _ = writeln!(
+        tsx,
+        "const NODES = [{}];",
+        layout
+            .nodes
+            .iter()
+            .enumerate()
+            .map(|(ni, name)| {
+                let (nx, ny, nw, nh) = layout.coords[ni];
+                let stripe = match layout.layer[ni] % 3 {
+                    0 => p.accent,
+                    1 => p.accent2,
+                    _ => p.good,
+                };
+                let code = layout.badges[ni]
+                    .as_ref()
+                    .map(|b| b.code.as_str())
+                    .unwrap_or("");
+                let bg = layout.badges[ni]
+                    .as_ref()
+                    .map(|b| b.bg)
+                    .unwrap_or(p.badge_bg);
+                let fg = layout.badges[ni]
+                    .as_ref()
+                    .map(|b| b.fg)
+                    .unwrap_or(p.badge_text);
+                format!(
+                    "{{id:{ni},name:{},step:{},x:{nx:.1},y:{ny:.1},w:{nw:.1},h:{nh:.1},stripe:{},code:{},bg:{},fg:{}}}",
+                    crate::json::escape_json_str(name),
+                    layout.node_steps[ni],
+                    crate::json::escape_json_str(stripe),
+                    crate::json::escape_json_str(code),
+                    crate::json::escape_json_str(bg),
+                    crate::json::escape_json_str(fg)
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    let _ = writeln!(
+        tsx,
+        "const EDGES = [{}];",
+        layout
+            .edges
+            .iter()
+            .enumerate()
+            .map(|(ei, e)| {
+                let (x1, y1, w1, h1) = layout.coords[e.from];
+                let (x2, y2, w2, h2) = layout.coords[e.to];
+                let (sx, sy, tx, ty) = if x1 + w1 <= x2 {
+                    (x1 + w1, y1 + h1 / 2.0, x2 - 2.0, y2 + h2 / 2.0)
+                } else if x2 + w2 <= x1 {
+                    (x1, y1 + h1 / 2.0, x2 + w2 + 2.0, y2 + h2 / 2.0)
+                } else {
+                    (x1 + w1 / 2.0, y1 + h1, x2 + w2 / 2.0, y2 - 2.0)
+                };
+                let dx = (tx - sx) * 0.48;
+                let d = format!(
+                    "M {sx:.1} {sy:.1} C {:.1} {sy:.1}, {:.1} {ty:.1}, {tx:.1} {ty:.1}",
+                    sx + dx,
+                    tx - dx
+                );
+                format!(
+                    "{{id:{ei},from:{},to:{},d:{},mx:{:.1},my:{:.1},label:{}}}",
+                    e.from,
+                    e.to,
+                    crate::json::escape_json_str(&d),
+                    (sx + tx) / 2.0,
+                    (sy + ty) / 2.0,
+                    crate::json::escape_json_str(e.label.as_deref().unwrap_or(""))
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    let _ = write!(
+        tsx,
+        concat!(
+            "\nexport function ArchitectureFlow() {{\n",
+            "  const [focus, setFocus] = useState<number | null>(null);\n",
+            "  const [step, setStep] = useState<number | null>(null);\n",
+            "  const active = (n: {{id:number;step:number}}) =>\n",
+            "    (focus === null && step === null) || focus === n.id || step === n.step ||\n",
+            "    (focus !== null && EDGES.some((e) => (e.from === focus && e.to === n.id) || (e.to === focus && e.from === n.id)));\n",
+            "  return (\n",
+            "    <div style={{{{background:{},color:{},border:\"1px solid \"+{border},borderRadius:12,padding:16,fontFamily:\"ui-monospace,monospace\"}}}}>\n",
+            "      <div style={{{{display:\"flex\",justifyContent:\"space-between\",alignItems:\"center\",marginBottom:10,gap:8,flexWrap:\"wrap\"}}}}>\n",
+            "        <strong>{}</strong>\n",
+            "        <div style={{{{display:\"flex\",gap:6}}}}>\n",
+            "          <button type=\"button\" onClick={{() => {{setFocus(null);setStep(null);}}}}>All</button>\n",
+            "          {{CLUSTERS.map((c) => <button key={{c.id}} type=\"button\" onClick={{() => {{setFocus(null);setStep(c.id);}}}}>{{c.name}}</button>)}}\n",
+            "        </div>\n",
+            "      </div>\n",
+            "      <svg viewBox=\"0 0 {:.0} {:.0}\" style={{{{width:\"100%\",height:\"auto\",display:\"block\"}}}}>\n",
+            "        <defs><marker id=\"rv-arr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 1 L 10 5 L 0 9 z\" fill={}/></marker></defs>\n",
+            "        {{CLUSTERS.map((c) => <g key={{c.id}} opacity={{step === null || step === c.id ? 1 : 0.25}}><rect x={{c.x}} y={{c.y}} width={{c.w}} height={{c.h}} rx={{12}} fill={} fillOpacity={{0.35}} stroke={{c.accent}} strokeDasharray=\"5 4\"/><text x={{c.x+14}} y={{c.y+4}} fill={{c.accent}} fontSize={{10}} fontWeight={{700}}>{{c.name}}</text></g>)}}\n",
+            "        {{EDGES.map((e) => <g key={{e.id}} opacity={{focus === null || e.from === focus || e.to === focus ? 1 : 0.2}}><path d={{e.d}} fill=\"none\" stroke={} strokeWidth={{2}} markerEnd=\"url(#rv-arr)\"/>{{e.label && <text x={{e.mx}} y={{e.my-6}} textAnchor=\"middle\" fill={} fontSize={{11}}>{{e.label}}</text>}}</g>)}}\n",
+            "        {{NODES.map((n) => <g key={{n.id}} onClick={{() => setFocus(focus === n.id ? null : n.id)}} style={{{{cursor:\"pointer\"}}}} opacity={{active(n) ? 1 : 0.25}}><rect x={{n.x}} y={{n.y}} width={{n.w}} height={{n.h}} rx={{10}} fill={} stroke={{focus === n.id ? n.stripe : {border}}} strokeWidth={{1.5}}/><rect x={{n.x}} y={{n.y}} width={{n.w}} height={{4}} rx={{2}} fill={{n.stripe}}/>{{n.code && <><rect x={{n.x+12}} y={{n.y+18}} width={{32}} height={{22}} rx={{6}} fill={{n.bg}}/><text x={{n.x+28}} y={{n.y+33}} textAnchor=\"middle\" fill={{n.fg}} fontSize={{10}} fontWeight={{700}}>{{n.code}}</text></>}}<text x={{n.code ? n.x+54 : n.x+n.w/2}} y={{n.y+34}} textAnchor={{n.code ? \"start\" : \"middle\"}} fill={} fontSize={{13}} fontWeight={{600}}>{{n.name}}</text></g>)}}\n",
+            "      </svg>\n",
+            "    </div>\n",
+            "  );\n",
+            "}}\n"
+        ),
+        crate::json::escape_json_str(p.bg_start),
+        crate::json::escape_json_str(p.text),
+        escape_xml(&opts.title),
+        layout.width,
+        layout.height,
+        crate::json::escape_json_str(p.accent2),
+        crate::json::escape_json_str(p.surface_alt),
+        crate::json::escape_json_str(p.accent2),
+        crate::json::escape_json_str(p.badge_text),
+        crate::json::escape_json_str(p.surface),
+        crate::json::escape_json_str(p.text),
+        border = crate::json::escape_json_str(p.border),
+    );
+    Ok(tsx)
+}
+
+fn format_icon_label(raw: &str) -> String {
+    let t = raw.trim();
+    if t.chars().any(|c| c.is_ascii_uppercase()) {
+        return t.to_string();
+    }
+    match t.to_ascii_lowercase().as_str() {
+        "nextjs" | "next" => "Next.js".to_string(),
+        "nodejs" | "node" => "Node.js".to_string(),
+        "typescript" | "ts" => "TypeScript".to_string(),
+        "javascript" | "js" => "JavaScript".to_string(),
+        "mcp" => "MCP".to_string(),
+        "aws" => "AWS".to_string(),
+        "gcp" => "GCP".to_string(),
+        "wasm" => "WASM".to_string(),
+        "grpc" => "gRPC".to_string(),
+        "graphql" | "gql" => "GraphQL".to_string(),
+        "k8s" => "Kubernetes".to_string(),
+        "postgresql" | "psql" | "pg" => "Postgres".to_string(),
+        "github" | "gh" => "GitHub".to_string(),
+        "duckdb" => "DuckDB".to_string(),
+        "sqlite" => "SQLite".to_string(),
+        "openai" => "OpenAI".to_string(),
+        "tailwindcss" => "Tailwind".to_string(),
+        lower => {
+            let mut chs = lower.chars();
+            match chs.next() {
+                Some(first) => format!("{}{}", first.to_ascii_uppercase(), chs.as_str()),
+                None => String::new(),
+            }
+        }
+    }
+}
+
+pub fn render_icon_strip_svg(opts: &IconsOptions) -> Result<String, String> {
+    let mut items: Vec<(String, StackBadge)> = Vec::new();
+    for raw in &opts.items {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if let Some(badge) = resolve_stack_badge(trimmed, Some(trimmed)) {
+            items.push((format_icon_label(trimmed), badge));
+        }
+    }
+    if items.is_empty() {
+        return Err(
+            "at least one icon token is required (e.g. rust,hono,drizzle,typst)".to_string(),
+        );
+    }
+
+    let p = palette_for(opts.theme, opts.mode);
+    let per_row = opts.per_row.clamp(1, 16);
+    let pad_x = 18.0_f64;
+    let pad_y = 16.0_f64;
+    let gap_x = 10.0_f64;
+    let gap_y = 10.0_f64;
+    let tile_h = 40.0_f64;
+    let header_h = if opts.title.as_deref().is_some_and(|s| !s.trim().is_empty()) {
+        34.0_f64
+    } else {
+        0.0_f64
+    };
+
+    let widths: Vec<f64> = items
+        .iter()
+        .map(|(lbl, _)| (46.0 + approx_text_width(lbl, 12.5, true) + 14.0).max(96.0))
+        .collect();
+
+    let rows: Vec<&[f64]> = widths.chunks(per_row).collect();
+    let max_row_w = rows
+        .iter()
+        .map(|r| r.iter().sum::<f64>() + (r.len().saturating_sub(1) as f64) * gap_x)
+        .fold(280.0_f64, f64::max);
+    let width = (max_row_w + pad_x * 2.0).max(320.0);
+    let height = pad_y * 2.0
+        + header_h
+        + (rows.len() as f64) * tile_h
+        + (rows.len().saturating_sub(1) as f64) * gap_y;
+
+    let mut svg = String::with_capacity(4096);
+    let _ = writeln!(
+        svg,
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width:.0} {height:.0}\" width=\"{width:.0}\" height=\"{height:.0}\" role=\"img\" aria-label=\"{}\">",
+        escape_xml(opts.title.as_deref().unwrap_or("Tech Stack Icons"))
+    );
+    let _ = writeln!(
+        svg,
+        "  <rect width=\"{width:.0}\" height=\"{height:.0}\" rx=\"12\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1.2\"/>",
+        p.bg_start, p.border
+    );
+
+    if let Some(t) = opts.title.as_deref().filter(|s| !s.trim().is_empty()) {
+        let _ = writeln!(
+            svg,
+            "  <text x=\"{pad_x:.0}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"13\" font-weight=\"700\">{}</text>",
+            pad_y + 14.0,
+            p.text,
+            p.font_display,
+            escape_xml(t)
+        );
+        let _ = writeln!(
+            svg,
+            "  <text x=\"{:.1}\" y=\"{:.1}\" text-anchor=\"end\" fill=\"{}\" font-family=\"{}\" font-size=\"11\">{} icons</text>",
+            width - pad_x,
+            pad_y + 14.0,
+            p.muted,
+            p.font_mono,
+            items.len()
+        );
+    }
+
+    let mut idx = 0usize;
+    for (ri, row_widths) in rows.iter().enumerate() {
+        let y = pad_y + header_h + (ri as f64) * (tile_h + gap_y);
+        let mut x = pad_x;
+        for &w in *row_widths {
+            let (lbl, badge) = &items[idx];
+            idx += 1;
+            let _ = writeln!(
+                svg,
+                "  <rect x=\"{x:.1}\" y=\"{y:.1}\" width=\"{w:.1}\" height=\"{tile_h:.1}\" rx=\"9\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
+                p.surface, p.border
+            );
+            let bx = x + 7.0;
+            let by = y + 6.0;
+            let _ = writeln!(
+                svg,
+                "  <rect x=\"{bx:.1}\" y=\"{by:.1}\" width=\"28\" height=\"28\" rx=\"7\" fill=\"{}\" stroke=\"{}\" stroke-opacity=\"0.2\" stroke-width=\"1\"/>",
+                badge.bg, p.text
+            );
+            render_brand_mark_scaled(&mut svg, badge.mark, bx + 14.0, by + 14.0, badge.fg, 1.45);
+            let _ = writeln!(
+                svg,
+                "  <text x=\"{:.1}\" y=\"{:.1}\" fill=\"{}\" font-family=\"{}\" font-size=\"12.5\" font-weight=\"600\">{}</text>",
+                bx + 36.0,
+                y + 24.5,
+                p.text,
+                p.font_mono,
+                escape_xml(lbl)
+            );
+            x += w + gap_x;
+        }
+    }
+
+    svg.push_str("</svg>\n");
+    Ok(svg)
 }
 
 pub fn parse_bench_rows(raw: &str) -> Result<Vec<BenchRow>, String> {

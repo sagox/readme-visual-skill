@@ -3,12 +3,12 @@ use std::collections::BTreeSet;
 use crate::audit::{audit_readme_with_files, compute_agent_license_readiness};
 use crate::model::{
     Archetype, BenchOptions, BenchRow, ColorMode, ExplainResult, ExplainStep, FlowOptions,
-    HeroOptions, ProjectMetadata, ScaffoldBundle, Theme, TransformResult,
+    HeroOptions, IconsOptions, ProjectMetadata, ScaffoldBundle, Theme, TransformResult,
 };
 use crate::scaffold::inspect_project_files;
 use crate::svg::{
-    compute_flow_layout, render_bench_card_svg, render_flow_drawio, render_flow_svg,
-    render_hero_svg, render_picture_snippet,
+    compute_flow_layout, render_bench_card_svg, render_flow_drawio, render_flow_react,
+    render_flow_svg, render_hero_svg, render_icon_strip_svg, render_picture_snippet,
 };
 
 fn add_unique(list: &mut Vec<String>, seen: &mut BTreeSet<String>, tag: &str) {
@@ -157,6 +157,15 @@ pub fn extract_stack_tags(
         if lower_p == "biome.json" || lower_p == "biome.jsonc" {
             add_unique(&mut tags, &mut seen, "biome");
         }
+        if lower_p == "gemini-extension.json" {
+            add_unique(&mut tags, &mut seen, "gemini");
+        }
+        if lower_p == "typst.toml" || lower_p.ends_with(".typ") {
+            add_unique(&mut tags, &mut seen, "typst");
+        }
+        if lower_p.ends_with(".aseprite") || lower_p.ends_with(".ase") {
+            add_unique(&mut tags, &mut seen, "aseprite");
+        }
     }
 
     if let Some(readme) = readme_opt {
@@ -193,6 +202,10 @@ pub fn extract_stack_tags(
         ("inngest", "inngest"),
         ("herdr", "herdr"),
         ("almalinux", "alma"),
+        ("typst", "typst"),
+        ("aseprite", "aseprite"),
+        ("trino", "trino"),
+        ("prestodb", "presto"),
         ("cloudflare", "cloudflare"),
         ("vercel", "vercel"),
         ("apache-airflow", "airflow"),
@@ -673,6 +686,63 @@ pub fn flow_drawio_from_path(root: &std::path::Path, opts: &FlowOptions) -> Resu
         .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
         .unwrap_or_else(|| "project".to_string());
     flow_drawio_from_files(&files, &fallback_name, opts)
+}
+
+pub fn flow_react_from_files(
+    files_with_content: &[(String, String)],
+    fallback_name: &str,
+    opts: &FlowOptions,
+) -> Result<String, String> {
+    let spec = flow_spec_from_files(files_with_content, fallback_name);
+    render_flow_react(&spec, opts)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn flow_react_from_path(root: &std::path::Path, opts: &FlowOptions) -> Result<String, String> {
+    if !root.exists() {
+        return Err(format!("path '{}' does not exist", root.display()));
+    }
+    let files = crate::scaffold::collect_repo_files_with_content(root);
+    let fallback_name = root
+        .canonicalize()
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
+        .unwrap_or_else(|| "project".to_string());
+    flow_react_from_files(&files, &fallback_name, opts)
+}
+
+pub fn icons_from_files(
+    files_with_content: &[(String, String)],
+    fallback_name: &str,
+    opts: &IconsOptions,
+) -> Result<String, String> {
+    let meta = inspect_project_files(files_with_content, fallback_name);
+    let readme_opt = files_with_content
+        .iter()
+        .find(|(p, _)| p.trim_start_matches("./").eq_ignore_ascii_case("readme.md"))
+        .map(|(_, c)| c.as_str());
+    let tags = extract_stack_tags(files_with_content, &meta, readme_opt);
+    let mut final_opts = opts.clone();
+    if !tags.is_empty() {
+        final_opts.items = tags;
+    } else if final_opts.items.is_empty() {
+        final_opts.items = vec!["rust".to_string(), "github".to_string()];
+    }
+    render_icon_strip_svg(&final_opts)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn icons_from_path(root: &std::path::Path, opts: &IconsOptions) -> Result<String, String> {
+    if !root.exists() {
+        return Err(format!("path '{}' does not exist", root.display()));
+    }
+    let files = crate::scaffold::collect_repo_files_with_content(root);
+    let fallback_name = root
+        .canonicalize()
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
+        .unwrap_or_else(|| "project".to_string());
+    icons_from_files(&files, &fallback_name, opts)
 }
 
 struct ReadmeHighlights {

@@ -21,7 +21,7 @@ inputs:
   version:
     description: "readme-visual-skill release tag to install (or 'latest' / 'source')"
     required: false
-    default: "v0.5.0"
+    default: "v0.6.0"
 
 outputs:
   score:

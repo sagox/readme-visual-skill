@@ -2,6 +2,14 @@
 
 All notable changes to `readme-visual-skill` are documented in this file.
 
+## [0.6.0] — 2026-12-31
+
+### Added
+- **Adaptive 1-Line Tech-Stack Icon Strips (`icons`) + 58 Brand Vector Marks (`+4`):** Added `readme-visual-skill icons [--list A,B,C | --from DIR] [--per-row N] [--picture]`, `render_icon_strip_svg` in `readme-visual-core`, MCP 8th tool `generate_icon_strip_svg`, WASM `render_icons_svg`, and the **Icon Strip** tab in `web/` Studio. Expanded `BrandMark` and `BADGE_TABLE` from 54 to **58** ecosystems (`typst`, `aseprite`, `presto`, `trino`), with automatic manifest detection (`typst.toml`, `*.typ`, `*.aseprite`, `gemini-extension.json`).
+- **Interactive React TSX Export (`flow --format react`):** Added `render_flow_react` (`ArchitectureFlow.tsx` zero-dep TypeScript component with click-to-focus node/edge highlighting and cluster step filters) across CLI (`--format react|tsx`), MCP `generate_flow_svg`, and WASM `render_flow_react` (`Download .tsx` in Studio).
+- **Anti-Slop Hype-Prose Audit & Multi-Registry Parity (`gemini-extension.json`, `server.json`, `readme.spec.json`):** Extended `AgentLicenseReadiness` in `audit.rs` to flag AI-slop hype phrases (`"blazingly fast"`, `"revolutionize"`, `"game-changing"`, `"seamlessly"`, etc.) outside code blocks and detect `gemini-extension.json` & `readme.spec.json`; shipped `gemini-extension.json` and MCP Registry `server.json` (`2025-12-11` schema) in repo root.
+- **Mode D Above-the-Fold Upgrade:** Reworked `README.md`, `README.zh-CN.md`, and `README.ja.md` top screens around `docs/screenshots/hero.gif` and a 2x2 visual showcase grid (`flow-preview.svg`, `icon-strip-dark.svg`, `fullstack-hono.svg`, `before-after.svg`) while keeping `100/100` strict audit scores.
+
 ## [0.5.0] — 2026-12-29
 
 ### Added

@@ -47,14 +47,16 @@ jobs:
           sh -n install.sh
           sh -n bench/run_bench.sh
           python3 -c 'import re; txt=open("action.yml").read(); d=re.search(r"^description:\s*\"([^\"]+)\"", txt, re.M).group(1); assert len(d) < 125, f"action.yml description too long: {len(d)}"; print("action.yml description len:", len(d))'
-          python3 -c 'import json; [json.load(open(p)) for p in [".claude-plugin/plugin.json",".codex-plugin/plugin.json",".cursor-plugin/plugin.json",".mcp.json","mcp_config.json","npm/package.json"]]; print("All JSON manifests valid")'
-          ./target/release/readme-visual-skill audit . --format json --strict --min-score 100 | grep -q '"agent_license_readiness":'
+          python3 -c 'import json; [json.load(open(p)) for p in [".claude-plugin/plugin.json",".codex-plugin/plugin.json",".cursor-plugin/plugin.json",".mcp.json","mcp_config.json","npm/package.json","gemini-extension.json","server.json"]]; print("All JSON manifests valid")'
+          ./target/release/readme-visual-skill audit . --format json --strict --min-score 100 | grep -q '"has_gemini_extension":true'
           ./target/release/readme-visual-skill audit README.zh-CN.md --format json --strict --min-score 100 >/dev/null
           ./target/release/readme-visual-skill audit README.ja.md --format json --strict --min-score 100 >/dev/null
           ./target/release/readme-visual-skill transform . --format json | grep -q '"archetype":'
           ./target/release/readme-visual-skill explain . --changed-files crates/readme-visual-core/src/svg.rs --format json | grep -q '"impacted_steps":'
           ./target/release/readme-visual-skill hero --title "Smoke" --theme swiss --mode dark | grep -q '<svg '
+          ./target/release/readme-visual-skill icons --list rust,hono,drizzle,typst,aseprite,trino --mode dark | grep -q '>Typst</text>'
           ./target/release/readme-visual-skill flow --from . | grep -q '<svg '
           ./target/release/readme-visual-skill flow --spec "Hono [hono] -> Inngest [inngest]" --format drawio | grep -q '<mxfile '
+          ./target/release/readme-visual-skill flow --spec "Typst [typst] -> Trino [trino]" --format react | grep -q 'export function ArchitectureFlow'
           ./target/release/readme-visual-skill flow --spec "Next.js [nextjs] -> Drizzle [drizzle] -> Neon [neon]" | grep -q '>NE</text>'
           ./target/release/readme-visual-skill bench-card --title "Speed" --metric "Latency (ms)" --rows "Rust:1.0:ms,Py:20.0:ms" | grep -q '<svg '
